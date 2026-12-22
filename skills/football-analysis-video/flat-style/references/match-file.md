@@ -7,7 +7,8 @@
 | Field | Meaning |
 |---|---|
 | `title`, `language`, `format` | `language` is a code such as `en`, `bn`, `es`, `ar`, `pt-BR`. `format` is `16:9`, `9:16`, `4:5` or `1:1`; `fav.py --format` replaces it |
-| `thumbnail` | `{"long": {"at": 13, "lines": ["1 v 1"], "kicker": "...", "player": "away.10"}, "short": {...}}`; `at` is seconds of film |
+| `thumbnail` | `{"long": [{"at": 13, "lines": ["1 v 1"], "player": "away.10", "mood": "worried"}], "short": {...}}`; `at` is seconds of film, a list makes options to test. Left out: picked from the film's marks |
+| `post` | Titles, summary, question, hashtags and search phrases, as in `references/publishing.md` of the skill |
 | `digits` | `latin` (default) or `native` for scores and minutes in the language's own digits |
 | `result`, `info` | `[home, away]`, and a line for the score card |
 | `ui` | `goal`, `fulltime`, `reconstructed`. Required for every language except English |

@@ -669,28 +669,55 @@
       }
       return Object.entries(seen).filter(([, v]) => v.n > 1).map(([k, v]) => ({ issue: k, from: +v.first.toFixed(2), seconds: +(v.n * step).toFixed(2) })).sort((a, b) => a.from - b.from);
     }
-    /* Thumbnail or cover: a moment of the film without its captions, a few big words, one player and the result. */
+    /* A large face in the team's shirt, for thumbnails. Drawn in a 1000 x 1040 box, looking at the pitch on the left. */
+    function face(ref, mood) {
+      const [tm, id] = ref.split('.'), T = D.teams[tm], pl = T.players[id], gk = T.order[0] === id, shirt = gk ? T.keeper : T.color, sleeve = T.sleeve && !gk ? T.sleeve : shirt, skin = pl.skin || '#c99a72', hair = pl.hair || '#2a1f1a', ink = '#12141c', dim = shade(skin, 0.78);
+      const path = (pts, fill, w) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (w) { ctx.strokeStyle = ink; ctx.lineWidth = w; ctx.stroke(); } };
+      const oval = (x, y, a, b, fill, w, from = 0, to = 7) => { ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, from, to); ctx.fillStyle = fill; ctx.fill(); if (w) { ctx.strokeStyle = ink; ctx.lineWidth = w; ctx.stroke(); } };
+      const stroke = (pts, c, w) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); };
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      path([[330, 690], [170, 740], [75, 830], [30, 1060], [970, 1060], [925, 830], [830, 740], [670, 690]], sleeve, 13);
+      path([[345, 690], [215, 745], [235, 1060], [765, 1060], [785, 745], [655, 690]], shirt, 8);
+      path([[395, 560], [605, 560], [625, 700], [500, 780], [375, 700]], dim, 13); stroke([[365, 695], [500, 800], [635, 695]], shade(shirt, 0.7), 26);
+      ctx.font = `900 230px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = T.numberColor && !gk ? T.numberColor : inkOn(shirt); ctx.fillText(digits(String(pl.n)), 500, 1020);
+      oval(262, 390, 42, 60, dim, 13); oval(738, 390, 42, 60, dim, 13);
+      const head = new Path2D(); for (let i = 0; i < 90; i++) { const a = Math.PI * 2 * i / 90, c = Math.cos(a), s = Math.sin(a), p = [500 + 228 * Math.sign(c) * Math.abs(c) ** 0.82, 375 + (s > 0 ? 262 : 250) * Math.sign(s) * Math.abs(s) ** 0.9]; i ? head.lineTo(...p) : head.moveTo(...p); } head.closePath();
+      ctx.fillStyle = dim; ctx.fill(head); ctx.save(); ctx.clip(head); oval(437, 355, 228, 300, skin); ctx.restore(); ctx.strokeStyle = ink; ctx.lineWidth = 13; ctx.stroke(head);
+      ctx.beginPath(); ctx.moveTo(258, 352); ctx.bezierCurveTo(215, 170, 300, 95, 390, 90); ctx.bezierCurveTo(440, 30, 500, 60, 530, 74); ctx.bezierCurveTo(620, 30, 690, 90, 700, 124); ctx.bezierCurveTo(780, 180, 755, 280, 742, 352); ctx.bezierCurveTo(710, 240, 640, 215, 500, 214); ctx.bezierCurveTo(380, 220, 300, 250, 258, 352); ctx.closePath(); ctx.fillStyle = hair; ctx.fill(); ctx.lineWidth = 13; ctx.stroke();
+      const eye = { shocked: 62, worried: 50, angry: 40, happy: 46 }[mood], [inn, outer] = { shocked: [272, 284], worried: [268, 318], angry: [352, 290], happy: [302, 306] }[mood];
+      for (const [s, x] of [[-1, 402], [1, 598]]) { oval(x, 380, 58, eye, '#fff', 9); oval(x - 17, 381, 23, 23, '#18161a'); oval(x - 25, 371, 7, 7, '#fff'); if (mood === 'angry') path([[x - s * 66, 330], [x + s * 66, 300], [x + s * 66, 338], [x - s * 66, 376]], skin); stroke([[x - s * 62, inn], [x, (inn + outer) / 2 - 12], [x + s * 72, outer]], shade(hair, 0.7), 30); }
+      stroke([[498, 400], [474, 470], [512, 478]], shade(skin, 0.5), 11);
+      if (mood === 'shocked') { oval(500, 563, 68, 58, '#460c12', 10); oval(500, 590, 42, 26, '#d6565c'); }
+      else if (mood === 'angry') { ctx.beginPath(); ctx.roundRect(402, 520, 196, 72, 28); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 10; ctx.stroke(); stroke([[410, 556], [590, 556]], '#9696a0', 5); for (let x = 436; x < 590; x += 33) stroke([[x, 526], [x, 586]], '#9696a0', 5); }
+      else if (mood === 'happy') oval(500, 520, 112, 92, '#fff', 10, 0.15, Math.PI - 0.15);
+      else { ctx.beginPath(); ctx.arc(500, 610, 82, Math.PI * 1.13, Math.PI * 1.87); ctx.strokeStyle = ink; ctx.lineWidth = 15; ctx.stroke(); path([[700, 190], [724, 246], [700, 268], [676, 246]], '#82d7ff', 6); }
+    }
+    /* Thumbnail or cover: the moment on the pitch, one big face, one to three words in slanted boxes. */
     function cover(o) {
-      const T = clamp(o.at || 0, 0, D.total - 1e-3), sc = [...D.scenes].reverse().find((s) => s.start <= T + 1e-9) || D.scenes[0];
+      const T = clamp(o.at || 0, 0, D.total - 1e-3), sc = [...D.scenes].reverse().find((s) => s.start <= T + 1e-9) || D.scenes[0], main = ctx;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-      if (sc.type === 'play') pitchView(sc, T - sc.start, T); else backdrop(0, 0, 0.35);
-      const lines = o.lines, x = tall ? W / 2 : 70 * U, max = tall ? W - 120 * U : W * (narrow ? 0.86 : o.player ? 0.56 : 0.78), top = (feed ? 150 : tall ? 330 : 150) * U, bottom = H - (feed ? 190 : tall ? 400 : 0) * U;
-      const g = tall ? ctx.createLinearGradient(0, 0, 0, H * 0.62) : ctx.createLinearGradient(0, 0, W * 0.75, 0); g.addColorStop(0, 'rgba(6,9,18,.93)'); g.addColorStop(0.6, 'rgba(6,9,18,.72)'); g.addColorStop(1, 'rgba(6,9,18,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const align = tall ? 'center' : 'left', fs = lines.map((l) => fit(l, 250 * U, max, { w: 900 }).size), textH = fs.reduce((a, b) => a + b * 1.24, 0);
+      // The film keeps the ball in the middle; here the face covers part of the picture, so the pitch moves over.
+      const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+      let s = sheet(); ctx = s.getContext('2d'); if (sc.type === 'play') pitchView(sc, T - sc.start, T); else backdrop(0, 0, 0.35); ctx = main;
+      ctx.filter = 'saturate(1.35) brightness(1.1)'; if (tall) ctx.drawImage(s, 0, -H * (feed ? 0.2 : 0.17)); else if (narrow) ctx.drawImage(s, -W * 0.1, -H * 0.36, W * 1.2, H * 1.2); else if (!o.player) ctx.drawImage(s, 0, 0); else ctx.drawImage(s, -W * 0.27, -H * 0.2, W * 1.2, H * 1.2); ctx.filter = 'none';
+      const lines = o.lines, two = lines.length > 1, max = tall ? W * 0.86 : W * (narrow ? 0.8 : o.player ? 0.56 : 0.8), fs = lines.map((l) => fit(l, (two ? 190 : 250) * U, max, { w: 900 }).size), hs = fs.map((f) => f * 1.32), all = hs.reduce((a, b) => a + b, 0), low = tall || narrow;
+      const mid = H * (feed || narrow ? 0.5 : 0.54), team = o.player ? o.player.split('.')[0] : 'home', c = D.teams[team].color, pts = low ? [[0, mid + 60 * U], [W, mid - 40 * U], [W, H], [0, H]] : [[W * 0.78, 0], [W, 0], [W, H], [W * 0.69, H]];
+      if (o.player || low) {
+        ctx.save(); ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.clip(); ctx.fillStyle = inkOn(c) === '#fff' ? 'rgba(255,255,255,.15)' : 'rgba(20,30,60,.12)'; const ox = low ? W / 2 : W * 0.85, oy = low ? H * 0.75 : H / 2;
+        for (let i = 0; i < 8; i++) { const a = Math.PI * i / 4; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + 3 * W * Math.cos(a), oy + 3 * W * Math.sin(a)); ctx.lineTo(ox + 3 * W * Math.cos(a + 0.36), oy + 3 * W * Math.sin(a + 0.36)); ctx.fill(); } ctx.restore();
+        ctx.beginPath(); ctx.moveTo(...pts[0]); ctx.lineTo(...(low ? pts[1] : pts[3])); ctx.strokeStyle = '#fff'; ctx.lineWidth = 16 * U; ctx.stroke();
+      }
       if (o.player) {
-        // Drawn on its own sheet first, so that one white outline goes round the whole figure.
-        const size = tall ? Math.min(bottom - top - textH - 10 * U, 700 * U) : H * (narrow ? 0.54 : 0.8), cx = tall ? W / 2 : W * (narrow ? 0.76 : 0.81), foot = tall ? bottom + size * 0.42 : H + size * 0.5, sheet = document.createElement('canvas'), main = ctx;
-        sheet.width = W; sheet.height = H; ctx = sheet.getContext('2d'); figure(o.player, [cx, foot], size * 1.42 / (1.85 * FIG), { v: 0, vx: 0, d: 0, t: 0 }); ctx = main;
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, tall ? bottom : H); ctx.clip(); const r = 6 * U;
-        ctx.filter = [[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => `drop-shadow(${a}px ${b}px 0 #fff)`).join(' '); ctx.drawImage(sheet, 0, 0); ctx.restore();
+        const h = low ? H - mid - all / 2 + 40 * U : H * 0.89, k = h / 1040, r = 7 * U; s = sheet(); ctx = s.getContext('2d'); ctx.translate((low ? W / 2 : W * 0.815) - 500 * k, H - h); ctx.scale(k, k); face(o.player, o.mood || 'shocked'); ctx = main;
+        ctx.save(); ctx.filter = [[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => `drop-shadow(${a}px ${b}px 0 #fff)`).join(' '); ctx.drawImage(s, 0, 0); ctx.restore();
       }
-      if (o.kicker) text(o.kicker, x, top - 30 * U, fit(o.kicker, 66 * U, max).size, { align, stroke: 8 * U });
-      let y = top; lines.forEach((l, i) => { text(l, x, y + fs[i] * 0.98, fs[i], { w: 900, align, color: i === lines.length - 1 ? col.accent : '#fff', stroke: fs[i] * 0.09 }); y += fs[i] * 1.24; });
-      if (D.result) {
-        const w = 660 * U, h = 164 * U, cx = tall ? W / 2 : 400 * U, cy = tall ? bottom + 95 * U : H - 130 * U; rr(cx - w / 2, cy - h / 2, w, h, 24 * U); ctx.fillStyle = col.panel; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * U; ctx.stroke();
-        for (const [k, bx] of [['home', cx - 235 * U], ['away', cx + 235 * U]]) { const q = D.teams[k]; ctx.beginPath(); ctx.arc(bx, cy, 66 * U, 0, 7); ctx.fillStyle = q.color; ctx.fill(); ctx.stroke(); const s = fit(q.short, 48 * U, 112 * U, { w: 900 }).size; text(q.short, bx, cy + s * 0.35, s, { w: 900, color: inkOn(q.color) }); }
-        text(digits(`${D.result[0]} - ${D.result[1]}`), cx, cy + 38 * U, 108 * U, { w: 900, ltr: true });
-      }
+      ctx.save(); const ax = low ? W / 2 : 50 * U; let y = low ? mid - all / 2 - 20 * U : H - all - 60 * U; ctx.translate(ax, y + all / 2); ctx.rotate(-0.038); ctx.translate(-ax, -y - all / 2);
+      lines.forEach((l, i) => { const last = i === lines.length - 1; ctx.font = `900 ${fs[i]}px ${FONT}`; const w = ctx.measureText(l).width + fs[i] * 0.55, x = low ? W / 2 - w / 2 : ax, q = 24 * U; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 18 * U; ctx.fillStyle = last ? '#ffda00' : '#12141c'; ctx.beginPath(); ctx.moveTo(x + q, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - q, y + hs[i]); ctx.lineTo(x, y + hs[i]); ctx.closePath(); ctx.fill(); ctx.restore(); text(l, x + w / 2, y + hs[i] * 0.76, fs[i], { w: 900, color: last ? '#12141c' : '#fff' }); y += hs[i]; });
+      ctx.restore();
+      if (o.kicker) text(o.kicker, low ? W / 2 : 60 * U, (low ? mid - all / 2 : H - all) - 100 * U, fit(o.kicker, 60 * U, max).size, { align: low ? 'center' : 'left', stroke: 8 * U });
+      const cy = (feed ? 110 : tall ? 330 : 100) * U, x0 = low && !narrow ? W / 2 - (o.score ? 170 : 62) * U : 110 * U; let x1 = x0 + 124 * U;
+      if (o.score && D.result) { x1 = x0 + 340 * U; rr(x0, cy - 58 * U, 340 * U, 116 * U, 20 * U); ctx.fillStyle = '#12141c'; ctx.fill(); text(digits(`${D.result[0]} - ${D.result[1]}`), x0 + 170 * U, cy + 30 * U, 84 * U, { w: 900, ltr: true }); }
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * U; for (const [k, bx] of [['away', x1], ['home', x0]]) { const q = D.teams[k]; ctx.beginPath(); ctx.arc(bx, cy, 66 * U, 0, 7); ctx.fillStyle = q.color; ctx.fill(); ctx.stroke(); const z = fit(q.short, 48 * U, 112 * U, { w: 900 }).size; text(q.short, bx, cy + z * 0.35, z, { w: 900, color: inkOn(q.color) }); }
     }
     return { draw, audit, cover };
   }

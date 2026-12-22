@@ -126,9 +126,19 @@ else if (cmd === 'storyboard') {
   const r = load(), rows = []; for (const s of r.data.scenes) if (!rows.length || s.start - rows.at(-1)[0] >= 10) rows.push([rows.length ? s.start : 0, s.title || s.lines?.[0]?.text || (s.type === 'score' ? r.data.ui.fulltime : s.id)]);
   if (rows.length > 1 && r.data.total - rows.at(-1)[0] < 10) rows.pop(); if (rows.length < 3) die('fewer than three chapters of 10 seconds: leave them out'); rows.forEach(([t, s]) => console.log(`${clock(t)} ${s}`));
 } else if (cmd === 'thumbnail') {
-  const r = load(), all = r.M.thumbnail || {}, o = all[r.name] || (r.data.H > r.data.W ? all.short : all.long) || all.long || all.short;
-  if (!o?.lines?.length) die(`match.json has no "thumbnail". Add {"long": {"at": 12.5, "lines": ["TWO TO", "FOUR WORDS"], "player": "home.9"}}; "at" is seconds of film. See references/publishing.md`);
-  const [tm, id] = String(o.player || '').split('.'); if (o.player && !r.data.teams[tm]?.players[id]) die(`thumbnail player "${o.player}" is not in the match file; write it as home.9`);
-  if (o.lines.join(' ').split(/\s+/).length > 6) console.log('warning: more than six words; nobody reads them at thumbnail size');
-  const out = build(r), b = await browser(r, out), to = at(r, `thumbnail_${r.name}.jpg`); for (const q of [95, 88, 78]) { await b.cover(o, to, q); if (fs.statSync(to).size < 2e6) break; } await b.close(); console.log(to);
+  const r = load(), all = r.M.thumbnail || {}; let list = [].concat(all[r.name] || (r.data.H > r.data.W ? all.short : all.long) || all.long || all.short || []);
+  if (!list.length) {
+    // Nothing chosen: use the moments the film itself marks, with the words written next to them.
+    r.data.scenes.forEach((s) => (s.beats || []).filter((b) => b.do === 'mark' && b.text && b.text.split(/\s+/).length < 5).slice(0, 1).forEach((b) => { const w = b.text.split(/\s+/), n = Math.ceil(w.length / 2), goal = s.beats.find((q) => q.do === 'goal'); list.push({ at: s.start + b.t + 0.7, lines: w.length < 3 ? [b.text] : [w.slice(0, n).join(' '), w.slice(n).join(' ')], player: b.who || goal?.who, rank: b.who ? 0 : 1 }); }));
+    list = list.sort((a, b) => a.rank - b.rank).slice(0, 3); if (!list.length) die(`match.json has no "thumbnail" and no scene marks a player. Add {"long": {"at": 12.5, "lines": ["TWO", "WORDS"], "player": "home.9"}}; "at" is seconds of film. See references/publishing.md`);
+    console.log('note: no "thumbnail" in match.json, so these moments were picked automatically. Choose better words if you can.');
+  }
+  for (const o of list) {
+    if (!o.lines?.length) die('a thumbnail needs "lines": one to three words');
+    const [tm, id] = String(o.player || '').split('.'); if (o.player && !r.data.teams[tm]?.players[id]) die(`thumbnail player "${o.player}" is not in the match file; write it as home.9`);
+    if (o.mood && !['shocked', 'worried', 'angry', 'happy'].includes(o.mood)) die(`thumbnail mood "${o.mood}": use shocked, worried, angry or happy`);
+    const n = o.lines.join(' ').split(/\s+/).length; if (n > 4) console.log(`warning: ${n} words on a thumbnail; popular ones use one to three`);
+  }
+  fs.readdirSync(r.out).filter((f) => new RegExp(`^thumbnail_${r.name}(_\\d)?\\.jpg$`).test(f)).forEach((f) => fs.rmSync(at(r, f)));
+  const out = build(r), b = await browser(r, out), made = []; for (const [i, o] of list.entries()) { const to = at(r, `thumbnail_${r.name}${list.length > 1 ? '_' + (i + 1) : ''}.jpg`); for (const q of [95, 88, 78]) { await b.cover(o, to, q); if (fs.statSync(to).size < 2e6) break; } made.push(to); } await b.close(); made.forEach((f) => console.log(f));
 } else { console.log(HELP); if (cmd && cmd !== 'help') process.exitCode = 1; }

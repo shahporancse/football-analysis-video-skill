@@ -1,97 +1,335 @@
-"""Thumbnail or cover: a real tactical moment from the video, a few big words, one player and the score.
+"""Thumbnails and covers: the idea marked on the pitch, one big face, one to three words.
 
-match.json:
-  "thumbnail": {"long": {"part": 7, "at": 8.5, "lines": ["1 v 2", "ALL NIGHT"], "player": "white"}, "short": {...}}
-`feed` falls back to `short`. `part` and `at` are the numbers `still` takes; `player` and `kicker` (small top line) are optional.
+match.json (a list makes options 1, 2, 3 to test against each other; one object makes one):
+  "thumbnail": {"long": [{"part": 7, "at": 10.5, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried"}, ...], "short": {...}}
+`feed` falls back to `short`. `part` and `at` are the numbers `still` takes. Everything else is optional:
+  mood     shocked (default), worried, angry, happy
+  rings    players to circle            arrows  [["rice", "tzolis"], [[88, 5], [99, 15]]]
+  zone     corners in metres            photo   a cut-out PNG in the match folder instead of the drawn face
+  score    true shows the result        kicker  a small line above the words
+Without rings, arrows and zone it reuses what the scene marks at that moment. Without "thumbnail" it picks freeze-frames itself.
 """
-from PIL import Image, ImageDraw, ImageFilter
-from config import CFG, FEED, TOPIC, VERT
+import copy, math, os
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
+from config import CFG, FEED, MATCH_DIR, TOPIC, VERT, say
 from engine import *
+from engine import _towards
 from hud import badge, fit, put_text
+from timeline import RED, WHITE, YEL
+
+MOODS = ('shocked', 'worried', 'angry', 'happy')
+INK = (18, 20, 28)
 
 
-def spec(kind):
+# ------------------------------------------------------------------ what to show
+def marks_at(sc, st):
+    """What the scene itself points at: highlighted players, arrows, zones."""
+    on = [o for o in sc.ov if o['t0'] <= st <= o['t1']]
+    rings = [p for a, b, p in sc.highlights if a <= st <= b]
+    rings += [o['p'] for o in on if o['type'] in ('ring', 'eye') and isinstance(o['p'], str)]
+    arrows = [o for o in on if o['type'] == 'arrow']
+    zones = [o for o in on if o['type'] == 'zone']
+    return list(dict.fromkeys(rings))[:3], arrows[-1:], zones[-1:]
+
+
+def automatic(parts):
+    """Up to three moments the video freezes on or marks, for when match.json has no "thumbnail"."""
+    found = []
+    for i, p in enumerate(parts):
+        sc = p.sc
+        if not sc.show_players or getattr(sc, 'diagram', False):
+            continue
+        times = [(o['t0'] + o['t1']) / 2 for o in sc.hud if o['type'] == 'freeze'] or [o['t0'] + 1.0 for o in sc.ov if o['type'] == 'zone']
+        best = None
+        for st in times:
+            rings, arrows, zones = marks_at(sc, st)
+            tags = [o for o in sc.ov if o['type'] in ('tag', 'pulse_tag') and o['t0'] <= st <= o['t1'] and len(o['text'].split()) <= 4]
+            for o in tags:   # the face must belong to the player the words are about
+                who = o['p'] if isinstance(o['p'], str) else None
+                rank = 4 * bool(who) + (len(o['text'].split()) <= 3) + bool(arrows) + bool(rings)
+                if (who or rings) and (best is None or rank > best[0]):
+                    best = (rank, i, st, o['text'], who or rings[0])
+        if best:
+            found.append(best)
+    found.sort(key=lambda b: -b[0])
+    out = []
+    for _, i, st, words, pid in found:
+        if words not in [' '.join(o['lines']) for o in out]:
+            out.append({'part': i, 'at': st, 'lines': split(words), 'player': pid})
+    return out[:3]
+
+
+def split(words):
+    ws = words.split()
+    return [words] if len(ws) < 3 or len(words) <= 11 else [' '.join(ws[:(len(ws) + 1) // 2]), ' '.join(ws[(len(ws) + 1) // 2:])]
+
+
+def specs(kind, parts):
     t = CFG.get('thumbnail', {})
     s = t.get(kind) or (t.get('short') if kind == 'feed' else None)
     if not s:
-        raise SystemExit(f'match.json has no "thumbnail" for {kind}. Add {{"part": ..., "at": ..., "lines": ["TWO TO", "FOUR WORDS"]}}; see references/publishing.md')
-    if len(' '.join(s['lines']).split()) > 6:
-        print('warning: more than six words; nobody reads them at thumbnail size')
+        s = automatic(parts)
+        if not s:
+            raise SystemExit(f'match.json has no "thumbnail" for {kind} and no scene has a marked freeze-frame to use. See references/publishing.md')
+        print(f'note: no "thumbnail" for {kind} in match.json, so these moments were picked automatically. Choose better words if you can.')
+    s = s if isinstance(s, list) else [s]
+    for o in s:
+        n = len(' '.join(o['lines']).split())
+        if n > 4:
+            print(f'warning: {n} words on a thumbnail; popular ones use one to three')
+        if o.get('mood', 'shocked') not in MOODS:
+            raise SystemExit(f'thumbnail mood "{o["mood"]}": use one of {", ".join(MOODS)}')
+        if o.get('player') and o['player'] not in PLAYERS:
+            raise SystemExit(f'thumbnail player "{o["player"]}" is not in match.json')
+        if not 0 <= o['part'] < len(parts):
+            raise SystemExit(f"thumbnail part {o['part']} does not exist; `list` shows the parts")
     return s
 
 
-def shade(size, box, alpha):
-    """A soft dark area behind the words."""
-    small = Image.new('L', (size[0] // 8, size[1] // 8), 0)
-    ImageDraw.Draw(small).rectangle([v // 8 for v in box], fill=alpha)
-    out = Image.new('RGBA', size, (6, 9, 18, 255))
-    out.putalpha(small.filter(ImageFilter.GaussianBlur(24)).resize(size, Image.BILINEAR))
+# ------------------------------------------------------------------ the pitch
+def aim(points, box):
+    """The closest camera that keeps every point inside `box` of the picture."""
+    x0, y0, x1, y1 = box
+    cx = (min(p[0] for p in points) + max(p[0] for p in points)) / 2
+    cy = (min(p[1] for p in points) + max(p[1] for p in points)) / 2
+    for dist in range(20, 90):
+        tx, ty = cx, cy
+        for _ in range(12):
+            cam = Camera(tx, ty, dist, dist * 0.62, 36, 0)
+            xy = [cam.project(x, y, z)[:2] for x, y in points for z in (0, 2.3)]
+            l, r = min(p[0] for p in xy), max(p[0] for p in xy)
+            t, b = min(p[1] for p in xy), max(p[1] for p in xy)
+            k = cam.scale_at(cx, cy)
+            tx += ((l + r) / 2 - (x0 + x1) / 2) / k
+            ty += ((t + b) / 2 - (y0 + y1) / 2) / (k * 0.55)
+        if l >= x0 - 4 and r <= x1 + 4 and t >= y0 - 4 and b <= y1 + 4:
+            break
+    cam._ty, cam._d = ty, dist
+    return cam
+
+
+def pitch(p, s, box):
+    from film import renderer
+    st, sc = s['at'], copy.copy(p.sc)
+    t = sc.play_t(st)
+    P = lambda q: tuple(sc.ppos(q, t)) if isinstance(q, str) else tuple(q)
+    rings, arrows, zones = marks_at(p.sc, st)
+    if 'rings' in s:
+        rings = s['rings']
+    if s.get('player') in sc.tracks:
+        rings = [s['player']] + [q for q in rings if q != s['player']]
+        if 'arrows' not in s:   # an arrow on the far side belongs to another idea
+            arrows = [a for a in arrows if all(math.dist(P(q), P(s['player'])) < 25 for q in ([a['a'], a['b']] if 'a' in a else a['pts'][::8]))]
+    big = dict(t0=st - 60, t1=st + 60, grow=0.1, w=0.8, head=2.0, glow=False)
+    if 'arrows' in s:
+        ends = [(P(a), P(b)) for a, b in s['arrows']]
+        arrows = []
+        for a, b in ends:   # start and stop short of the players, so the arrow doesn't run through them
+            n = math.dist(a, b) or 1
+            cut = min(1.8 / n, 0.3)
+            arrows.append(dict(type='arrow', a=[a[0] + (b[0] - a[0]) * cut, a[1] + (b[1] - a[1]) * cut], b=[b[0] - (b[0] - a[0]) * cut, b[1] - (b[1] - a[1]) * cut]))
+    if not s.get('zone'):   # the scene's own zone only when nothing else is marked
+        zones = zones if 'zone' not in s and not rings else []
+    if 'zone' in s:
+        zones = [dict(type='zone', poly=s['zone'])] if s['zone'] else []
+    star = s.get('player')
+    sc.ov = [{**z, 'fill': 120, 'col': RED, 'pulse': False, **{k: big[k] for k in ('t0', 't1')}} for z in zones]
+    sc.ov += [dict(type='ring', p=q, r=1.9, fill=215, col=RED if q == star else YEL, t0=big['t0'], t1=big['t1']) for q in rings]
+    sc.ov += [{**a, **big, 'col': WHITE, 'dashed': False} for a in arrows]
+    sc.hud, sc.dim, sc.labels, sc.highlights = [], [], 'none', []
+    ends = [P(a[k]) for a in arrows for k in ('a', 'b') if k in a] + [tuple(q) for a in arrows for q in (a.get('pts') or [])[::8]]
+    points = [P(q) for q in rings] + ends + ([tuple(q) for q in zones[0]['poly']] if zones else [])
+    cam = aim(points or [sc.ball_pos(t)[:2]], box)
+    sc.camera = lambda _st: cam
+    img, _, _ = renderer().frame(sc, st)
+    img = ImageEnhance.Color(img.convert('RGB')).enhance(1.35)
+    return ImageEnhance.Contrast(ImageEnhance.Brightness(img).enhance(1.12)).enhance(1.08).convert('RGBA')
+
+
+# ------------------------------------------------------------------ the face
+def curvy(pts, n=8):
+    """A closed smooth curve through the points."""
+    out, m = [], len(pts)
+    for i in range(m):
+        p0, p1, p2, p3 = (pts[(i + k) % m] for k in (-1, 0, 1, 2))
+        for j in range(n):
+            t = j / n
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)))
     return out
 
 
-def figure(pid, height):
-    """The player, waist up, with a white outline."""
-    im = sprite_hi(pid, 'idle', 0)
-    im = im.crop(im.getbbox())
-    im = im.crop((0, 0, im.width, int(im.height * 0.62)))
-    scale = height / im.height
-    im = im.resize((int(im.width * height / im.height), height), Image.BICUBIC)
-    r = max(3, round(scale * 2.4)) | 1  # the sprite is small: rounding off the pixel steps makes it look drawn at this size
-    for _ in range(3):
-        im = Image.merge('RGBA', [c.filter(ImageFilter.MedianFilter(r)) for c in im.split()])
-    im.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(1.2)))
-    pad = 14
-    base = Image.new('L', (im.width + 2 * pad, height + pad), 0)
-    base.paste(im.getchannel('A'), (pad, pad))
-    edge = base.resize((base.width // 2, base.height // 2)).filter(ImageFilter.MaxFilter(11)).resize(base.size, Image.BILINEAR)
-    out = Image.new('RGBA', base.size, (255, 255, 255, 255))
-    out.putalpha(edge)
+def bust(pid, height, mood):
+    """Head and shoulders in the player's own kit, drawn large, with a white edge."""
+    tkey, num, _, sk, hr, style = PLAYERS[pid]
+    k, skin, hair = TEAM[tkey], SKINS[sk], HAIRS[hr]
+    shade, dark = _towards(skin, (90, 30, 20), 0.22), _towards(skin, (30, 10, 10), 0.6)
+    im = Image.new('RGBA', (1000, 1040), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    w = 13
+    # shirt: sleeves, body, collar, number
+    d.polygon([(330, 690), (170, 740), (75, 830), (30, 1060), (970, 1060), (925, 830), (830, 740), (670, 690)], fill=k['sleeve'], outline=INK, width=w)
+    d.polygon([(345, 690), (215, 745), (235, 1060), (765, 1060), (785, 745), (655, 690)], fill=k['shirt'], outline=INK, width=8)
+    if k['trim']:
+        for a, b in (((335, 704), (165, 760)), ((665, 704), (835, 760))):
+            d.line([a, b], fill=k['trim'], width=20)
+    d.polygon([(395, 560), (605, 560), (625, 700), (500, 780), (375, 700)], fill=shade, outline=INK, width=w)
+    d.line([(365, 695), (500, 800), (635, 695)], fill=k['trim'] or k['sleeve'], width=26, joint='curve')
+    put_text(d, (500, 945), str(num), font(ANTON, 230), k['num'], 'mm', 6, _towards(k['shirt'], (0, 0, 0), 0.5))
+    # head
+    for x in (262, 738):
+        d.ellipse([x - 42, 330, x + 42, 450], fill=shade, outline=INK, width=w)
+    jaw = [(500 + 228 * math.copysign(abs(math.cos(a)) ** 0.82, math.cos(a)), 375 + (262 if math.sin(a) > 0 else 250) * math.copysign(abs(math.sin(a)) ** 0.9, math.sin(a)))
+           for a in (math.tau * i / 90 for i in range(90))]
+    d.polygon(jaw, fill=skin, outline=INK, width=w)
+    cheek = Image.new('L', im.size, 0)
+    ImageDraw.Draw(cheek).polygon(jaw, fill=255)
+    cut = Image.new('L', im.size, 255)
+    ImageDraw.Draw(cut).ellipse([210, 60, 665, 650], fill=0)
+    side = Image.new('RGBA', im.size, shade + (255,))
+    side.putalpha(ImageChops.multiply(cheek, cut).filter(ImageFilter.MinFilter(9)))
+    im.alpha_composite(side)
+    d = ImageDraw.Draw(im)
+    # hair
+    if style == 1:      # cropped close
+        d.polygon(curvy([(272, 345), (278, 225), (350, 138), (500, 110), (650, 138), (722, 225), (728, 345), (690, 250), (600, 208), (500, 200), (400, 208), (310, 250)]), fill=hair, outline=INK, width=9)
+    elif style == 2:    # long
+        for x in (232, 768):
+            d.rounded_rectangle([x - 48, 200, x + 48, 560], radius=44, fill=hair, outline=INK, width=w)
+        d.polygon(curvy([(235, 360), (235, 210), (330, 100), (500, 62), (670, 100), (765, 210), (765, 360), (690, 265), (560, 200), (420, 235), (310, 290)]), fill=hair, outline=INK, width=w)
+    else:
+        d.polygon(curvy([(258, 352), (240, 225), (292, 125), (380, 92), (430, 45), (520, 72), (610, 48), (690, 118), (754, 215), (742, 352), (712, 268), (610, 222), (500, 214), (395, 236), (300, 262)]), fill=hair, outline=INK, width=w)
+    # eyes and brows
+    big = {'shocked': 62, 'worried': 50, 'angry': 40, 'happy': 46}[mood]
+    for s_, x in ((-1, 402), (1, 598)):
+        d.ellipse([x - 58, 380 - big, x + 58, 380 + big], fill=(255, 255, 255), outline=INK, width=9)
+        d.ellipse([x - 40, 358, x + 6, 404], fill=(24, 22, 26))      # looking at the pitch, to the left
+        d.ellipse([x - 32, 364, x - 18, 378], fill=(255, 255, 255))
+        inner, outer = {'shocked': (272, 284), 'worried': (268, 318), 'angry': (352, 290), 'happy': (302, 306)}[mood]
+        if mood == 'angry':
+            d.polygon([(x - s_ * 66, 330), (x + s_ * 66, 300), (x + s_ * 66, 338), (x - s_ * 66, 376)], fill=skin)
+        d.line([(x - s_ * 62, inner), (x, (inner + outer) / 2 - 12), (x + s_ * 72, outer)], fill=_towards(hair, (0, 0, 0), 0.35), width=30, joint='curve')
+    d.line([(498, 400), (474, 470), (512, 478)], fill=dark, width=11, joint='curve')
+    # mouth
+    if mood == 'shocked':
+        d.ellipse([432, 505, 568, 622], fill=(70, 12, 18), outline=INK, width=10)
+        d.chord([452, 512, 548, 556], 180, 360, fill=(255, 255, 255))
+        d.chord([456, 572, 544, 640], 180, 360, fill=(214, 86, 92))
+    elif mood == 'angry':
+        d.rounded_rectangle([402, 520, 598, 592], radius=28, fill=(255, 255, 255), outline=INK, width=10)
+        for x in range(436, 590, 33):
+            d.line([(x, 524), (x, 588)], fill=(150, 150, 160), width=5)
+        d.line([(404, 556), (596, 556)], fill=(150, 150, 160), width=5)
+    elif mood == 'happy':
+        d.chord([385, 420, 615, 625], 15, 165, fill=(255, 255, 255), outline=INK, width=10)
+    else:
+        d.arc([410, 540, 590, 660], 200, 340, fill=INK, width=15)
+        d.polygon([(700, 190), (724, 246), (700, 268), (676, 246)], fill=(130, 215, 255), outline=INK, width=6)   # sweat
+    return edged(im.resize((height * 1000 // 1040, height), Image.LANCZOS))
+
+
+def edged(im):
+    """White edge and a soft shadow: lifts the face off the pitch at any size."""
+    pad = 26
+    a = Image.new('L', (im.width + 2 * pad, im.height + pad), 0)
+    a.paste(im.getchannel('A'), (pad, pad))
+    half = a.resize((a.width // 2, a.height // 2))
+    edge = half.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)).resize(a.size, Image.BILINEAR)
+    out = Image.new('RGBA', a.size, (0, 0, 0, 255))
+    out.putalpha(half.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(9)).resize(a.size, Image.BILINEAR).point(lambda v: int(v * 0.6)))
+    white = Image.new('RGBA', a.size, (255, 255, 255, 255))
+    white.putalpha(edge)
+    out.alpha_composite(white)
     out.alpha_composite(im, (pad, pad))
     return out
 
 
-def make(kind):
-    from film import Part, renderer, sources
-    s = spec(kind)
-    src = sources()
-    if not 0 <= s['part'] < len(src):
-        raise SystemExit(f"thumbnail part {s['part']} does not exist; `list` shows the parts")
-    p = Part(src[s['part']])
-    img, _, _ = renderer().frame(p.sc, s['at'])
-    lines, pid = s['lines'], s.get('player')
-    if pid and pid not in PLAYERS:
-        raise SystemExit(f'thumbnail player "{pid}" is not in match.json')
-    if VERT:   # profile grids cut a 9:16 cover to its middle 3:4, so everything stays inside it
-        x, width, top = W / 2, W - 120, 150 if FEED else 330
-        img.alpha_composite(shade((W, H), (0, top - 90, W, top + 260 * len(lines) + 40), 225))
-        anchor, size = 'mm', 290
+def face(s, height):
+    if s.get('photo'):
+        path = os.path.join(MATCH_DIR, s['photo'])
+        if not os.path.isfile(path):
+            raise SystemExit(f'thumbnail photo {s["photo"]} is not in the match folder')
+        im = Image.open(path).convert('RGBA')
+        if im.getchannel('A').getextrema()[0] == 255:
+            raise SystemExit(f'{s["photo"]} has no transparent background; cut the person out first and save it as PNG')
+        im = im.crop(im.getbbox())
+        return edged(im.resize((int(im.width * height / im.height), height), Image.LANCZOS))
+    return bust(s['player'], height, s.get('mood', 'shocked')) if s.get('player') else None
+
+
+# ------------------------------------------------------------------ the words
+def label(lines, width, size):
+    """Slanted boxes: white on dark, and the last line black on yellow."""
+    fonts = [fit(ANTON, size, line, width - 90) for line in lines]
+    rows = []
+    for i, (line, f) in enumerate(zip(lines, fonts)):
+        last = i == len(lines) - 1
+        l, t, r, b = f.getbbox(say(line))
+        pad = int(f.size * 0.17)
+        box = Image.new('RGBA', (r - l + 2 * pad + 40, b - t + 2 * pad), (0, 0, 0, 0))
+        d = ImageDraw.Draw(box)
+        d.polygon([(26, 0), (box.width, 0), (box.width - 26, box.height), (0, box.height)], fill=(255, 218, 0) if last else INK)
+        d.text((pad + 20 - l, pad - t), say(line), font=f, fill=INK if last else (255, 255, 255))
+        rows.append(box)
+    out = Image.new('RGBA', (max(b.width for b in rows) + 30, sum(b.height for b in rows) + 30), (0, 0, 0, 0))
+    y = 0
+    for i, b in enumerate(rows):
+        out.alpha_composite(b, ((out.width - b.width) // 2 if VERT else 0, y))
+        y += b.height
+    shadow = Image.new('RGBA', out.size, (0, 0, 0, 255))
+    shadow.putalpha(out.getchannel('A').filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.55)))
+    base = Image.new('RGBA', out.size, (0, 0, 0, 0))
+    base.alpha_composite(shadow.crop((0, 0, out.width - 10, out.height - 10)), (10, 10))
+    base.alpha_composite(out)
+    return base.rotate(2.2, resample=Image.BICUBIC, expand=True)
+
+
+def draw(p, s):
+    words = label(s['lines'], 940 if VERT else 1120, 250 if len(s['lines']) == 1 else 190)
+    if VERT:   # profile grids cut a 9:16 cover to its middle 3:4, so everything that matters stays inside it
+        mid = (640 if FEED else 1000) + 40 * (len(s['lines']) - 1)
+        img = pitch(p, s, (130, 210 if FEED else 440, W - 130, mid - words.height // 2 - 60))
     else:
-        x, width, top = 70, 1060 if pid else 1500, 150
-        img.alpha_composite(shade((W, H), (-200, -200, 1150, H + 200), 235))
-        anchor, size = 'lm', 280
-    fonts = [fit(ANTON, size, line, width) for line in lines]
-    if pid:
-        floor = 165 if FEED else 375   # the score sits below this
-        room = H - floor - int(top + sum(f.size * 1.24 for f in fonts)) - 20
-        if VERT and room < 200:
-            raise SystemExit('no room for the player under that many lines; use two lines or drop the player')
-        f = figure(pid, min(room, 760) if VERT else int(H * 0.82))
-        img.alpha_composite(f, (int(W / 2 - f.width / 2), H - f.height - floor) if VERT else (W - f.width - 60, H - f.height))
+        img = pitch(p, s, (110, 190, 1130, H - words.height - 70))
+    col = team_col(PLAYERS[s['player']][0]) if s.get('player') else HOME_COL
+    panel = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(panel)
+    edge = [(0, mid + 60), (W, mid - 40), (W, H), (0, H)] if VERT else [(1500, 0), (W, 0), (W, H), (1330, H)]
+    d.polygon(edge, fill=col)
+    for i in range(1, 9):   # rays, so the colour doesn't look flat
+        ox, oy = (W / 2, mid + 420) if VERT else (1640, 520)
+        a = math.tau * i / 8
+        d.polygon([(ox, oy), (ox + 2200 * math.cos(a), oy + 2200 * math.sin(a)), (ox + 2200 * math.cos(a + 0.36), oy + 2200 * math.sin(a + 0.36))], fill=_towards(col, (255, 255, 255), 0.16))
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).polygon(edge, fill=255)
+    panel.putalpha(mask)
+    img.alpha_composite(panel)
+    ImageDraw.Draw(img).line(edge[:2] if VERT else [edge[0], edge[3]], fill=(255, 255, 255), width=16)
+    f = face(s, (H - mid - 110) if VERT else 960)
+    if f:
+        img.alpha_composite(f, ((W - f.width) // 2, H - f.height) if VERT else (min(1560 - f.width // 2, W - f.width + 90), H - f.height))
+    if VERT:
+        x, y = (W - words.width) // 2, mid - words.height // 2 - 20
+    else:
+        x, y = 50, H - words.height - 24
+    img.alpha_composite(words, (x, y))
     d = ImageDraw.Draw(img)
-    kicker = s.get('kicker', '')
-    if kicker:
-        put_text(d, (x, top - 60), kicker, fit(BCB, 72, kicker, width), (255, 255, 255), anchor, 5)
-    y = top
-    for i, line in enumerate(lines):
-        f = fonts[i]
-        y += f.size * 0.62
-        put_text(d, (x, y), line, f, (255, 214, 0) if i == len(lines) - 1 else (255, 255, 255), anchor, 12)
-        y += f.size * 0.62
+    if s.get('kicker'):
+        put_text(d, (W / 2 if VERT else 70, y - 34), s['kicker'], fit(BCB, 64, s['kicker'], 900), (255, 255, 255), 'mm' if VERT else 'lm', 6)
     if not TOPIC:
-        a, b = CFG['score']
-        cy = H - 130 if not VERT else (H - 95 if FEED else H - 305)
-        cx = 420 if not VERT else W / 2
-        d.rounded_rectangle([cx - 330, cy - 82, cx + 330, cy + 82], radius=24, fill=(10, 12, 20), outline=(255, 255, 255), width=5)
-        badge(d, cx - 235, cy, 68, 'home'); badge(d, cx + 235, cy, 68, 'away')
-        put_text(d, (cx, cy), f'{a} - {b}', font(ANTON, 116), (255, 255, 255), 'mm')
+        r, cy = 66, (110 if FEED else 330) if VERT else 100
+        cx = (W / 2 - 80) if VERT else 110
+        if s.get('score'):
+            cx = W / 2 - 170 if VERT else 110
+            d.rounded_rectangle([cx, cy - 58, cx + 340, cy + 58], radius=20, fill=INK)
+            put_text(d, (cx + 170, cy), '{} - {}'.format(*CFG['score']), font(ANTON, 88), (255, 255, 255), 'mm')
+            badge(d, cx + 340, cy, r, 'away')
+        else:
+            badge(d, cx + 124, cy, r, 'away')
+        badge(d, cx, cy, r, 'home')
     return img.convert('RGB')
+
+
+def make(kind):
+    from film import parts
+    ps = parts()
+    return [draw(ps[s['part']], s) for s in specs(kind, ps)]

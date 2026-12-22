@@ -56,8 +56,8 @@ python SKILL/scripts/fav.py storyboard --match <folder> [--format F]
 python SKILL/scripts/fav.py motion     --match <folder> [--format F] --part 2 --from 6 --to 10   # close-together frames
 python SKILL/scripts/fav.py render     --match <folder> [--format F]
 python SKILL/scripts/fav.py qc         --match <folder> [--format F]   # measures the finished MP4
-python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]
-python SKILL/scripts/fav.py chapters   --match <folder>            # for the YouTube description
+python SKILL/scripts/fav.py package    --match <folder> [--format F]   # thumbnails and posting text; render does this by itself
+python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]   # only the thumbnails
 ```
 
 In the stadium look, a match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
@@ -106,10 +106,11 @@ Render every format you chose. On 4 CPU cores expect roughly twice the running t
 Then look at the output itself: a frame every few seconds, and close-together frames around each goal.
 
 ### 7. Thumbnail and posting text
-Read [references/publishing.md](references/publishing.md). For every platform in use, make the thumbnail or cover, and write the title, the description or caption,
-the hashtags and a pinned comment into `out/post.md`. Do it without being asked: a video without them isn't ready to post.
+Read [references/publishing.md](references/publishing.md) while you write the script, and fill in `thumbnail` and `post` in `match.json`: three thumbnail ideas, three titles, the summary, hashtags and search words.
+It holds what works on YouTube, so there is no need to search for that again. `render` then writes the thumbnails and `out/post_<format>.md` for every platform without being asked.
+Look at each thumbnail, large and at 200 pixels wide. After a change, `package` makes them again in seconds.
 
-Deliver the MP4s, the thumbnails and `post.md`. The description lists the sources and says that player positions are reconstructed from match reports,
+Deliver the MP4s, the thumbnails and `post_<format>.md`. The description lists the sources and says that player positions are reconstructed from match reports,
 and an honest note on anything you could not verify.
 
 ## Rules that come from real mistakes

@@ -73,9 +73,18 @@ Say "in the flat look" or "in the stadium look" in your prompt. Without that, Cl
 | Instagram feed, Facebook feed | 1080x1350 |
 | Square | 1080x1080, in the flat look |
 
-Every video comes with a thumbnail or cover, three title ideas, a description or caption, hashtags and a pinned comment, written for that platform.
+## Ready to post, automatically
 
-![Thumbnail made by the skill](demo/thumbnail.jpg)
+Every finished video comes with its own package. You don't have to ask for it:
+
+- **Thumbnails**: up to three ideas to choose from, or to test against each other on YouTube
+- **Three titles**, built around the tactical idea
+- **A description or caption** with chapters, goals and sources, plus hashtags, YouTube tags and a pinned comment
+- **The right length and number of hashtags** for YouTube, Shorts, Instagram, TikTok or Facebook
+
+![Three thumbnails made by the skill](demo/thumbnail.jpg)
+
+The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views: one big face, one moment on the pitch, one to three words. The notes are in the skill, so Claude doesn't have to search again. No thumbnail can promise views.
 
 ## What else you get
 
@@ -152,7 +161,7 @@ Study this video first: <YouTube link>. Use its pacing and layout ideas for our 
 2. It writes the commentary around one tactical idea.
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
 4. It adds the voice, renders the videos and checks them.
-5. It makes the thumbnail and writes the title, description and hashtags. You upload.
+5. The thumbnails, titles, description, hashtags and tags come out with the video. You upload.
 
 ## Choose the language
 
@@ -191,7 +200,7 @@ python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united        
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
 python scripts/fav.py new my-match                                                # start your own, or add --style flat
-python scripts/fav.py render --match my-match --format shorts
+python scripts/fav.py render --match my-match --format shorts                       # the video, its thumbnail and the text to post
 ```
 
 The examples have no voice or sound files, so they render silent.
@@ -207,7 +216,7 @@ skills/football-analysis-video/
 ├── assets/          fonts and the starter match
 └── examples/        two real matches to learn from, one in each look
 demo/                the four clips and pictures above
-tests/               checks for the flat renderer: node --test tests/flat-style.test.mjs
+tests/               node --test tests/flat-style.test.mjs, and python -m unittest discover tests
 ```
 
 ## What it can't do yet

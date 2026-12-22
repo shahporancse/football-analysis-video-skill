@@ -17,8 +17,15 @@
     "boards": [["TACTICAL BREAKDOWN", "#c8102e"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
   },
   "thumbnail": {
-    "long": {"part": 2, "at": 9, "lines": ["ONE PASS", "TOO EASY"], "player": "h6"},
-    "short": {"part": 1, "at": 9, "lines": ["ONE PASS", "TOO EASY"], "player": "h6"}
+    "long": [{"part": 2, "at": 9, "lines": ["ONE PASS"], "player": "h6", "mood": "happy", "arrows": [["h6", "h11"]]}],
+    "short": {"part": 1, "at": 9, "lines": ["ONE PASS"], "player": "h6", "mood": "happy"}
+  },
+  "post": {
+    "titles": ["How Home City Opened Up Away Town", "Why Away Town Left The Winger Free", "Home City 1-0 Away Town: The Space Nobody Closed"],
+    "summary": "Home City beat Away Town 1-0 because nobody pressed the passer. How the space opened, who should have closed it, and what the numbers say.",
+    "question": "Who was your man of the match?",
+    "hashtags": ["HomeCity", "AwayTown", "TacticalAnalysis"],
+    "search": ["home city vs away town tactical analysis", "home city tactics"]
   },
   "goals": [
     {"minute": "23'", "at": 23, "team": "home", "name": "WINGER"}

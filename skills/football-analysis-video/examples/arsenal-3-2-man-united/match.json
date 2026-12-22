@@ -23,9 +23,37 @@
     "boards": [["TACTICAL BREAKDOWN", "#db0007"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
   },
   "thumbnail": {
-    "long": {"part": 7, "at": 11.5, "lines": ["1 v 2", "ALL NIGHT"], "kicker": "HOW ARSENAL BROKE UNITED", "player": "white"},
-    "short": {"part": 2, "at": 11.5, "lines": ["1 v 2", "ALL NIGHT"], "kicker": "HOW ARSENAL BROKE UNITED", "player": "white"}
-  },
+  "long": [
+    {"part": 7, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried", "rings": ["tzolis", "hincapie"], "arrows": [["odegaard", "tzolis"]]},
+    {"part": 8, "at": 5, "lines": ["NOBODY", "LOOKED"], "player": "mazraoui", "mood": "shocked", "rings": ["hincapie"], "arrows": []},
+    {"part": 6, "at": 8.5, "lines": ["NO PRESS"], "player": "rice", "mood": "happy", "rings": [], "arrows": [["rice", "tzolis"]]}
+  ],
+  "short": {"part": 2, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried"}
+ },
+ "post": {
+   "titles": [
+     "How Arsenal Broke Man United's Defence",
+     "Why Man United Keep Getting Beaten The Same Way",
+     "Arsenal 3-2 Man United: The Mistake United Never Fixed"
+   ],
+   "summary": "Arsenal beat Man United 3-2 by finding the same weakness again and again: full-backs left alone against two. Every goal explained, the one look that would have stopped a goal, and why United still had the better chances.",
+   "question": "Who was your man of the match?",
+   "hashtags": [
+     "Arsenal",
+     "ManUnited",
+     "TacticalAnalysis",
+     "PremierLeague",
+     "AFC"
+   ],
+   "search": [
+     "arsenal vs man united tactical analysis",
+     "arsenal 3-2 man united",
+     "arsenal man utd analysis",
+     "arteta tactics",
+     "pochettino man united tactics"
+   ],
+   "credits": "Sound: ElevenLabs."
+ },
   "goals": [
     {"minute": "7'", "at": 7, "team": "home", "name": "TZOLIS"},
     {"minute": "32'", "at": 32, "team": "home", "name": "HINCAPIÉ"},

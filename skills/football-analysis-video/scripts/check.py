@@ -133,6 +133,11 @@ def run():
     if 'facts' in CFG:
         warnings += list(dict.fromkeys(unsourced(parts())))
     errors += shots_problems()
+    import package
+    t = CFG.get('thumbnail', {}).get('short' if VERT else 'long')
+    if not t:
+        warnings.append('no "thumbnail" in match.json: the moments and words will be picked automatically')
+    warnings += package.problems(package.facts(CFG), [' '.join(o['lines']) for o in (t if isinstance(t, list) else [t]) if o])
     plan = CFG.get('plan', {})
     if plan:
         built = {p.name: p.length for p in parts()}

@@ -8,9 +8,10 @@
   fav.py still      --match <folder> [--format F] --part 3 --at 4.5,9 [--out stills]
   fav.py storyboard --match <folder> [--format F]    PDF: frames of every section with its voice-over text
   fav.py motion     --match <folder> [--format F] --part 3 --from 6 --to 10 [--every 0.2]   one sheet of close-together frames, to judge movement
-  fav.py render     --match <folder> [--format F]    finished MP4 (resumes if interrupted)
+  fav.py render     --match <folder> [--format F]    finished MP4 (resumes if interrupted), then `package`
+  fav.py package    --match <folder> [--format F]    thumbnails, titles, description, hashtags and tags, without rendering again
   fav.py qc         --match <folder> [--format F] [--file video.mp4]   measures the finished MP4: size, length, sound, black or stuck picture
-  fav.py thumbnail  --match <folder> [--format F]    thumbnail or cover from match.json "thumbnail"
+  fav.py thumbnail  --match <folder> [--format F]    only the thumbnails or covers, from match.json "thumbnail" or picked automatically
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
 
 --format is a shape or a platform:
@@ -23,7 +24,7 @@ Two looks, one set of commands. A match.json with a "scenes" list is in the flat
 In the flat look, `still` takes seconds of film and no --part, the storyboard is a JPG, and short.json or feed.json, if present, replaces match.json for that format.
 Match commands write to <folder>/out/.
 """
-import argparse, hashlib, json, os, shutil, subprocess, sys
+import argparse, glob, hashlib, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHUNK = 150  # frames per render job
@@ -106,6 +107,8 @@ def is_flat(match):
 
 
 def flat(args, out):
+    if args.cmd == 'package':
+        return flat_package(args, out)
     shape, names = FLAT[args.format]
     file = next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f) or f.endswith('match.json'))
     more = ['--quality', args.quality] if args.cmd == 'render' else []
@@ -113,7 +116,26 @@ def flat(args, out):
         stills = os.path.abspath(args.out or os.path.join(out, 'stills'))
         os.makedirs(stills, exist_ok=True)
         more = ['--at', args.at, '--stills', stills]
-    return node(args.cmd, file, '--format', shape, '--name', args.format, '--out', out, *more)
+    code = node(args.cmd, file, '--format', shape, '--name', args.format, '--out', out, *more)
+    if args.cmd == 'render' and not code:
+        flat_package(args, out)
+    return code
+
+
+def flat_package(args, out):
+    import package
+    ask = argparse.Namespace(**{**vars(args), 'cmd': 'thumbnail'})
+    flat(ask, out)
+    thumbs = sorted(glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')))
+    shape, names = FLAT[args.format]
+    file = next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f))
+    chapters = []
+    if args.format == 'long':
+        r = subprocess.run([shutil.which('node'), os.path.join(HERE, '..', 'flat-style', 'scripts', 'football.mjs'), 'chapters', file, '--format', shape, '--name', args.format, '--out', out], capture_output=True, text=True, encoding='utf-8')
+        chapters = [x for x in r.stdout.splitlines() if x[:2].isdigit()] if not r.returncode else []
+    with open(file, encoding='utf-8') as fh:
+        package.write(json.load(fh), out, args.called, args.format, chapters, thumbs)
+    return 0
 
 
 def cmd_list(args, out):
@@ -220,7 +242,9 @@ def cmd_render(args, out):
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *norm,
                     '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', final], check=True)
     import qc
-    qc.report(final, kind, sum(p.frames for p in ps) / 30)
+    bad = qc.report(final, kind, sum(p.frames for p in ps) / 30)
+    cmd_package(args, out)
+    return bad
 
 
 def cmd_qc(args, out):
@@ -234,29 +258,49 @@ def cmd_qc(args, out):
 
 def cmd_thumbnail(args, out):
     import thumbnail
-    img = thumbnail.make(args.format)
-    path = os.path.join(out, f'thumbnail_{args.format}.jpg')
-    for q in (95, 90, 85, 75):
-        img.save(path, quality=q)
-        if os.path.getsize(path) < 2_000_000:  # the strictest upload limit
-            break
-    print(path)
+    imgs, paths = thumbnail.make(args.format), []
+    for old in glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')):
+        os.remove(old)
+    for i, img in enumerate(imgs, 1):
+        path = os.path.join(out, f'thumbnail_{args.format}{"" if len(imgs) == 1 else f"_{i}"}.jpg')
+        for q in (95, 90, 85, 75):
+            img.save(path, quality=q)
+            if os.path.getsize(path) < 2_000_000:  # the strictest upload limit
+                break
+        print(path)
+        paths.append(path)
+    return paths
 
 
-def cmd_chapters(args, out):
+def chapter_lines():
     """YouTube wants the first at 0:00, at least three, each 10 seconds or longer."""
     from film import parts
+    import package
     t, rows = 0.0, []
     for p in parts():
-        title = ' '.join(p.chip[0].replace('  ', ' ').split()).capitalize() if p.chip else 'Intro' if not rows else p.name
+        title = package.proper(p.chip[0]) if p.chip else 'Intro' if not rows else p.name
         if not rows or t - rows[-1][0] >= 10:
             rows.append((t, title))
         t += p.frames / 30
     if len(rows) > 1 and t - rows[-1][0] < 10:
         rows.pop()
-    if len(rows) < 3:
-        sys.exit('fewer than three chapters of 10 seconds: leave them out')
-    print('\n'.join(f'{int(a // 60):02d}:{int(a % 60):02d} {b}' for a, b in rows))
+    return [f'{int(a // 60):02d}:{int(a % 60):02d} {b}' for a, b in rows] if len(rows) > 2 else []
+
+
+def cmd_chapters(args, out):
+    print('\n'.join(chapter_lines()) or sys.exit('fewer than three chapters of 10 seconds: leave them out'))
+
+
+def cmd_package(args, out):
+    """Thumbnails and posting text. Runs after every render, so a finished video is ready to post."""
+    import package
+    from config import CFG
+    try:
+        thumbs = cmd_thumbnail(args, out)
+    except SystemExit as e:   # the video is fine without it: say what is missing and still write the text
+        print(f'no thumbnail: {e}')
+        thumbs = []
+    package.write(CFG, out, args.called, args.format, chapter_lines() if args.format == 'long' else [], thumbs)
 
 
 def cmd_check(args, out):
@@ -274,7 +318,7 @@ def main():
     r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
     r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
     r.add_argument('--to', dest='end', type=float, help='seconds')
-    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters'):
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
@@ -309,7 +353,7 @@ def main():
     out = os.path.join(args.match, 'out')
     # Read by config.py and the engine at import time, and inherited by the worker processes.
     os.environ['FAV_MATCH'] = args.match
-    args.format = FORMATS[args.format]
+    args.called, args.format = args.format, FORMATS[args.format]   # the platform decides the text, the shape the picture
     if args.cmd == 'motion' and is_flat(args.match):
         sys.exit('In the flat look, render a draft and use: fav.py reference <the mp4> --out <folder> --every 0.2 --from 6 --to 10')
     if args.cmd != 'qc' and is_flat(args.match):

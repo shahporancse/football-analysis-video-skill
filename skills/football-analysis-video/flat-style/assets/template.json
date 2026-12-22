@@ -6,7 +6,14 @@
  "result": [2, 1],
  "info": "Example Cup • Rivertown Park • Matchday 1",
  "boards": "MATCH ANALYSIS",
- "thumbnail": { "long": { "at": 12, "lines": ["TWO TO", "FOUR WORDS"], "player": "home.9" } },
+ "thumbnail": { "long": [{ "at": 12, "lines": ["TOO HIGH"], "player": "home.9", "mood": "happy" }] },
+ "post": {
+  "titles": ["How Rivertown Beat Lakeside's High Line", "Why Lakeside's Defence Stepped Up Too Soon", "Rivertown 2-1 Lakeside: The Goal Explained"],
+  "summary": "Rivertown beat Lakeside 2-1 with one pass behind a high line. When the line stepped up, who ran, and what should have happened.",
+  "question": "Who made the bigger mistake?",
+  "hashtags": ["Rivertown", "Lakeside", "TacticalAnalysis"],
+  "search": ["rivertown vs lakeside analysis"]
+ },
   "teams": {
   "home": {
    "name": "Rivertown",

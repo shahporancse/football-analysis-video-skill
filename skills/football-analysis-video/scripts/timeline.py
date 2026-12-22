@@ -198,7 +198,7 @@ class Scene:
 def tp(x, y):
     return g2t(x, y)
 
-def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, glow=True):
+def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, glow=True, big=1.0):
     """pts: list of world (x,y) polyline (already curved)."""
     if prog <= 0 or len(pts) < 2:
         return
@@ -239,7 +239,7 @@ def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, g
     if head and len(out) >= 2:
         (x0, y0), (x1, y1) = out[-2], out[-1]
         ang = math.atan2(y1 - y0, x1 - x0)
-        hl, hw = 1.6, 1.0
+        hl, hw = 1.6 * big, 1.0 * big
         p = [(x1 + math.cos(ang) * 0.4, y1 + math.sin(ang) * 0.4),
              (x1 - math.cos(ang) * hl + math.cos(ang + math.pi / 2) * hw, y1 - math.sin(ang) * hl + math.sin(ang + math.pi / 2) * hw),
              (x1 - math.cos(ang) * hl - math.cos(ang + math.pi / 2) * hw, y1 - math.sin(ang) * hl - math.sin(ang + math.pi / 2) * hw)]
@@ -442,7 +442,7 @@ class Renderer:
                 pts = curve(P(o['a']), P(o['b']), o.get('bend', 0))
             grow = o.get('grow', 0.6)
             prog = min(1, (st - o['t0']) / grow) if grow else 1
-            ground_arrow(d, pts, col, o.get('w', 0.42), o.get('dashed', False), True, prog)
+            ground_arrow(d, pts, col, o.get('w', 0.42), o.get('dashed', False), True, prog, o.get('glow', True), o.get('head', 1.0))
         elif typ == 'zone':
             poly = [tp(*P(p)) for p in o['poly']]
             fa = o.get('fill', 70)
@@ -458,7 +458,7 @@ class Renderer:
                 x0, y0 = tp(x - rr, y - rr); x1, y1 = tp(x + rr, y + rr)
                 d.ellipse([x0, y0, x1, y1], outline=col[:3] + (int(al * a),), width=wd)
             x0, y0 = tp(x - r, y - r); x1, y1 = tp(x + r, y + r)
-            d.ellipse([x0, y0, x1, y1], fill=col[:3] + (int(60 * a),))
+            d.ellipse([x0, y0, x1, y1], fill=col[:3] + (int(o.get('fill', 60) * a),))
         elif typ == 'circle':
             x, y = P(o['p'])
             r = o['r'] * (min(1, (st - o['t0']) / 0.5) if o.get('grow', True) else 1)
