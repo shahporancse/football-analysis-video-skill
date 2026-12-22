@@ -115,7 +115,7 @@ else if (cmd === 'storyboard') {
 } else if (cmd === 'render') {
   const r = load(), out = build(r), to = at(r, r.name + '.mp4'), raw = path.join(out, 'render.mp4'); if (r.voice.some((v) => v.audio && v.est)) die('A voice section has audio but no word timings. Add "words" first, or captions will drift.');
   const win = process.platform === 'win32', q = (s) => (win ? `"${s}"` : s); // cmd.exe splits paths with spaces
-  const p = spawnSync(NPX, ['--yes', HF, 'render', q(out), '-o', q(raw), '-q', opt('quality', 'looks')], { stdio: 'inherit', shell: win, env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' } }); if (p.status !== 0) process.exit(p.status || 1);
+  const p = spawnSync(NPX, ['--yes', HF, 'render', q(out), '-o', q(raw), '-q', opt('quality', 'looks'), '--quiet'], { stdio: 'inherit', shell: win, env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' } }); if (p.status !== 0) process.exit(p.status || 1);
   // The level YouTube plays at, the same as the stadium look.
   if (r.voice.some((v) => v.audio) || r.sfx.length || r.M.audio?.music || r.M.audio?.ambience) { execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', to]); fs.rmSync(raw); } else fs.renameSync(raw, to);
   const len = audioLength(to); if (Math.abs(len - r.data.total) > 0.3) die(`the file lasts ${len}s, expected ${r.data.total}s`); console.log(`${to} (${len.toFixed(1)}s)`);

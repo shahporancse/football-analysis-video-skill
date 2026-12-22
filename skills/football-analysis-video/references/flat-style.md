@@ -8,6 +8,7 @@ Clean, flat drawings with the whole video in one data file. It needs no scene co
 
 Node.js 22 or newer, Google Chrome or Chromium, and ffmpeg. Set `CHROME_PATH` if Chrome isn't found. The first run downloads fonts, GSAP and HyperFrames through npm, so it needs the internet.
 Usage reports from HyperFrames are switched off.
+A render prints nothing until it ends and takes about three to four times the length of the video on 4 CPU cores. `--quality draft` is for a quick look, not for posting.
 
 ## What changes in the workflow
 
