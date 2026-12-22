@@ -168,7 +168,7 @@ def cmd_motion(args, out):
     os.makedirs(d, exist_ok=True)
     times = [args.start + k * args.every for k in range(n)]
     with pool(args.jobs) as po:
-        shots = po.map(_still, [(args.part, t, os.path.join(d, f'motion_{k:02d}.jpg'), size) for k, t in enumerate(times)])
+        shots = po.map(_still, [(args.part, t, os.path.join(d, f'motion_{args.format}{args.part}_{k:02d}.jpg'), size) for k, t in enumerate(times)])
     sheet = Image.new('RGB', (cols * (size[0] + 6) + 6, -(-n // cols) * (size[1] + 6) + 6), (14, 16, 24))
     for k, (t, shot) in enumerate(zip(times, shots)):
         with Image.open(shot) as im:

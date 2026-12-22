@@ -290,6 +290,12 @@ def rounded_panel(w, h, col=(12, 14, 22, 225), r=14):
     return im
 
 # ------------------------------------------------------------------ main frame render
+def player_scale(cam):
+    """How much larger than life to draw the players: a lot in wide shots, where they would be specks, a little up close."""
+    real = cam.F * 2.1 / np.linalg.norm(cam.target - cam.pos)     # a player's height in pixels at the middle of the shot
+    return max(1.0, (62 + 0.86 * real) / real) * CFG.get('player_size', 1.0)
+
+
 class Renderer:
     def __init__(self):
         self.A = Assets()
@@ -298,6 +304,7 @@ class Renderer:
         A = self.A
         t = sc.play_t(st)
         cam = sc.camera(st)
+        cam.k = player_scale(cam)
         img = A.sky.copy()
         # stands
         excite = any(a <= st <= b for a, b in sc.crowd_excite)
@@ -365,23 +372,34 @@ class Renderer:
                 trail = trail[::-1]
                 if math.dist(trail[0][:2], (bx, by)) < 0.4:
                     trail = []
-                draw_ball(img, cam, bx, by, bz, trail)
+                draw_ball(img, cam, bx, by, bz + min(bz, 2.2) * (cam.k - 1), trail, cam.k)   # a header still meets the head
         # labels
+        self.names = []
         if sc.show_players and sc.labels != 'none':
-            for pid, (x, y, zc) in sorted(pinfo.items(), key=lambda kv: -kv[1][2]):
+            placed, names = [], []
+            for pid, (x, y, zc) in sorted(pinfo.items(), key=lambda kv: kv[1][2]):   # nearest first: names further back make room
                 hl = any(a <= st <= b and p == pid for a, b, p in sc.highlights)
                 if sc.labels != 'all' and pid not in sc.labels and not hl:
                     continue
                 pose, rot, lift = sc.pose_at(pid, t)
-                hx, hy, _ = cam.project(x, y, 2.6 + lift)
+                hx, hy, _ = cam.project(x, y, 2.5 * cam.k + lift)
                 if rot and abs(rot) >= 60:
-                    hx, hy, _ = cam.project(x, y, 1.2 + lift)
-                size = max(13, min(30, cam.F / zc * 0.42))
+                    hx, hy, _ = cam.project(x, y, 1.2 * cam.k + lift)
+                size = max(16, min(32, cam.F / zc * 0.42 * cam.k))
                 if hl:
-                    size = min(36, size * 1.25)
+                    size = min(38, size * 1.25)
                 lb = label_img(pid, int(size), hl)
                 if -200 < hx < W + 200 and -100 < hy < H + 100:
-                    img.alpha_composite(lb, (int(hx - lb.width / 2), int(hy - lb.height)))
+                    x0, y1 = hx - lb.width / 2, hy
+                    for px0, py0, px1, py1 in sorted(placed, key=lambda r: -r[3]):
+                        beside = min(x0 + lb.width, px1) - max(x0, px0)
+                        if beside > 0 and y1 > py0 and y1 - lb.height < py1:
+                            y1 -= (y1 - py0) * min(1, beside / 40)   # eased in, so a name slides instead of jumping
+                    placed.append((x0, y1 - lb.height, x0 + lb.width, y1))
+                    names.append((lb, (int(x0), int(y1 - lb.height))))
+            self.names = placed
+            for lb, at in reversed(names):
+                img.alpha_composite(lb, at)
         # screen-space world overlays
         for o in sc.ov:
             if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
@@ -406,7 +424,7 @@ class Renderer:
         pose, rot, lift = sc.pose_at(pid, t)
         sx, sy, zc = cam.project(x, y, 0)
         hx, hy, _ = cam.project(x, y, 2.2)
-        hp = max(8, int(round((sy - hy) / 2) * 2))
+        hp = max(8, int(round((sy - hy) * cam.k / 2) * 2))
         if sx < -200 or sx > W + 200:
             return
         flip = sc.facing(pid, t)
@@ -497,12 +515,19 @@ class Renderer:
         typ = o['type']
         if typ in ('tag', 'pulse_tag'):
             x, y = P(o['p'])
-            z = o.get('z', 3.4)
+            z = o.get('z', 3.4) * (getattr(cam, 'k', 1) if isinstance(o['p'], str) else 1)
             sx, sy, zc = cam.project(x + o.get('dx', 0), y + o.get('dy', 0), z)
             bg = o.get('bg', (255, 214, 0)); fg = o.get('fg', (10, 10, 10))
             size = o.get('size', 30)
             if typ == 'pulse_tag':
                 size = int(size * (1 + 0.05 * math.sin(st * 8)))
+            if isinstance(o['p'], str) and hasattr(cam, 'k'):   # a note about a player sits above the names, not on them
+                half = font(BCB, size).getlength(say(o['text'])) / 2
+                for x0, y0, x1, y1 in sorted(self.names, key=lambda r: -r[3]):
+                    beside = min(sx + half, x1) - max(sx - half, x0)
+                    if beside > 0 and y0 < sy and y1 > sy - size * 1.6:
+                        sy -= (sy - y0 + 4) * min(1, beside / 40)
+                sy = max(sy, min(100 + size * 1.6, cam.project(x, y, z)[1]))
             text_tag(img, sx, sy, o['text'], bg, fg, size, a, pointer=o.get('pointer', True))
         elif typ == 'ghost':  # where a player really was, `back` seconds of match time ago
             x, y = sc.ppos(o['p'], t - o['back'])
@@ -510,7 +535,7 @@ class Renderer:
                 return
             sx, sy, _ = cam.project(x, y)
             if hasattr(cam, 'F'):
-                sp = sprite(o['p'], 'idle', 0, sc.facing(o['p'], t), max(8, int((sy - cam.project(x, y, 2.2)[1]) / 2) * 2), 0).copy()
+                sp = sprite(o['p'], 'idle', 0, sc.facing(o['p'], t), max(8, int((sy - cam.project(x, y, 2.2)[1]) * cam.k / 2) * 2), 0).copy()
                 sp.putalpha(sp.getchannel('A').point(lambda v: int(v * 0.42 * a)))
                 img.alpha_composite(sp, (int(sx - sp.width / 2), int(sy - sp.height)))
                 sy += 30
@@ -522,7 +547,7 @@ class Renderer:
             d = ImageDraw.Draw(img)
             x, y = P(o['p'])
             bx, by, bz = sc.ball_pos(t)
-            p0 = cam.project(x, y, 1.7)[:2]; p1 = cam.project(bx, by, bz + 0.1)[:2]
+            p0 = cam.project(x, y, 1.7 * getattr(cam, 'k', 1))[:2]; p1 = cam.project(bx, by, bz + 0.1)[:2]
             n = 18
             for i in range(0, n, 2):
                 q0 = (lerp(p0[0], p1[0], i / n), lerp(p0[1], p1[1], i / n))

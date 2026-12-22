@@ -475,7 +475,7 @@ def draw_goal(d, cam, gx, ripple=0.0, toward=1):
     w = max(2, int(cam.scale_at(gx, 34) * 0.12))
     d.line([P(gx, ys[0], 0), P(gx, ys[0], hgt), P(gx, ys[1], hgt), P(gx, ys[1], 0)], fill=(250, 250, 250, 255), width=w, joint='curve')
 
-def draw_ball(img, cam, x, y, z, trail):
+def draw_ball(img, cam, x, y, z, trail, k=1.0):
     d = ImageDraw.Draw(img)
     # trail
     if len(trail) > 1:
@@ -486,7 +486,7 @@ def draw_ball(img, cam, x, y, z, trail):
             w = max(1, int(5 * i / n))
             d.line([pts[i - 1], pts[i]], fill=(255, 230, 120, a), width=w)
     sx, sy, zc = cam.project(x, y, 0)
-    r = max(3.0, cam.F * 0.22 / zc)
+    r = max(3.0, cam.F * 0.22 * k ** 0.7 / zc)
     d.ellipse([sx - r * 1.1, sy - r * 0.45, sx + r * 1.1, sy + r * 0.45], fill=(0, 0, 0, 90))
     bx, by, _ = cam.project(x, y, z + 0.11)
     d.ellipse([bx - r, by - r, bx + r, by + r], fill=(250, 250, 250, 255), outline=(40, 40, 40, 255), width=max(1, int(r / 4)))
