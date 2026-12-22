@@ -1,5 +1,8 @@
 # Voice and sound
 
+The demos were made with ElevenLabs for all of it: commentator voice, crowd, music and effects. With its connector in Claude, use it by default;
+any other tool works if it gives word timings. Paid credits are the user's, so say what you are about to generate and get a yes first.
+
 ## Voice
 
 One file per section, named after the narration key: `audio/goal1.mp3`. Next to it, `audio/goal1.words.json` with word timings in seconds:

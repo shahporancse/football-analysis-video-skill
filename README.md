@@ -9,22 +9,28 @@ The players, pitch and graphics are all drawn in Python, so there is no AI video
 
 Both were made with this skill from a real match. **Click a preview to open the video with sound.** Under each is a prompt that asks Claude for that kind of video.
 
+The commentator voice, crowd, music and sound effects were all made with [ElevenLabs](https://elevenlabs.io).
+
 ### 1. Long video for YouTube, 16:9
+
+Language: **English**
 
 [![Long video demo](demo/long-demo.gif)](demo/long-demo.mp4)
 
 ```text
 Make a full tactical analysis video of Arsenal 3-2 Man United, 20 December 2026.
-Long version for YouTube. Explain why each goal happened and show the player stats.
+Long version for YouTube, in English. Explain why each goal happened and show the player stats.
 Show me the storyboard before you render.
 ```
 
 ### 2. Tactical Short, 9:16
 
+Language: **English**
+
 [![Short demo](demo/short-demo.gif)](demo/short-demo.mp4)
 
 ```text
-Make a vertical Short, under 3 minutes, on how Arsenal beat Man United 3-2.
+Make a vertical Short in English, under 3 minutes, on how Arsenal beat Man United 3-2.
 Cover every goal with a headline and a top-down tactics board.
 Show me the storyboard before you render.
 ```
@@ -78,6 +84,10 @@ Make only a Short about why Barcelona's high line kept getting beaten yesterday.
 ```
 
 ```text
+Make a Short about Bangladesh vs India in Bangla: voice, captions and all the text on screen.
+```
+
+```text
 Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.
 ```
 
@@ -87,6 +97,11 @@ Study this video first: <YouTube link>. Use its pacing and layout ideas for our 
 2. It writes the commentary around one tactical idea.
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
 4. It adds the voice, renders both videos and checks them.
+
+## Choose the language
+
+Name the language in your prompt. The demos above are in English. Bangla works out of the box, with its own font included, and so do most European languages.
+Other scripts need a font file added to the match folder. Right-to-left scripts such as Arabic are not supported yet.
 
 ## Learn from a reference video
 
@@ -109,7 +124,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 - Python 3.10+ and [ffmpeg](https://ffmpeg.org/download.html)
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
 - For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
-- For the voice: any text-to-speech tool that gives word timings, for example the ElevenLabs connector in Claude. Without one you still get storyboards and silent videos.
+- For the voice and sound: the [ElevenLabs](https://elevenlabs.io) connector in Claude, with credits on your account. Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
 
 ## Try it without Claude
 
@@ -128,7 +143,7 @@ The example has no voice or sound files, so it renders silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      reference videos, research, script writing, scene writing, audio, review checklist
+├── references/      languages, reference videos, research, script writing, scene writing, audio, review checklist
 ├── scripts/         the renderer (fav.py is the command)
 ├── assets/          fonts and the starter match
 └── examples/        a complete real match to learn from
@@ -137,7 +152,7 @@ demo/                the two clips above
 
 ## Rights
 
-The code is under the [MIT License](LICENSE). The Anton and Barlow fonts are under the SIL Open Font License, included next to them.
+The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
 The demo voice and sounds were generated with [ElevenLabs](https://elevenlabs.io) and are not covered by the MIT license.
 
 This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images and audio you have the right to publish.

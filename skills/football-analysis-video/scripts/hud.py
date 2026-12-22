@@ -1,12 +1,20 @@
 """Screen-space broadcast graphics."""
-import math, functools
+import math, functools, re
 from PIL import Image, ImageDraw
-from config import CFG, HOME, AWAY
+from config import CFG, HOME, AWAY, LABELS
 from engine import *
 from engine import _rgb
 from timeline import ease, lerp, fade, rounded_panel
 
+def label(s):
+    """Swaps the renderer's own words (GOAL!, MATCH STATS...) for the match's language."""
+    for k in sorted(LABELS, key=len, reverse=True):
+        s = re.sub(rf'(?<!\w){re.escape(k)}(?!\w)', lambda m: LABELS[k], s)
+    return s
+
 def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0)):
+    if LABELS:
+        s = label(s)
     d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
 
 def fit(name, size, text, width):
@@ -49,8 +57,8 @@ def channel_tag():
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 0, 400, 48], radius=8, fill=(12, 14, 22, 200))
     d.rectangle([0, 0, 10, 48], fill=HOME_COL)
-    put_text(d, (24, 24), CFG['channel']['name'], font(BCB, 30), (255, 255, 255), 'lm')
-    put_text(d, (300, 24), CFG['channel']['episode'], font(BCB, 26), (255, 214, 0), 'lm')
+    put_text(d, (24, 24), CFG['channel']['name'], fit(BCB, 30, CFG['channel']['name'], 266), (255, 255, 255), 'lm')
+    put_text(d, (300, 24), CFG['channel']['episode'], fit(BCB, 26, CFG['channel']['episode'], 90), (255, 214, 0), 'lm')
     return lay
 
 def section_chip(img, st, o):
@@ -303,7 +311,7 @@ def build_caption_groups(words, offset):
             continue
         cur.append(w)
         txt = w['text']
-        if len(cur) >= (3 if VERT else 5) or txt.endswith(('.', '!', '?', ',', '...')) and len(cur) >= 3 or txt.endswith(('.', '!', '?')):
+        if len(cur) >= (3 if VERT else 5) or txt.endswith(('.', '!', '?', ',', '।')) and len(cur) >= 3 or txt.endswith(('.', '!', '?', '।')):
             groups.append(cur); cur = []
     if cur:
         groups.append(cur)

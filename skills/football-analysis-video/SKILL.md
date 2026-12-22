@@ -2,7 +2,7 @@
 name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
-  up to 3 minutes. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
+  up to 3 minutes, in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
   player stats, commentator voice-over and captions, all drawn in Python. Use whenever someone wants a match analysis,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
   shares a YouTube link as the style to follow for one, or
@@ -19,6 +19,7 @@ Turn a real match into two videos that explain **why** it was won, not just what
 | Long | 1920x1080 | about 10 min | `scenes.py` → `LONG` |
 | Short | 1080x1920 | up to 3 min | `short.py` → `SEGS`, reusing the long video's goal scenes |
 
+English unless the user asks for another language or writes to you in one; then read [references/languages.md](references/languages.md).
 Make both unless asked for one. The goal scenes are written once and shared, so the Short costs little extra.
 
 The renderer is finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.

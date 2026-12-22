@@ -1,6 +1,6 @@
 {
   "name": "football-analysis-video",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Make football tactical analysis videos with Claude: a 10-minute breakdown and a 9:16 Short from any real match.",
   "author": {"name": "shahporancse", "url": "https://github.com/shahporancse"},
   "repository": "https://github.com/shahporancse/football-analysis-video-skill",

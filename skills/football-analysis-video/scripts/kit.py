@@ -1,5 +1,5 @@
 """Scene-writing helpers: start a scene from its voice line, time cues to spoken words, idle movement, data panels."""
-import functools, json, os, random, re, subprocess
+import functools, json, os, random, subprocess, unicodedata
 from PIL import Image, ImageDraw, ImageOps
 from config import AUDIO, CFG, PHOTOS
 from engine import *
@@ -22,7 +22,7 @@ def words(name):
             continue
         d = 0.16 + 0.045 * len(w)
         out.append(dict(text=w, type='word', start=round(t, 3), end=round(t + d, 3)))
-        t += d + (0.35 if w[-1] in '.!?' else 0.15 if w[-1] in ',;:' else 0.03)
+        t += d + (0.35 if w[-1] in '.!?।' else 0.15 if w[-1] in ',;:' else 0.03)
     return out
 
 
@@ -38,7 +38,7 @@ def dur(name):
 
 def cue(sc, phrase, n=1, end=False):
     """Narration time at which the n-th occurrence of `phrase` starts (or ends). Fails loudly if the voice never says it."""
-    norm = lambda s: re.sub(r"[^\w']", '', s.lower())
+    norm = lambda s: ''.join(c for c in s.lower() if c == "'" or unicodedata.category(c)[0] not in 'PSZ')
     want = [norm(w) for w in phrase.split()]
     ws = [w for w in sc.words if not w['text'].startswith('[')]
     for i in range(len(ws) - len(want) + 1):

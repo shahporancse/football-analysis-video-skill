@@ -1,8 +1,16 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
-import math, os
+import json, math, os
 from config import AUDIO, CFG, MATCH_DIR, VERT
-from engine import PLAYERS, TEAM, team_of
+from engine import ANTON, PLAYERS, TEAM, font, team_of
 from film import parts
+
+
+def unwritable():
+    """Characters in match.json that the font has no shape for: they would show as empty boxes."""
+    f = font(ANTON, 40)
+    box = bytes(f.getmask('\U0010fffe'))
+    texts = [json.dumps(CFG.get(k, ''), ensure_ascii=False) for k in ('home', 'away', 'players', 'narration', 'labels')]
+    return sorted(c for c in set(''.join(texts)) if c.isalpha() and bytes(f.getmask(c)) == box)
 
 
 def run():
@@ -15,6 +23,9 @@ def run():
         errors.append('goals are not in time order')
     if math.dist(TEAM['home']['shirt'], TEAM['away']['shirt']) < 90:
         errors.append('the two shirt colours are too close to tell apart; check which kit the away side really wore')
+    missing = unwritable()
+    if missing:
+        errors.append(f"the font cannot write {' '.join(missing[:12])}: set \"font\" in match.json, see references/languages.md")
     if not CFG.get('sources'):
         errors.append('match.json has no "sources": every stat on screen needs one')
     for t in ('home', 'away'):

@@ -18,3 +18,9 @@ except FileNotFoundError:
     sys.exit(f'No match.json in {MATCH_DIR}. Create a match folder with: fav.py new <folder>')
 
 HOME, AWAY = CFG['home'], CFG['away']
+
+# One font for all text, for languages the default fonts can't write. A file in the match folder wins over a bundled one.
+FONT = CFG.get('font') or {'bn': 'HindSiliguri-Bold.ttf', 'as': 'HindSiliguri-Bold.ttf'}.get(CFG.get('language'))
+if FONT:
+    FONT = next((p for p in (os.path.join(MATCH_DIR, FONT), FONT_DIR + FONT) if os.path.isfile(p)), None) or sys.exit(f'font {FONT} not found in {MATCH_DIR}')
+LABELS = CFG.get('labels', {})         # on-screen words the renderer writes itself, translated

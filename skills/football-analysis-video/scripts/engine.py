@@ -3,12 +3,14 @@ import math, random, functools
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
-from config import CFG, FONT_DIR, HOME, AWAY, VERT
+from config import CFG, FONT, FONT_DIR, HOME, AWAY, VERT
 W, H = (1080, 1920) if VERT else (1920, 1080)
 FPS = 30
 
 @functools.lru_cache(maxsize=None)
 def font(name, size):
+    if FONT:  # wider than Anton, so set a little smaller
+        return ImageFont.truetype(FONT, max(1, int(size * (0.8 if name == ANTON else 0.9))))
     return ImageFont.truetype(FONT_DIR + name, max(1, int(size)))
 
 ANTON = 'Anton-Regular.ttf'
@@ -364,7 +366,7 @@ def build_crowd(variant, home_frac=0.86, wpx=2400, hpx=520):
     x = 20
     while x < wpx:
         d.text((x, (fy0 + fy1) / 2), CFG['channel']['fascia'], font=f, fill=(255, 240, 240), anchor='lm')
-        x += 560
+        x += max(560, f.getlength(CFG['channel']['fascia']) + 20)
     # roof edge
     d.rectangle([0, 0, wpx, 14], fill=(12, 12, 16))
     # lighting gradient (brighter lower)
