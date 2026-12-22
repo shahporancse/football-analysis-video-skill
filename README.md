@@ -216,10 +216,6 @@ tests/               checks for the flat renderer: node --test tests/flat-style.
 - Rewind and fix, the shot map, player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
 - Upload for you. You get the files and the text to paste.
 
-## Thanks
-
-The shot plan, the open-ended review and the check of the finished file were inspired by [Video Production Skills](https://github.com/sb-dev/video-production-skills) by Samir Benzenine (Apache 2.0). No code was copied from it.
-
 ## Rights
 
 The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
