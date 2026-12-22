@@ -5,6 +5,8 @@ any other tool works if it gives word timings. Paid credits are the user's, so s
 
 ## Voice
 
+This is the stadium look; in the flat look the files go in `voice/` and are named in `match.json`.
+
 One file per section, named after the narration key: `audio/goal1.mp3`. Next to it, `audio/goal1.words.json` with word timings in seconds:
 
 ```json

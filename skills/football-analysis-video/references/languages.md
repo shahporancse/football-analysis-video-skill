@@ -3,6 +3,8 @@
 Everything the viewer reads or hears should be in one language: voice, captions, headlines, tags, stat names, team and player names.
 Ask once if it is unclear which one the user wants. The example match is in English.
 
+These steps are for the stadium look. The flat look finds fonts for most scripts by itself and handles right-to-left ones: see [flat-style.md](flat-style.md).
+
 1. **match.json**: set `"language": "bn"` (Bangla) or another code. Write the narration, names and team names in that language.
    For Bangla, Hindi, Marathi, Nepali and Assamese, `"digits": "native"` shows scores, minutes and stats in the language's own numerals; shirt numbers on the pitch stay as they are.
 2. **labels**: translate the words the renderer writes by itself. Any you leave out stay English:
@@ -22,6 +24,6 @@ Ask once if it is unclear which one the user wants. The example match is in Engl
 
 Spell names the way that language's sports media do.
 Write the script in the language from the start, the way its commentators talk. A translated English script sounds translated.
-Right-to-left scripts such as Arabic are not supported yet: captions are laid out left to right.
+For right-to-left scripts such as Arabic, use the flat look; the stadium look lays captions out left to right.
 
 Look closely at the storyboard. Longer words may need shorter tags, and a native speaker should read it before the voice is made.

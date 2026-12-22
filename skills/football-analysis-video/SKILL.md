@@ -3,11 +3,11 @@ name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
   up to 3 minutes, sized for the platform named (YouTube, Shorts, Instagram, Reels, TikTok, Facebook), in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
-  player stats, commentator voice-over and captions, all drawn in Python. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
+  player stats, commentator voice-over and captions, in two looks: stadium (default) and flat. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
   shares a YouTube link as the style to follow for one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp, on the user's own computer, for YouTube reference videos.
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp, on the user's own computer, for YouTube reference videos.
 ---
 
 # Football analysis video
@@ -20,6 +20,19 @@ Turn a real match into videos that explain **why** it was won, not just what hap
 | `short` | 1080x1920 | up to 3 min | YouTube Shorts, Instagram, Reels, TikTok, Facebook | `short.py` → `SEGS`, reusing the long video's goal scenes |
 | `feed` | 1080x1350 | up to 3 min | Instagram or Facebook feed post in 4:5 | `short.py`, laid out again for the shorter picture |
 
+## Choose the look
+
+| | `stadium` (default) | `flat` |
+|---|---|---|
+| Looks like | Detailed 3D stadium, cartoon players, top-down tactics board in the Short | Clean flat drawings, like the two Bangla demos |
+| You write | `match.json` plus scenes in Python | One `match.json`, no code |
+| Best for | Ten-minute videos, player stats, tables, tactics topics | Goal clips and videos up to about 5 minutes, right-to-left and other scripts, square video |
+| Also needs | nothing | Node.js 22+ and Chrome |
+
+Use `flat` when the user asks for it, for "the look of the Bangla demos", for Arabic, Urdu, Persian or Hebrew, or for a square video. Bangla works in both looks.
+Otherwise use `stadium`. Say which one you chose. For `flat`, read [references/flat-style.md](references/flat-style.md) and follow it wherever it differs from the steps below;
+the commands are the same, and `fav.py` sees from the match folder which look it is.
+
 **When the user names a platform, choose the format yourself**; never ask for dimensions. `--format` takes the platform's name (`youtube`, `shorts`, `instagram`,
 `reels`, `tiktok`, `facebook`, `instagram-feed`...). See [references/platforms.md](references/platforms.md) for several platforms at once.
 
@@ -28,14 +41,14 @@ The subject can also be a tactic, a team's style or a player instead of one matc
 English unless the user asks for another language or writes to you in one; then read [references/languages.md](references/languages.md).
 With no platform named, make `long` and `short`. The goal scenes are written once and shared, so the Short costs little extra.
 
-The renderer is finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.
+Both renderers are finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.
 
 ## Where things are
 
 `SKILL` below is this folder. Install once with `pip install -r SKILL/scripts/requirements.txt`; `ffmpeg` must be on the PATH.
 
 ```bash
-python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun      # match folder from the template
+python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun [--style flat]   # match folder from the template
 python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
 python SKILL/scripts/fav.py check      --match <folder> [--format F]
 python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
@@ -45,11 +58,12 @@ python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]
 python SKILL/scripts/fav.py chapters   --match <folder>            # for the YouTube description
 ```
 
-A match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
+In the stadium look, a match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
 `scenes.py`, `short.py`, `audio/` and `img/`. Output goes to its `out/`.
 
 `examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 20 long sections and an 8-part Short.
 Read its `breakdown.py` before writing your first goal scene; it is the quality bar.
+`examples/arsenal-2-4-real-madrid-bangla/` is the same for the flat look: four goals in Bangla, wide and vertical.
 
 ## Workflow
 
@@ -62,7 +76,7 @@ Take its ideas on order, pace, camera and graphics; make the pictures and words 
 ### 1. Establish the facts
 Read [references/research.md](references/research.md). Find line-ups, shirt numbers, **the kit each side actually wore**, how every goal
 was built, team and player stats, and **what analysts wrote about the tactics**. Two team names are enough: search for all of this without being asked. Confirm each goal's build-up in two match reports before animating it: a confident animation of a move that
-never happened is the worst failure this skill can produce. Put every site used in `sources`.
+never happened is the worst failure this skill can produce. Put every site used in `sources`, and every number you show in `facts` as `{"claim": "Shots 12-7", "url": "..."}`: `check` then warns about any stat on screen that no fact contains.
 
 ### 2. Find the argument
 Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result, then write the voice-over

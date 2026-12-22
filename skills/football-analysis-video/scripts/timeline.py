@@ -2,6 +2,7 @@
 import os, math, json, functools
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
+from config import say
 from engine import *
 
 def ease(s):
@@ -265,6 +266,7 @@ def fade(st, o, fi=0.35, fo=0.35):
 
 # ------------------------------------------------------------------ screen helpers
 def text_tag(img, x, y, txt, bg=(255, 214, 0), fg=(10, 10, 10), size=30, alpha=1.0, anchor='mb', pointer=True):
+    txt = say(txt)
     f = font(BCB, size)
     tw = f.getlength(txt)
     pw, ph = tw + size * 0.9, size * 1.35

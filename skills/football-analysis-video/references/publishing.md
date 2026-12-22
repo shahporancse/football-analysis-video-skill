@@ -14,7 +14,7 @@ One package per platform the user named. Put the text in `out/post.md`, a headin
 `fav.py thumbnail --match <folder> --format youtube` writes `out/thumbnail_long.jpg` (16:9). `shorts`, `reels`, `tiktok` and `facebook` give the 9:16 cover, `instagram-feed` the 4:5 one.
 
 - **Words:** two to four, big. They say what the title doesn't. Title "How Arsenal beat Man United" with "1 v 2 ALL NIGHT", not the same line twice.
-- **Picture:** pick the freeze-frame where the idea is visible: the open space, the free man. `part` and `at` are the numbers you use for `still`.
+- **Picture:** pick the freeze-frame where the idea is visible: the open space, the free man. `part` and `at` are the numbers you use for `still`. In the flat look there is only `at`, and players are written `home.9`.
 - **Player:** the one the argument is about, not always the scorer.
 - The engine draws coloured badges, not club crests, and cartoon players, not photos. Use the user's own crest or photo only if they have the rights.
 - Never promise something the video doesn't show, and don't invent a quote or an expression.

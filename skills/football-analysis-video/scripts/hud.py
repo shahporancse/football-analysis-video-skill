@@ -1,27 +1,17 @@
 """Screen-space broadcast graphics."""
 import math, functools, re
 from PIL import Image, ImageDraw
-from config import CFG, FEED, HOME, AWAY, LABELS, TOPIC
+from config import CFG, FEED, HOME, AWAY, TOPIC, say
 from engine import *
 from engine import _rgb
 from timeline import ease, lerp, fade, rounded_panel
 
-DIGITS = str.maketrans('0123456789', {'bn': '০১২৩৪৫৬৭৮৯', 'as': '০১২৩৪৫৬৭৮৯', 'hi': '०१२३४५६७८९', 'mr': '०१२३४५६७८९', 'ne': '०१२३४५६७८९'}.get(
-    CFG.get('language'), '0123456789') if CFG.get('digits') == 'native' else '0123456789')
-
-def label(s):
-    """Swaps the renderer's own words (GOAL!, MATCH STATS...) for the match's language."""
-    for k in sorted(LABELS, key=len, reverse=True):
-        s = re.sub(rf'(?<!\w){re.escape(k)}(?!\w)', lambda m: LABELS[k], s)
-    return s
-
 def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0)):
-    if LABELS:
-        s = label(s)
-    d.text(xy, s.translate(DIGITS), font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
+    d.text(xy, say(s), font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
 
 def fit(name, size, text, width):
     """The font at `size`, or smaller if the text would be wider than `width`."""
+    text = say(text)
     while size > 12 and font(name, size).getlength(text) > width:
         size -= 1
     return font(name, size)
@@ -68,7 +58,7 @@ def section_chip(img, st, o):
     a = fade(st, o, 0.4, 0.4)
     slide = (1 - ease((st - o['t0']) / 0.5)) * -60
     f1 = font(ANTON, 44); f2 = font(BCB, 30)
-    w1 = f1.getlength(o['title']); w2 = f2.getlength(o.get('sub', ''))
+    w1 = f1.getlength(say(o['title'])); w2 = f2.getlength(say(o.get('sub', '')))
     w = int(max(w1, w2) + 80)
     lay = Image.new('RGBA', (w, 120), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)

@@ -28,6 +28,10 @@
     ["", "...", "", null],
     ["12", "AWAY TOWN", "", null]
   ],
+  "facts": [
+    {"claim": "Goal 1: number 11, his 3rd shot, assist Holder", "url": "PLACEHOLDER: page this came from"},
+    {"claim": "Shots 12-7, xG 1.6-0.7, possession 55%-45%", "url": "PLACEHOLDER: page this came from"}
+  ],
   "sources": ["PLACEHOLDER: name the site for every number and quote used"],
   "narration": {
     "intro": "One goal settled it. But the scoreline hides the real story: the same space, open all night.",

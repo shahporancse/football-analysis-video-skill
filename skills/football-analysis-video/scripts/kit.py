@@ -1,7 +1,7 @@
 """Scene-writing helpers: start a scene from its voice line, time cues to spoken words, idle movement, data panels."""
 import functools, json, os, random, subprocess, unicodedata
 from PIL import Image, ImageDraw, ImageOps
-from config import AUDIO, CFG, PHOTOS
+from config import AUDIO, CFG, PHOTOS, say
 from engine import *
 from hud import badge, put_text
 from stats import add_strip
@@ -145,7 +145,7 @@ def panel(w, h, a, col=DARK, outline=None, r=22):
 
 def pill(d, x, y, text, bg, a, size=34, fg=WHITE):
     f = font(ANTON, size)
-    w = f.getlength(text) + 34
+    w = f.getlength(say(text)) + 34
     d.rounded_rectangle([x, y, x + w, y + size * 1.45], radius=int(size * 0.7), fill=bg + (int(240 * a),))
     put_text(d, (x + w / 2, y + size * 0.74), text, f, fg + (int(255 * a),), 'mm')
     return w

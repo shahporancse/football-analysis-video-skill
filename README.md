@@ -39,7 +39,7 @@ Cover every goal with a headline and a top-down tactics board.
 
 ```text
 Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid.
-Bangla voice, captions, player names and numbers. Mark the mistake behind each goal.
+Use the flat look. Bangla voice, captions, player names and numbers. Mark the mistake behind each goal.
 ```
 
 ### 4. Vertical clip for Reels and TikTok, in Bangla
@@ -49,10 +49,20 @@ Bangla voice, captions, player names and numbers. Mark the mistake behind each g
 *The same four goals in 9:16.*
 
 ```text
-Make the same Bangla clip for Instagram Reels and TikTok.
+Make the same Bangla clip for Instagram Reels and TikTok, in the flat look.
 ```
 
-The Bangla clips come from an earlier, separate version of this skill that has since been merged into this one. New Bangla videos have the look of demos 1 and 2.
+## Two looks, one skill
+
+| | Stadium (default) | Flat |
+|---|---|---|
+| See it in | Demos 1 and 2 | Demos 3 and 4 |
+| Style | 3D stadium, cartoon players, top-down tactics board | Clean flat drawings |
+| Best for | Full 10-minute videos, player stats, tables | Goal clips, videos up to about 5 minutes, square video |
+| Languages | English, Bangla, most European languages | Almost any, including Arabic, Urdu and Hebrew |
+| Extra to install | Nothing | Node.js 22+ and Google Chrome |
+
+Say "in the flat look" or "in the stadium look" in your prompt. Without that, Claude uses stadium. Everything else works the same in both: platforms, storyboard, checks, thumbnail and posting text.
 
 ## Name the platform, get the right size
 
@@ -61,6 +71,7 @@ The Bangla clips come from an earlier, separate version of this skill that has s
 | YouTube | 1920x1080, about 10 minutes, with chapters |
 | YouTube Shorts, Instagram, Reels, TikTok, Facebook | 1080x1920, up to 3 minutes |
 | Instagram feed, Facebook feed | 1080x1350 |
+| Square | 1080x1080, in the flat look |
 
 Every video comes with a thumbnail or cover, three title ideas, a description or caption, hashtags and a pinned comment, written for that platform.
 
@@ -135,8 +146,8 @@ Study this video first: <YouTube link>. Use its pacing and layout ideas for our 
 
 ## Choose the language
 
-Name the language in your prompt. Voice, captions and on-screen text all follow it. Bangla works out of the box, with its own font included, and so do most European languages.
-Other scripts need a font file added to the match folder. Right-to-left scripts such as Arabic are not supported yet.
+Name the language in your prompt. Voice, captions and on-screen text all follow it. Bangla and most European languages work in both looks.
+For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
 
 ## Learn from a reference video
 
@@ -158,6 +169,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 
 - Python 3.10+ and [ffmpeg](https://ffmpeg.org/download.html)
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
+- For the flat look: [Node.js](https://nodejs.org) 22 or newer and Google Chrome. The first run downloads its fonts and video tools through npm
 - For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
 - For the voice and sound: the [ElevenLabs](https://elevenlabs.io) connector in Claude, with credits on your account. Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
 
@@ -167,33 +179,37 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 cd skills/football-analysis-video
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 20 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
-python scripts/fav.py new my-match                                                # start your own
+python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
+python scripts/fav.py new my-match                                                # start your own, or add --style flat
 python scripts/fav.py render --match my-match --format shorts
 ```
 
-The example has no voice or sound files, so it renders silent.
+The examples have no voice or sound files, so they render silent.
 
 ## What's inside
 
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, audio, review checklist
-├── scripts/         the renderer (fav.py is the command)
+├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, audio, review checklist
+├── scripts/         the stadium renderer, and fav.py, the one command for both looks
+├── flat-style/      the flat renderer
 ├── assets/          fonts and the starter match
-└── examples/        a complete real match to learn from
+└── examples/        two real matches to learn from, one in each look
 demo/                the four clips above
+tests/               checks for the flat renderer: node --test tests/flat-style.test.mjs
 ```
 
 ## What it can't do yet
 
 - Heat maps, shot maps, passing networks and real tracking data. Player positions are rebuilt from match reports.
-- Square video, and right-to-left scripts such as Arabic.
+- Player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
 - Upload for you. You get the files and the text to paste.
 
 ## Rights
 
 The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
+The flat look downloads Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0) and [GSAP](https://gsap.com/standard-license) (its own free licence). They are not part of this repo.
 The demo voice and sounds were generated with [ElevenLabs](https://elevenlabs.io) and are not covered by the MIT license.
 
 This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images and audio you have the right to publish.

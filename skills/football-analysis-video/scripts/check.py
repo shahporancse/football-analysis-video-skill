@@ -1,5 +1,5 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
-import json, math, os
+import json, math, os, re, unicodedata
 from config import AUDIO, CFG, MATCH_DIR, TOPIC, VERT
 from engine import ANTON, PLAYERS, TEAM, font, team_of
 from film import parts
@@ -13,7 +13,25 @@ def unwritable():
     return sorted(c for c in set(''.join(texts)) if c.isalpha() and bytes(f.getmask(c)) == box)
 
 
+def numbers(text):
+    """Numbers written in digits, in any script: "১২" and "12" are the same."""
+    plain = ''.join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in str(text))
+    return {n.replace(',', '.') for n in re.findall(r'\d+(?:[.,]\d+)?', plain)}
 
+
+def unsourced(ps):
+    """Numbers shown as a stat that no entry in "facts" contains. Only runs when match.json has "facts"."""
+    out, known = [], set()
+    for f in CFG['facts']:
+        if not f.get('claim') or not f.get('url'):
+            out.append(f'fact {f.get("claim") or f} needs both "claim" and "url"')
+        known |= numbers(f.get('claim', ''))
+    shown = [(f'strip "{k}"', v) for k, s in CFG.get('strips', {}).items() for v, _ in s['stats']]
+    shown += [(f'stats table in "{p.name}"', v) for p in ps for o in p.sc.hud if o['type'] == 'stats' for r in o['rows'] for v in r[1:3]]
+    for where, v in shown:
+        if numbers(v) - known:
+            out.append(f'{where}: {v} is in none of the facts')
+    return out
 def football(sc):
     """Things that can't happen in a real match: a pass by someone without the ball, an offside receiver, a 13 m/s sprint."""
     out, kicks = [], [b for b in sc.ball if b['k'] == 'pass']
@@ -63,7 +81,7 @@ def run():
     missing = unwritable()
     if missing:
         errors.append(f"the font cannot write {' '.join(missing[:12])}: set \"font\" in match.json, see references/languages.md")
-    if not CFG.get('sources'):
+    if not CFG.get('sources') and not CFG.get('facts'):
         errors.append('match.json has no "sources": every stat on screen needs one')
     for t in ('home', 'away'):
         if math.dist(TEAM[t]['shirt'], (52, 137, 57)) < 70:
@@ -84,6 +102,8 @@ def run():
                 left = [w for w in ('PLACEHOLDER', 'HOME CITY', 'AWAY TOWN') if w in text]
                 if left:
                     errors.append(f"{f} still has template text: {', '.join(left)}")
+    if 'facts' in CFG:
+        warnings += list(dict.fromkeys(unsourced(parts())))
     total, score, checked = 0.0, [0, 0], set()
     for i, p in enumerate(parts()):
         sc, where = p.sc, f'part {i} ({p.name})'

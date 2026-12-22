@@ -2,7 +2,7 @@
 
 The folder is taken from the FAV_MATCH environment variable; fav.py sets it from --match.
 """
-import json, os, sys
+import json, os, re, sys
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR = os.path.join(SCRIPTS, '..', 'assets', 'fonts', '')
@@ -28,3 +28,12 @@ FONT = CFG.get('font') or {'bn': 'HindSiliguri-Bold.ttf', 'as': 'HindSiliguri-Bo
 if FONT:
     FONT = next((p for p in (os.path.join(MATCH_DIR, FONT), FONT_DIR + FONT) if os.path.isfile(p)), None) or sys.exit(f'font {FONT} not found in {MATCH_DIR}')
 LABELS = CFG.get('labels', {})         # on-screen words the renderer writes itself, translated
+DIGITS = str.maketrans('0123456789', {'bn': '০১২৩৪৫৬৭৮৯', 'as': '০১২৩৪৫৬৭৮৯', 'hi': '०१२३४५६७८९', 'mr': '०१२३४५६७८९', 'ne': '०१२३४५६७८९'}.get(
+    CFG.get('language'), '0123456789') if CFG.get('digits') == 'native' else '0123456789')
+
+
+def say(s):
+    """Swaps the renderer's own words (GOAL!, MATCH STATS...) for the match's language, and its digits when "digits" is "native"."""
+    for k in sorted(LABELS, key=len, reverse=True):
+        s = re.sub(rf'(?<!\w){re.escape(k)}(?!\w)', lambda m: LABELS[k], s)
+    return s.translate(DIGITS)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Football analysis video builder.
 
-  fav.py new <folder>                             start a match folder from the template
+  fav.py new <folder> [--style stadium|flat]      start a match folder from the template of that look
   fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
   fav.py list       --match <folder> [--format F]    sections with their start times and lengths
@@ -15,16 +15,21 @@
   long   1920x1080  youtube, facebook-video            scenes.py LONG (the default)
   short  1080x1920  shorts, reels, stories, tiktok     short.py SEGS (--short does the same)
   feed   1080x1350  instagram-feed, facebook-feed      short.py SEGS, laid out for 4:5
+  square 1080x1080  only in the flat look
+
+Two looks, one set of commands. A match.json with a "scenes" list is in the flat look (Node.js, see flat-style/); any other is in the stadium look.
+In the flat look, `still` takes seconds of film and no --part, the storyboard is a JPG, and short.json or feed.json, if present, replaces match.json for that format.
 Match commands write to <folder>/out/.
 """
-import argparse, hashlib, os, shutil, subprocess, sys
+import argparse, hashlib, json, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHUNK = 150  # frames per render job
 FORMATS = {'long': 'long', 'youtube': 'long', 'facebook-video': 'long',
            'short': 'short', 'shorts': 'short', 'youtube-shorts': 'short', 'reels': 'short', 'instagram': 'short', 'instagram-reels': 'short',
            'facebook': 'short', 'facebook-reels': 'short', 'stories': 'short', 'tiktok': 'short',
-           'feed': 'feed', 'instagram-feed': 'feed', 'facebook-feed': 'feed'}
+           'feed': 'feed', 'instagram-feed': 'feed', 'facebook-feed': 'feed', 'square': 'square'}
+FLAT = {'long': ('16:9', ['match']), 'short': ('9:16', ['short', 'match']), 'feed': ('4:5', ['feed', 'short', 'match']), 'square': ('1:1', ['square', 'short', 'match'])}
 
 
 def mmss(t):
@@ -75,6 +80,38 @@ def fingerprint(match):
                     with open(os.path.join(dirpath, f), 'rb') as fh:
                         h.update(f.encode() + fh.read())
     return h.hexdigest()[:12]
+
+
+def node(*argv):
+    """Runs the flat look's own renderer."""
+    exe = shutil.which('node')
+    if not exe:
+        sys.exit('The flat look needs Node.js 22 or newer (https://nodejs.org) and Google Chrome.')
+    version = subprocess.run([exe, '--version'], capture_output=True, text=True).stdout.strip()
+    if int(version.lstrip('v').split('.')[0] or 0) < 22:
+        sys.exit(f'The flat look needs Node.js 22 or newer; this is {version}.')
+    return subprocess.run([exe, os.path.join(HERE, '..', 'flat-style', 'scripts', 'football.mjs'), *argv]).returncode
+
+
+def is_flat(match):
+    try:
+        with open(os.path.join(match, 'match.json'), encoding='utf-8') as fh:
+            return isinstance(json.load(fh).get('scenes'), list)
+    except FileNotFoundError:
+        sys.exit(f'No match.json in {match}. Create a match folder with: fav.py new <folder>')
+    except ValueError as e:
+        sys.exit(f'{os.path.join(match, "match.json")} is not valid JSON: {e}')
+
+
+def flat(args, out):
+    shape, names = FLAT[args.format]
+    file = next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f) or f.endswith('match.json'))
+    more = ['--quality', args.quality] if args.cmd == 'render' else []
+    if args.cmd == 'still':
+        stills = os.path.abspath(args.out or os.path.join(out, 'stills'))
+        os.makedirs(stills, exist_ok=True)
+        more = ['--at', args.at, '--stills', stills]
+    return node(args.cmd, file, '--format', shape, '--name', args.format, '--out', out, *more)
 
 
 def cmd_list(args, out):
@@ -190,7 +227,7 @@ def cmd_check(args, out):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    n = sub.add_parser('new'); n.add_argument('folder')
+    n = sub.add_parser('new'); n.add_argument('folder'); n.add_argument('--style', choices=['stadium', 'flat'], default='stadium')
     r = sub.add_parser('reference')
     r.add_argument('source', help='YouTube link (needs yt-dlp) or a video file')
     r.add_argument('--out', required=True)
@@ -204,9 +241,11 @@ def main():
         p.add_argument('--short', dest='format', action='store_const', const='short')
         p.add_argument('--jobs', type=int, default=os.cpu_count())
         if name == 'still':
-            p.add_argument('--part', type=int, required=True)
-            p.add_argument('--at', required=True, help='narration seconds, comma-separated')
+            p.add_argument('--part', type=int, help='section number from `list`; not used in the flat look')
+            p.add_argument('--at', required=True, help='seconds into the section (flat look: into the film), comma-separated')
             p.add_argument('--out')
+        if name == 'render':
+            p.add_argument('--quality', choices=['draft', 'looks', 'delivery'], default='looks', help='flat look only')
     args = ap.parse_args()
     if args.cmd == 'reference':
         import reference
@@ -214,20 +253,28 @@ def main():
     if args.cmd == 'new':
         if os.path.exists(args.folder):
             sys.exit(f'{args.folder} already exists')
+        if args.style == 'flat':
+            sys.exit(node('new', args.folder))
         shutil.copytree(os.path.join(HERE, '..', 'assets', 'match-template'), args.folder)
         print(f'Created {args.folder}: edit match.json, then breakdown.py, scenes.py and short.py')
         return
     args.match = os.path.abspath(args.match)
+    out = os.path.join(args.match, 'out')
     # Read by config.py and the engine at import time, and inherited by the worker processes.
     os.environ['FAV_MATCH'] = args.match
     args.format = FORMATS[args.format]
+    if is_flat(args.match):
+        sys.exit(flat(args, out))
+    if args.format == 'square':
+        sys.exit('Square is only in the flat look. Use instagram-feed: 4:5 shows larger on a phone.')
+    if args.cmd == 'still' and args.part is None:
+        sys.exit('--part is missing: the section number that `list` shows')
     os.environ['VERT'] = '0' if args.format == 'long' else '1'
     os.environ['FEED'] = '1' if args.format == 'feed' else '0'
     os.environ.setdefault('VZOOM', '0.56')
     paths = [HERE, args.match]
     sys.path[:0] = paths
     os.environ['PYTHONPATH'] = os.pathsep.join(paths + [os.environ.get('PYTHONPATH', '')]).rstrip(os.pathsep)
-    out = os.path.join(args.match, 'out')
     os.makedirs(out, exist_ok=True)
     globals()['cmd_' + args.cmd](args, out)
 

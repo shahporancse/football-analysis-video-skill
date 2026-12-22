@@ -1,6 +1,6 @@
 # Football topics that aren't one match
 
-A tactic ("how the high press works"), a team's style, a player's role, a season trend. Use the same renderer, voice and review steps.
+A tactic ("how the high press works"), a team's style, a player's role, a season trend. Use the stadium look, with the same voice and review steps.
 
 ## Setting it up
 
