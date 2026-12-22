@@ -1,0 +1,63 @@
+{
+  "home": {
+    "code": "HOM", "name": "HOME CITY", "short": "HOME CITY",
+    "kit": {"shirt": "#c8102e", "shorts": "#ffffff", "socks": "#c8102e", "number": "#ffffff", "accent": "#c8102e"},
+    "gk": {"shirt": "#14aabe", "number": "#ffffff"}
+  },
+  "away": {
+    "code": "AWY", "name": "AWAY TOWN", "short": "AWAY TOWN",
+    "kit": {"shirt": "#1f4fbf", "shorts": "#1f4fbf", "socks": "#ffffff", "number": "#ffffff", "accent": "#0d2c73"},
+    "gk": {"shirt": "#aadc28", "number": "#141414"}
+  },
+  "score": [1, 0],
+  "occasion": "LEAGUE  ·  MATCHWEEK 1  ·  STADIUM  ·  DATE",
+  "occasion_short": "LEAGUE  ·  MW1  ·  STADIUM",
+  "channel": {
+    "name": "TACTICAL BREAKDOWN", "episode": "EP. 01", "fascia": "TACTICAL BREAKDOWN  •  DAILY FOOTBALL ANALYSIS  •",
+    "boards": [["TACTICAL BREAKDOWN", "#c8102e"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
+  },
+  "goals": [
+    {"minute": "23'", "at": 23, "team": "home", "name": "WINGER"}
+  ],
+  "table": [
+    ["1", "HOME CITY", "TOP OF THE TABLE", "#1eaa50"],
+    ["", "...", "", null],
+    ["12", "AWAY TOWN", "", null]
+  ],
+  "sources": ["PLACEHOLDER: name the site for every number and quote used"],
+  "narration": {
+    "intro": "One goal settled it. But the scoreline hides the real story: the same space, open all night.",
+    "lineups": "Home City set up in a four-two-three-one. Away Town drop into a four-four-two without the ball, two compact banks of four.",
+    "goal1": "Watch the holding midfielder. Nobody presses him, so he has time to look up. The full-back steps in to help, and that leaves the winger free outside. One pass, one touch, and it is one-nil.",
+    "stats": "The numbers agree. Home City had twelve shots to seven, and the better chances.",
+    "verdict": "Until Away Town press the passer, teams will keep finding that space. Who was your man of the match?",
+    "short_hook": "One pass beat an entire block. Here is how."
+  },
+  "strips": {
+    "goal1": {"t0": 9.0, "t1": 13.0, "pid": "h11", "tag": "SCORER", "stats": [["1", "GOAL"], ["3", "SHOTS"]], "extra": "ASSIST: HOLDER"}
+  },
+  "players": {
+    "h1": {"team": "home", "number": 1, "name": "KEEPER", "gk": true, "look": [0, 0, 0]},
+    "h2": {"team": "home", "number": 2, "name": "RIGHT-BACK", "look": [1, 1, 0]},
+    "h4": {"team": "home", "number": 4, "name": "CENTRE-BACK", "look": [4, 1, 1]},
+    "h5": {"team": "home", "number": 5, "name": "STOPPER", "look": [0, 2, 0]},
+    "h3": {"team": "home", "number": 3, "name": "LEFT-BACK", "look": [3, 1, 1]},
+    "h6": {"team": "home", "number": 6, "name": "HOLDER", "look": [2, 0, 0]},
+    "h8": {"team": "home", "number": 8, "name": "ENGINE", "look": [0, 3, 0]},
+    "h7": {"team": "home", "number": 7, "name": "WIDE MAN", "look": [4, 1, 1]},
+    "h10": {"team": "home", "number": 10, "name": "PLAYMAKER", "look": [1, 0, 2]},
+    "h11": {"team": "home", "number": 11, "name": "WINGER", "look": [3, 1, 0]},
+    "h9": {"team": "home", "number": 9, "name": "STRIKER", "look": [0, 5, 0]},
+    "a1": {"team": "away", "number": 1, "name": "KEEPER", "gk": true, "look": [1, 0, 0]},
+    "a2": {"team": "away", "number": 2, "name": "RIGHT-BACK", "look": [0, 2, 0]},
+    "a4": {"team": "away", "number": 4, "name": "CENTRE-BACK", "look": [2, 1, 0]},
+    "a5": {"team": "away", "number": 5, "name": "STOPPER", "look": [4, 1, 1]},
+    "a3": {"team": "away", "number": 3, "name": "LEFT-BACK", "look": [0, 3, 0]},
+    "a7": {"team": "away", "number": 7, "name": "WIDE MAN", "look": [1, 0, 0]},
+    "a6": {"team": "away", "number": 6, "name": "HOLDER", "look": [3, 1, 2]},
+    "a8": {"team": "away", "number": 8, "name": "ENGINE", "look": [0, 5, 0]},
+    "a11": {"team": "away", "number": 11, "name": "WINGER", "look": [4, 1, 1]},
+    "a9": {"team": "away", "number": 9, "name": "STRIKER", "look": [2, 1, 0]},
+    "a10": {"team": "away", "number": 10, "name": "FORWARD", "look": [1, 0, 0]}
+  }
+}

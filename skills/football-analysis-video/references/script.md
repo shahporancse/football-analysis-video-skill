@@ -1,0 +1,33 @@
+# Tactical script
+
+## Find the argument first
+
+Answer these in one sentence each before writing the voice-over:
+
+- What shape did each side take with and without the ball?
+- Which space kept opening, and who was supposed to close it?
+- Do two or more goals share the same cause? That repeated cause is the video's story.
+- What did the losing manager need to change?
+
+The headline should be something the scoreline does not say. "United's full-backs were left one against two all night" is an argument.
+"Arsenal won a thriller" is not.
+
+## Shape of a goal section (20-30 seconds, 45-65 words)
+
+1. **Set the scene** in a few words: minute, who has the ball, where.
+2. **Freeze on the cause.** Name the player who is free and why. "Nobody presses him."
+3. **Show the consequence.** Which defender is dragged out, which run isn't tracked.
+4. **Let it finish.** Short, louder sentence as the ball goes in. The score.
+
+Example:
+
+> Seven minutes in, and it starts with Declan Rice. United sit in two banks of four. Compact, but nobody presses the passer.
+> So he picks out the long diagonal. The full-back is drawn to the ball, and nobody tracks the run. One-nil!
+
+## Writing for the voice
+
+- Short sentences. Present tense. Say the player's name just before he acts, so the eye finds him.
+- Write numbers as words ("four-two-three-one", "one-nil"); voices misread digits.
+- Every graphic needs spoken words to attach to. If the voice never mentions the space, don't draw it.
+- Pace is about 2.6 words a second: 1,300-1,500 words for ten minutes, 380-450 for a full Short.
+- Credit opinion ("rated nine and a half by ...") and never put words in a manager's mouth.

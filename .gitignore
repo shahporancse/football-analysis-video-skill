@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+out/
+.DS_Store
+# Media with someone else's rights stays out of the repo
+*.mp3
+*.wav
+**/img/*.jpg
+**/img/*.png

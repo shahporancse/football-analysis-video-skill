@@ -1,0 +1,102 @@
+# Writing scenes
+
+Contents: [Scene basics](#scene-basics) · [Time](#time) · [Players and ball](#players-and-ball) · [Camera](#camera) · [Graphics on the pitch](#graphics-on-the-pitch) · [Graphics on the screen](#graphics-on-the-screen) · [match.json](#matchjson) · [A goal, step by step](#a-goal-step-by-step)
+
+## Scene basics
+
+```python
+from kit import *
+
+def goal1():
+    sc = mk('goal1', voice_at=0.5, tail=2.2, title="GOAL 1  ·  23'", sub='WINGER  ·  THE FREE MAN')
+    ...
+    return sc
+```
+
+`mk` reads the voice line of that name, sets the length to `voice_at + voice + tail`, and adds the title chip. Leave a `tail` of about 2 s after a goal for the celebration.
+
+**Pitch in metres:** x 0-105, y 0-68. y = 0 is the far touchline and y = 68 the near one. Goals span y 30.3-37.7. Penalty areas reach x 16.5 and 88.5, y 13.8-54.2.
+Pick one direction for the home side (usually towards x = 105) and keep it for the whole video, even though the teams changed ends: viewers lose the thread otherwise.
+
+## Time
+
+All times are narration seconds; 0 is when the voice starts.
+
+- `cue(sc, 'nobody presses')` returns when those words begin; `n=2` for the second time they are said; `end=True` for when they finish. It raises an error if the voice never says them.
+- **Freeze-frame:** `sc.warp` maps scene time to match time as `(scene, match)` points. This holds match time at 3.7 from 3.7 s to 9.6 s, then carries on:
+  `sc.warp = [(-10, -10), (3.7, 3.7), (9.6, 3.7), (1000, 1000 - 5.9)]`. A gentler slope gives slow motion.
+- Player tracks, the ball, poses and `sc.ripple` use **match time**. The camera, graphics, sounds, score changes and flashes use **scene time**. After a freeze of `f` seconds, scene = match + f. Mixing these up is the most common bug: the ball crosses the line but the banner comes six seconds later.
+
+## Players and ball
+
+| Call | Does |
+|---|---|
+| `sc.P('rice', (t, x, y), ...)` | Track through these points, smoothly. Two keys under 0.05 s apart make a cut |
+| `idle_team(sc, {pid: (x, y)}, t0, t1, amp=0.5, seed=0)` | Everyone shuffles around a position. Good for shapes and backgrounds |
+| `sc.move(pid, (t, x, y), ...)` | Add keys to an existing track |
+| `sc.pose(t0, t1, pid, 'kick')` | `kick`, `jump`, `celebrate`, `idle`; then rotation in degrees (70 = a dive) and lift in metres |
+| `sc.hold(t0, t1, pid)` | Ball at his feet |
+| `sc.kick(t0, t1, a, b, peak, za, zb)` | Pass or shot between players or points; `peak` is the height of the arc, `za`/`zb` the height at each end |
+| `sc.ripple[105] = t` | Net bulges on the goal at that x |
+
+Speeds: a jog is 3-4 m/s, a sprint 8, a driven pass 15-20, a shot 25+. Off-ball defenders should keep moving; frozen ones look broken.
+A shot that scores: `kick` to just past the line (x 105.4), then a second short `kick` to drop the ball in the net.
+
+## Camera
+
+`sc.cam` is a list of `(scene time, target x, target y, distance, height, field of view, sideways offset)`, eased between keys.
+
+| Shot | distance, height, fov |
+|---|---|
+| Whole stadium | 110, 62, 42 |
+| Team shape | 62-66, 42-46, 46 |
+| Attacking third | 46-54, 26-38, 38-42 |
+| Finish | 32-40, 14-21, 36 |
+
+Aim at the space being discussed rather than at the ball.
+
+## Graphics on the pitch
+
+`sc.add(type=..., t0=, t1=, col=, ...)`. Points can be `(x, y)` or a player id, which then follows him. Colours: `YEL` ball and key player, `CYAN` runs and space, `RED` mistakes, `GREEN` freedom. Keep those meanings fixed.
+
+| type | Needs | Use for |
+|---|---|---|
+| `arrow` | `a`, `b`, optional `bend`, `dashed`, `grow` (or `pts=curve(a, b, bend)`) | Solid = ball, dashed = run |
+| `zone` | `poly`, `pulse=True` | Open space |
+| `circle` | `p`, `r` | Time and room around a player |
+| `ring` | `p` | "Watch him" |
+| `line` | `pts` (list of players) | A back four, a midfield bank |
+| `band` | `a`, `b` (two lists of players) | The gap between two lines |
+| `tag`, `pulse_tag` | `p`, `text`, `z` height, `bg`, `fg` | A short label, 2-4 words |
+| `eye` | `p` | Ball-watching: draws his line of sight |
+| `xmark` | `p` | Not done, not tracked |
+
+`sc.highlights.append((t0, t1, pid))` turns a name label yellow. On the Short's top-down board, add `board_at=(x, y)` or `board_off=(dx, dy)` to a tag that would cover a player.
+
+## Graphics on the screen
+
+`sc.addh(type=..., t0=, t1=, ...)`: `freeze`, `slowmo`, `goal` (`team`, `text`), `callout` (`text`, `y`, `bg`), `kinetic` (`lines=[(t, text, colour)]`), `sub` (`team`, `on`, `off`),
+`formation` (`team`, `name`, `text`, `side`), `stats` (`rows`), `table` (`rows`), `var` (`text`, `decide`), `title`, `endcard` (`cands`, `sub_at`), and `custom` with `fn(img, st, o)` for anything else.
+For custom cards use the helpers in `kit.py`: `A` (fade), `panel`, `paste`, `pill`, `photo` (falls back to a cartoon portrait), `badge`, `put_text`.
+
+Also: `sc.score`, `sc.minute`, `sc.score_changes.append((t, (1, 0)))`, `sc.minute_changes = [(t, "49'")]`, `sc.flashes`, `sc.crowd_excite`, `sc.dim` (darken behind cards),
+`sc.sfx.append((t, 'kick', gain_db))`, `sc.show_players = False`, `sc.labels = 'none'`.
+
+The captions sit at the bottom (y 940-1000) and the stat strip at y 746-900: keep callouts out of both.
+
+## match.json
+
+- `players`: id → `team`, `number`, `name`, `gk`, and `look` = `[skin 0-5, hair colour 0-5, hair style 0-2]`. Choose a look that resembles the player.
+- `kit`: `shirt`, `sleeve`, `shorts`, `socks`, `number`, optional `trim` (shoulder stripe), `accent` (behind the shirt number in labels, so white must read on it),
+  `ui` (a lighter shade for bars on dark cards, when the shirt is dark).
+- `strips`: scene name → the player stat strip: `t0`, `t1`, `pid`, `tag`, up to three `stats`, optional `extra`. Call `add_strip(sc)` in the scene.
+- `goals`: in order, with `at` in minutes for the Short's tracker. `sources`: every site used. `narration`: the voice-over by section.
+
+## A goal, step by step
+
+1. Write the chain from your research: Rice (45, 37) → diagonal → Tzolis (83, 10) → Gabriel heads back → Tzolis shoots, far corner.
+2. Place the defending block first; its shape is the point. Then the attackers.
+3. Key the ball, then make the receivers arrive with it, not before.
+4. Freeze on the moment of the mistake, draw one idea, release.
+5. Finish: shot, ripple, flash, crowd, score change, banner, all at the same instant (`goal` in scene time).
+6. `still` at the freeze, at the pass and at the goal. Check them against the match report.

@@ -1,0 +1,20 @@
+"""Loads the match folder (match.json, audio/, img/) that every other module works from.
+
+The folder is taken from the FAV_MATCH environment variable; fav.py sets it from --match.
+"""
+import json, os, sys
+
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+FONT_DIR = os.path.join(SCRIPTS, '..', 'assets', 'fonts', '')
+MATCH_DIR = os.path.abspath(os.environ.get('FAV_MATCH', '.'))
+AUDIO = os.path.join(MATCH_DIR, 'audio', '')
+PHOTOS = os.path.join(MATCH_DIR, 'img', '')
+VERT = os.environ.get('VERT') == '1'   # 1080x1920 Short instead of 1920x1080
+
+try:
+    with open(os.path.join(MATCH_DIR, 'match.json'), encoding='utf-8') as fh:
+        CFG = json.load(fh)
+except FileNotFoundError:
+    sys.exit(f'No match.json in {MATCH_DIR}. Create a match folder with: fav.py new <folder>')
+
+HOME, AWAY = CFG['home'], CFG['away']

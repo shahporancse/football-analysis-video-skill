@@ -1,0 +1,87 @@
+{
+  "home": {
+    "code": "ARS",
+    "name": "ARSENAL",
+    "short": "ARSENAL",
+    "kit": {"shirt": "#db0007", "sleeve": "#fafafa", "shorts": "#fafafa", "socks": "#db0007", "number": "#ffffff", "accent": "#db0007"},
+    "gk": {"shirt": "#14aabe", "shorts": "#14788c", "number": "#ffffff"}
+  },
+  "away": {
+    "code": "MUN",
+    "name": "MAN UNITED",
+    "short": "MAN UTD",
+    "kit": {"shirt": "#1a3eb0", "number": "#ffffff", "accent": "#1a3eb0", "trim": "#da291c", "ui": "#4a7cff"},
+    "gk": {"shirt": "#aadc28", "shorts": "#78a01e", "number": "#141414"}
+  },
+  "score": [3, 2],
+  "occasion": "PREMIER LEAGUE  ·  MATCHWEEK 16  ·  EMIRATES STADIUM  ·  20 DEC 2026",
+  "occasion_short": "PREMIER LEAGUE  ·  MW16  ·  EMIRATES",
+  "channel": {
+    "name": "TACTICAL BREAKDOWN",
+    "episode": "EP. 01",
+    "fascia": "TACTICAL BREAKDOWN  •  DAILY FOOTBALL ANALYSIS  •",
+    "boards": [["TACTICAL BREAKDOWN", "#db0007"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
+  },
+  "goals": [
+    {"minute": "7'", "at": 7, "team": "home", "name": "TZOLIS"},
+    {"minute": "32'", "at": 32, "team": "home", "name": "HINCAPIÉ"},
+    {"minute": "45+4'", "at": 45.5, "team": "away", "name": "FERNANDES"},
+    {"minute": "49'", "at": 49, "team": "home", "name": "HAVERTZ"},
+    {"minute": "52'", "at": 52, "team": "away", "name": "FERNANDES"}
+  ],
+  "table": [
+    ["1", "ARSENAL", "6 PTS CLEAR AT THE TOP", "#1eaa50"],
+    ["2", "MAN CITY", "", null],
+    ["", "...", "", null],
+    ["17", "FULHAM", "", null],
+    ["", "...", "", null],
+    ["20", "MAN UNITED", "2 PTS FROM SAFETY", "#c81e1e"]
+  ],
+  "sources": [
+    "Player table: FootballFanCast",
+    "Team totals: ESPN, FotMob (xG)",
+    "Ratings: Sportsdunia",
+    "Quotes: Sky Sports interview via Arseblog and beIN"
+  ],
+  "players": {
+    "raya": {"team": "home", "number": 1, "name": "RAYA", "gk": true, "look": [1, 0, 0]},
+    "white": {"team": "home", "number": 4, "name": "WHITE", "look": [0, 3, 0]},
+    "konsa": {"team": "home", "number": 15, "name": "KONSA", "look": [4, 1, 1]},
+    "gabriel": {"team": "home", "number": 6, "name": "GABRIEL", "look": [2, 1, 0]},
+    "hincapie": {"team": "home", "number": 5, "name": "HINCAPIÉ", "look": [3, 1, 1]},
+    "rice": {"team": "home", "number": 41, "name": "RICE", "look": [0, 2, 0]},
+    "guimaraes": {"team": "home", "number": 39, "name": "GUIMARÃES", "look": [2, 1, 2]},
+    "madueke": {"team": "home", "number": 20, "name": "MADUEKE", "look": [4, 1, 1]},
+    "odegaard": {"team": "home", "number": 8, "name": "ØDEGAARD", "look": [0, 5, 0]},
+    "tzolis": {"team": "home", "number": 17, "name": "TZOLIS", "look": [1, 0, 0]},
+    "havertz": {"team": "home", "number": 29, "name": "HAVERTZ", "look": [0, 3, 0]},
+    "eze": {"team": "home", "number": 10, "name": "EZE", "look": [4, 1, 1]},
+    "timber": {"team": "home", "number": 12, "name": "TIMBER", "look": [3, 1, 2]},
+    "merino": {"team": "home", "number": 23, "name": "MERINO", "look": [1, 0, 0]},
+    "zubimendi": {"team": "home", "number": 36, "name": "ZUBIMENDI", "look": [1, 0, 0]},
+    "lammens": {"team": "away", "number": 1, "name": "LAMMENS", "gk": true, "look": [0, 3, 0]},
+    "mazraoui": {"team": "away", "number": 3, "name": "MAZRAOUI", "look": [2, 1, 0]},
+    "maguire": {"team": "away", "number": 5, "name": "MAGUIRE", "look": [0, 2, 0]},
+    "shaw": {"team": "away", "number": 23, "name": "SHAW", "look": [0, 2, 0]},
+    "dalot": {"team": "away", "number": 2, "name": "DALOT", "look": [1, 0, 0]},
+    "mainoo": {"team": "away", "number": 37, "name": "MAINOO", "look": [4, 1, 1]},
+    "santos": {"team": "away", "number": 17, "name": "SANTOS", "look": [2, 1, 0]},
+    "mbeumo": {"team": "away", "number": 19, "name": "MBEUMO", "look": [4, 1, 1]},
+    "fernandes": {"team": "away", "number": 8, "name": "FERNANDES", "look": [1, 0, 0]},
+    "mount": {"team": "away", "number": 7, "name": "MOUNT", "look": [0, 2, 0]},
+    "rashford": {"team": "away", "number": 9, "name": "RASHFORD", "look": [4, 1, 1]},
+    "dorgu": {"team": "away", "number": 13, "name": "DORGU", "look": [4, 1, 1]},
+    "lacey": {"team": "away", "number": 31, "name": "LACEY", "look": [0, 3, 0]},
+    "cunha": {"team": "away", "number": 10, "name": "CUNHA", "look": [2, 1, 2]},
+    "zirkzee": {"team": "away", "number": 11, "name": "ZIRKZEE", "look": [3, 1, 1]},
+    "tielemans": {"team": "away", "number": 18, "name": "TIELEMANS", "look": [0, 5, 0]}
+  },
+  "strips": {
+    "s03": {"t0": 8.8, "t1": 13.7, "pid": "rice", "tag": "THE PASSER", "stats": [["66", "PASSES"], ["89%", "ACCURACY"], ["2", "INTERCEPTIONS"]]},
+    "s04": {"t0": 11.5, "t1": 18.5, "pid": "white", "tag": "THE FREE MAN ON THE RIGHT", "stats": [["2", "ASSISTS"], ["42", "PASSES"], ["75", "MINUTES"]]},
+    "s05": {"t0": 20.2, "t1": 23.2, "pid": "hincapie", "tag": "SCORER", "stats": [["1", "GOAL"], ["2", "SHOTS"], ["2", "ON TARGET"]], "extra": "ASSIST: BEN WHITE"},
+    "s06": {"t0": 4.0, "t1": 10.8, "pid": "fernandes", "tag": "UNITED'S CREATOR", "stats": [["70", "PASSES"], ["3", "KEY PASSES"], ["5", "SHOTS"]], "extra": "MOST PASSES ON THE PITCH"},
+    "s07": {"t0": 19.4, "t1": 22.6, "pid": "havertz", "tag": "SCORER", "stats": [["1", "SHOT"], ["1", "GOAL"]], "extra": "ASSIST: WHITE HEADS IT BACK"},
+    "s08": {"t0": 15.5, "t1": 21.6, "pid": "fernandes", "tag": "SCORER", "stats": [["2", "GOALS"], ["5", "SHOTS"], ["4", "ON TARGET"]], "extra": "ASSIST: MARCUS RASHFORD"}
+  }
+}

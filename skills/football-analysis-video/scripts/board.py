@@ -1,0 +1,96 @@
+"""Top-down tactics board for the Short, laid over a freeze-frame. In 9:16 the 3D view makes players tiny; this shows the shape.
+
+It draws the scene's own players, ball and graphics, so nothing has to be choreographed twice. From above, a tag can sit on top of
+a player: give that overlay board_at=(x, y) or board_off=(dx, dy) in metres to move it on the board only.
+"""
+import functools
+from PIL import Image, ImageDraw
+from engine import *
+from timeline import *
+
+BY, BW, BH = 352, W, 962  # full width, between the goal tracker and the captions
+TOP = 108.5               # pitch x at the top edge of the board
+
+
+@functools.lru_cache(maxsize=8)
+def pitch(ya, yb):
+    """Attacking half seen from above, goal at the top."""
+    k = BW / (yb - ya)
+    im = Image.new('RGBA', (BW, BH), (18, 74, 48, 255))
+    d = ImageDraw.Draw(im)
+    P = lambda x, y: ((y - ya) * k, (TOP - x) * k)
+    for i in range(0, 22, 2):
+        a, b = P(i * 5.25 + 5.25, -20), P(i * 5.25, 90)
+        d.rectangle([0, a[1], BW, b[1]], fill=(21, 82, 54, 255))
+    ln = dict(fill=(225, 240, 230, 210), width=4)
+    def rect(x0, y0, x1, y1):
+        a, b = P(x1, y0), P(x0, y1)
+        d.rectangle([a[0], a[1], b[0], b[1]], outline=ln['fill'], width=4)
+    rect(0, 0, 105, 68); rect(88.5, 13.85, 105, 54.15); rect(99.5, 24.85, 105, 43.15)
+    a, b = P(107, 30.34), P(105, 37.66); d.rectangle([a[0], a[1], b[0], b[1]], outline=(255, 255, 255, 255), width=5)
+    d.line([P(52.5, 0), P(52.5, 68)], **ln)
+    c = P(52.5, 34); r = 9.15 * k; d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=ln['fill'], width=4)
+    c = P(94, 34); d.ellipse([c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5], fill=ln['fill'])
+    d.arc([c[0] - r, c[1] - r, c[0] + r, c[1] + r], 37, 143, **ln)
+    return im
+
+
+class FlatCam:
+    """Stands in for the 3D camera: metres to board pixels."""
+    def __init__(self, ya, yb, x_top, left):
+        self.ya, self.yb, self.x_top, self.left, self.k = ya, yb, x_top, left, BW / (yb - ya)
+
+    def project(self, x, y, z=0):
+        if self.left:
+            return (self.yb - y) * self.k, (x - self.x_top) * self.k - z * 12, 1.0
+        return (y - self.ya) * self.k, (self.x_top - x) * self.k - z * 12, 1.0
+
+
+def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
+    """Returns True while the board is on screen."""
+    if not t0 <= L <= t1:
+        return False
+    a = fade(L, dict(t0=t0, t1=t1), 0.25, 0.2)
+    t = sc.play_t(L); left = x_top < 52.5
+    cam = FlatCam(ya, yb, x_top, left); k = cam.k
+    lay = (pitch(68 - yb, 68 - ya) if left else pitch(ya, yb)).copy()
+    ov = Image.new('RGBA', (int((GX1 - GX0) * GS), int((GY1 - GY0) * GS)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    for o in sc.ov:
+        if o['t0'] <= L <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band'):
+            R.ground_ov(d, sc, o, L, t)
+    if left:
+        (x0, y0), (x1, y1), turn = g2t(x_top, ya), g2t(x_top + BH / k, yb), Image.ROTATE_270
+    else:
+        (x0, y0), (x1, y1), turn = g2t(x_top - BH / k, ya), g2t(x_top, yb), Image.ROTATE_90
+    lay.alpha_composite(ov.crop((int(x0), int(y0), int(x1), int(y1))).transpose(turn).resize((BW, BH), Image.BILINEAR))
+    d = ImageDraw.Draw(lay)
+    hl = {p for q0, q1, p in sc.highlights if q0 <= L <= q1}
+    r = 25 if k < 19 else 31
+    for pid in sorted(sc.tracks, key=lambda p: p in hl):
+        x, y = sc.ppos(pid, t); px, py, _ = cam.project(x, y)
+        if not (-r < px < BW + r and -r < py < BH + r):
+            continue
+        tm = TEAM[PLAYERS[pid][0]]; h = pid in hl
+        d.ellipse([px - r, py - r, px + r, py + r], fill=tm['shirt'], outline=(255, 214, 0) if h else (255, 255, 255), width=6 if h else 3)
+        d.text((px, py + 1), str(PLAYERS[pid][1]), font=font(ANTON, r * 1.1), fill=tm['num'], anchor='mm')
+        f = font(BCB, 28 if h else 23); nm = PLAYERS[pid][2]; w = f.getlength(nm) / 2 + 6
+        d.text((max(w, min(BW - w, px)), py + r + 15), nm, font=f, fill=(255, 214, 0) if h else (255, 255, 255), anchor='mm', stroke_width=3, stroke_fill=(8, 24, 16))
+    bx, by, _ = sc.ball_pos(t); px, py, _ = cam.project(bx, by)
+    if isinstance(px, float) and any(b['k'] == 'hold' and b['t0'] <= t <= b['t1'] for b in sc.ball):
+        px, py = px + r * 0.9, py - r * 0.9
+    d.ellipse([px - 11, py - 11, px + 11, py + 11], fill=(255, 255, 255), outline=(10, 10, 10), width=4)
+    for o in sc.ov:
+        if o['t0'] <= L <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag'):
+            if 'board_at' in o:
+                o = dict(o, p=o['board_at'], z=0, pointer=False)
+            elif 'board_off' in o:
+                x, y = sc.ppos(o['p'], t) if isinstance(o['p'], str) else o['p']
+                o = dict(o, p=(x + o['board_off'][0], y + o['board_off'][1]), z=0, pointer=False)
+            R.screen_ov(lay, sc, o, L, t, cam)
+    d.rectangle([0, 0, BW, 5], fill=(255, 214, 0, 255)); d.rectangle([0, BH - 5, BW, BH], fill=(255, 214, 0, 255))
+    if a < 1:
+        lay.putalpha(lay.getchannel('A').point(lambda v: int(v * a)))
+    img.alpha_composite(Image.new('RGBA', (W, H - BY - BH), (10, 14, 22, int(255 * a))), (0, BY + BH))
+    img.alpha_composite(lay, (0, BY))
+    return True
