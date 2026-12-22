@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 from config import AWAY, CFG, HOME
 from engine import *
 from board import draw_board
-from hud import badge, draw_hud, put_text, subtitles
+from hud import badge, draw_hud, fit, put_text, subtitles
 from kit import words
 from timeline import ease, fade
 
@@ -116,29 +116,30 @@ def score_card(img, s, t0, t1, y=700):
     badge(d, 150, 190, int(95 * k + 1), 'home'); badge(d, 830, 190, int(95 * k + 1), 'away')
     put_text(d, (490, 70), 'FULL TIME', font(BCB, 44), (255, 214, 0, int(255 * a)), 'mm')
     put_text(d, (490, 195), '{} - {}'.format(*CFG['score']), font(ANTON, 170), (255, 255, 255, int(255 * a)), 'mm', 4, (0, 0, 0, int(150 * a)))
-    put_text(d, (490, 330), f"{HOME['name']}  vs  {AWAY['name']}", font(BCB, 48), (255, 255, 255, int(255 * a)), 'mm')
-    d.rounded_rectangle([110, 410, 870, 466], radius=12, fill=(219, 0, 7, int(235 * a)))
-    put_text(d, (490, 438), CFG['occasion_short'], font(BCB, 34), (255, 255, 255, int(255 * a)), 'mm')
+    put_text(d, (490, 330), f"{HOME['name']}  vs  {AWAY['name']}", fit(BCB, 48, f"{HOME['name']}  vs  {AWAY['name']}", 920), (255, 255, 255, int(255 * a)), 'mm')
+    d.rounded_rectangle([110, 410, 870, 466], radius=12, fill=HOME_COL + (int(235 * a),))
+    put_text(d, (490, 438), CFG['occasion_short'], fit(BCB, 34, CFG['occasion_short'], 720), (255, 255, 255, int(255 * a)), 'mm')
     img.alpha_composite(lay, (int(W / 2 - 490), int(y + (1 - k) * 60)))
 
 
 def goal_tracker(img, idx, scored, s, a=1.0):
     """timeline strip of the goals under the chip; current goal pulses"""
     x0, x1, y = 90, W - 90, 290
+    full_time = 120 if any(g['at'] > 95 for g in GOALS) else 95 if any(g['at'] > 90 for g in GOALS) else 90
     lay = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([40, 8, W - 40, 112], radius=18, fill=(10, 12, 20, int(190 * a)))
     d.line([(x0, 48), (x1, 48)], fill=(255, 255, 255, int(110 * a)), width=4)
-    hx = x0 + (x1 - x0) * 45 / 90
+    hx = x0 + (x1 - x0) * 45 / full_time
     d.line([(hx, 34), (hx, 62)], fill=(255, 255, 255, int(150 * a)), width=3)
     if idx >= len(GOALS) or abs(GOALS[idx]['at'] - 45) > 9:
         put_text(d, (hx, 90), 'HT', font(BCB, 26), (200, 200, 210, int(255 * a)), 'mm')
     put_text(d, (x0, 90), "0'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
-    put_text(d, (x1, 90), "90'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
+    put_text(d, (x1, 90), f"{full_time if full_time != 95 else '90+'}'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
     for i, g in enumerate(GOALS):
         m, team = g['minute'], g['team']
-        gx = x0 + (x1 - x0) * g['at'] / 90 + (i - (len(GOALS) - 1) / 2) * 14
-        col = HOME_COL if team.startswith('home') else AWAY_UI
+        gx = x0 + (x1 - x0) * g['at'] / full_time + (i - (len(GOALS) - 1) / 2) * 14
+        col = HOME_UI if team.startswith('home') else AWAY_UI
         done = i < idx or (i == idx and scored)
         r = 15
         if i == idx:
@@ -188,7 +189,7 @@ def stat_card(img, s, t0, t1, rows, verdict=None, y=520):
         bx = 150
         wa = bw * an / tot * k
         d.rounded_rectangle([bx, yy + 40, bx + bw, yy + 72], radius=10, fill=(50, 54, 70, int(255 * a)))
-        d.rounded_rectangle([bx, yy + 40, bx + wa, yy + 72], radius=10, fill=HOME_COL + (int(255 * a),))
+        d.rounded_rectangle([bx, yy + 40, bx + wa, yy + 72], radius=10, fill=HOME_UI + (int(255 * a),))
         d.rounded_rectangle([bx + bw - bw * bn / tot * k, yy + 40, bx + bw, yy + 72], radius=10, fill=AWAY_UI + (int(255 * a),))
         put_text(d, (75, yy + 56), av, font(ANTON, 54), (255, 255, 255, int(255 * a * k)), 'mm')
         put_text(d, (Wp - 75, yy + 56), bv, font(ANTON, 54), (255, 214, 0, int(255 * a * k)), 'mm')

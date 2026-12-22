@@ -478,7 +478,7 @@ def s09():
             ('POSSESSION', '49%', '51%', 49, 51, 12.4, (12.6, 14.4)),
             ('SHOTS ON TARGET', 6, 6, 6, 6, 14.4, (14.5, 17.0)),
             ('PASSES', 481, 503, 481, 503, 15.2, None)]
-    sc.addh(type='stats', t0=1.6, t1=20.9, rows=rows)
+    sc.addh(type='stats', t0=0.2, t1=20.9, rows=rows)
     sc.addh(type='callout', t0=17.3, t1=20.9, text='UNITED CREATED THE BETTER CHANCES', size=46, y=858, bg=(219, 30, 30), fg=(255, 255, 255))
     sc.addh(type='kinetic', t0=21.0, t1=26.0, y=330, size=88, lines=[(21.0, 'ARSENAL: 3 GOALS FROM 1.19 xG', (255, 255, 255)), (22.6, 'MORE CLINICAL. BETTER ORGANISED.', (255, 214, 0))])
     sc.score = (3, 2); sc.minute = 'FT'

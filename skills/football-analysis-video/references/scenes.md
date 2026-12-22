@@ -87,8 +87,8 @@ The captions sit at the bottom (y 940-1000) and the stat strip at y 746-900: kee
 ## match.json
 
 - `players`: id → `team`, `number`, `name`, `gk`, and `look` = `[skin 0-5, hair colour 0-5, hair style 0-2]`. Choose a look that resembles the player.
-- `kit`: `shirt`, `sleeve`, `shorts`, `socks`, `number`, optional `trim` (shoulder stripe), `accent` (behind the shirt number in labels, so white must read on it),
-  `ui` (a lighter shade for bars on dark cards, when the shirt is dark).
+- `kit`: `shirt`, `sleeve`, `shorts`, `socks`, `number`, optional `trim` (shoulder stripe), `accent` (used behind white text when the shirt is white or
+  yellow, so give the club's darker colour), `ui` (overrides the shade used for bars on dark cards). Crowd and boards follow the shirts automatically.
 - `strips`: scene name → the player stat strip: `t0`, `t1`, `pid`, `tag`, up to three `stats`, optional `extra`. Call `add_strip(sc)` in the scene.
 - `goals`: in order, with `at` in minutes for the Short's tracker. `sources`: every site used. `narration`: the voice-over by section.
 

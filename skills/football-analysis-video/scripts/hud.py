@@ -9,9 +9,15 @@ from timeline import ease, lerp, fade, rounded_panel
 def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0)):
     d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
 
+def fit(name, size, text, width):
+    """The font at `size`, or smaller if the text would be wider than `width`."""
+    while size > 12 and font(name, size).getlength(text) > width:
+        size -= 1
+    return font(name, size)
+
 def badge(d, cx, cy, r, team):
     col = HOME_COL if team.startswith('home') else AWAY_COL
-    ring = (255, 255, 255) if team.startswith('home') else AWAY_TRIM
+    ring = (255, 255, 255) if team.startswith('home') or sum(AWAY_TRIM) < 150 else AWAY_TRIM
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=col, outline=ring, width=max(2, r // 10))
     put_text(d, (cx, cy + 1), (HOME if team == 'home' else AWAY)['code'], font(ANTON, r * 0.8), (255, 255, 255), 'mm')
 
@@ -176,7 +182,7 @@ def stats_panel(img, st, o):
         bw = (Wp - 380) / 2
         la = bw * an / tot * 2 * 0.5 * k / max(an / tot, bn / tot)
         lb = bw * bn / tot * 2 * 0.5 * k / max(an / tot, bn / tot)
-        d.rounded_rectangle([Wp / 2 - 10 - la, y + 40, Wp / 2 - 10, y + 66], radius=8, fill=HOME_COL + (int(255 * a),))
+        d.rounded_rectangle([Wp / 2 - 10 - la, y + 40, Wp / 2 - 10, y + 66], radius=8, fill=HOME_UI + (int(255 * a),))
         d.rounded_rectangle([Wp / 2 + 10, y + 40, Wp / 2 + 10 + lb, y + 66], radius=8, fill=AWAY_UI + (int(255 * a),))
         def fmt(v, n):
             if isinstance(v, str):
@@ -208,10 +214,10 @@ def title_card(img, st, o):
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 60, 1400, 360], radius=26, fill=(10, 12, 20, int(225 * a)))
     badge(d, 170, 210, int(95 * k + 1), 'home'); badge(d, 1230, 210, int(95 * k + 1), 'away')
-    put_text(d, (700, 150), f"{HOME['name']}  vs  {AWAY['name']}", font(BCB, 54), (255, 255, 255, int(255 * a)), 'mm')
+    put_text(d, (700, 150), f"{HOME['name']}  vs  {AWAY['name']}", fit(BCB, 54, f"{HOME['name']}  vs  {AWAY['name']}", 820), (255, 255, 255, int(255 * a)), 'mm')
     put_text(d, (700, 250), '{}  -  {}'.format(*CFG['score']), font(ANTON, 150), (255, 255, 255, int(255 * a)), 'mm')
-    d.rounded_rectangle([250, 380, 1150, 440], radius=12, fill=(219, 0, 7, int(235 * a)))
-    put_text(d, (700, 410), CFG['occasion'], font(BCB, 32), (255, 255, 255, int(255 * a)), 'mm')
+    d.rounded_rectangle([250, 380, 1150, 440], radius=12, fill=HOME_COL + (int(235 * a),))
+    put_text(d, (700, 410), CFG['occasion'], fit(BCB, 32, CFG['occasion'], 870), (255, 255, 255, int(255 * a)), 'mm')
     img.alpha_composite(lay, (int(W / 2 - 700), int(H * 0.40 - 230 + (1 - k) * 40)))
 
 def kinetic(img, st, o):

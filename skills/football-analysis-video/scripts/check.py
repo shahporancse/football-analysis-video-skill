@@ -1,7 +1,7 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
 import math, os
-from config import AUDIO, CFG, VERT
-from engine import AWAY_COL, HOME_COL, PLAYERS, W, team_of
+from config import AUDIO, CFG, MATCH_DIR, VERT
+from engine import PLAYERS, TEAM, team_of
 from film import parts
 
 
@@ -13,16 +13,29 @@ def run():
         errors.append(f"score is {CFG['score']} but the goals list adds up to {tally}")
     if [g['at'] for g in goals] != sorted(g['at'] for g in goals):
         errors.append('goals are not in time order')
-    if math.dist(HOME_COL, AWAY_COL) < 90:
+    if math.dist(TEAM['home']['shirt'], TEAM['away']['shirt']) < 90:
         errors.append('the two shirt colours are too close to tell apart; check which kit the away side really wore')
     if not CFG.get('sources'):
         errors.append('match.json has no "sources": every stat on screen needs one')
+    for t in ('home', 'away'):
+        if math.dist(TEAM[t]['shirt'], (52, 137, 57)) < 70:
+            warnings.append(f'the {t} shirt is close to the grass; add light shorts, sleeves or a trim so the players stand out')
+        if math.dist(TEAM[t]['shirt'], TEAM[t]['num']) < 120:
+            errors.append(f'the {t} shirt numbers do not stand out from the shirt')
     seen = {}
     for pid, (key, num, *_ ) in PLAYERS.items():
         if (team_of(pid), num) in seen:
             errors.append(f'{pid} and {seen[team_of(pid), num]} share number {num}')
         seen[team_of(pid), num] = pid
 
+    if CFG['home']['name'] != 'HOME CITY':
+        for f in sorted(os.listdir(MATCH_DIR)):
+            if f.endswith(('.py', '.json')):
+                with open(os.path.join(MATCH_DIR, f), encoding='utf-8') as fh:
+                    text = fh.read().upper()
+                left = [w for w in ('PLACEHOLDER', 'HOME CITY', 'AWAY TOWN') if w in text]
+                if left:
+                    errors.append(f"{f} still has template text: {', '.join(left)}")
     total, score = 0.0, [0, 0]
     for i, p in enumerate(parts()):
         sc, where = p.sc, f'part {i} ({p.name})'

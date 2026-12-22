@@ -27,14 +27,34 @@ def _rgb(v):
 def _kit(team, kit, keeper=False):
     k = team[kit]
     shirt = _rgb(k['shirt'])
-    accent = _rgb(team['kit'].get('accent', team['kit']['shirt']))
     return dict(shirt=shirt, sleeve=_rgb(k.get('sleeve', shirt)), shorts=_rgb(k.get('shorts', shirt)), socks=_rgb(k.get('socks', shirt)),
-                num=_rgb(k.get('number', '#ffffff')), tag=accent, trim=_rgb(k['trim']) if 'trim' in k else None, name=team['name'])
+                num=_rgb(k.get('number', '#ffffff')), tag=_backing(team['kit']), trim=_rgb(k['trim']) if 'trim' in k else None, name=team['name'])
 
-HOME_COL = _rgb(HOME['kit']['shirt'])
-AWAY_COL = _rgb(AWAY['kit']['shirt'])
-AWAY_UI = _rgb(AWAY['kit'].get('ui', AWAY['kit']['shirt']))  # a shade of the away colour that reads on dark panels
-AWAY_TRIM = _rgb(AWAY['kit'].get('accent', AWAY['kit']['shirt']))
+def _lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+
+def _towards(c, target, k):
+    return tuple(int(a + (b - a) * k) for a, b in zip(c, target))
+
+def _backing(kit):
+    """The team's colour behind white text: the shirt, or for a light shirt its accent, darkened until white reads on it."""
+    c = _rgb(kit['shirt'])
+    if _lum(c) > 150:
+        c = _rgb(kit.get('accent', kit['shirt']))
+    while _lum(c) > 150:
+        c = _towards(c, (20, 24, 40), 0.2)
+    return c
+
+def _on_dark(kit):
+    """The team's colour for bars and dots on dark cards, lightened until it stands out."""
+    c = _rgb(kit.get('ui', kit['shirt']))
+    while _lum(c) < 60:
+        c = _towards(c, (255, 255, 255), 0.15)
+    return c
+
+HOME_COL, AWAY_COL = _backing(HOME['kit']), _backing(AWAY['kit'])
+HOME_UI, AWAY_UI = _on_dark(HOME['kit']), _on_dark(AWAY['kit'])
+AWAY_TRIM = _rgb(AWAY['kit'].get('trim', AWAY['kit'].get('accent', AWAY['kit']['shirt'])))
 TEAM = {'home': _kit(HOME, 'kit'), 'away': _kit(AWAY, 'kit'), 'home_gk': _kit(HOME, 'gk'), 'away_gk': _kit(AWAY, 'gk')}
 SKINS = [(241, 200, 170), (224, 172, 130), (198, 140, 100), (150, 98, 64), (110, 70, 45), (236, 188, 150)]
 HAIRS = [(40, 28, 20), (20, 16, 14), (90, 60, 30), (160, 120, 70), (30, 22, 18), (200, 170, 110)]
@@ -327,9 +347,9 @@ def build_crowd(variant, home_frac=0.86, wpx=2400, hpx=520):
                 if rng.random() < 0.06:
                     x += 7; continue
                 if away:
-                    col = rng.choice([(200, 30, 30), (20, 20, 24), (230, 230, 230), (200, 30, 30)])
+                    col = rng.choice([TEAM['away']['shirt'], (20, 20, 24), (230, 230, 230), TEAM['away']['shirt']])
                 else:
-                    col = rng.choice([(205, 20, 25)] * 5 + [(240, 240, 240)] * 2 + [(30, 30, 40), (60, 70, 120)])
+                    col = rng.choice([TEAM['home']['shirt']] * 5 + [(240, 240, 240)] * 2 + [(30, 30, 40), (60, 70, 120)])
                 jitter = rng.randint(-1, 1) if variant else 0
                 lum = rng.uniform(0.7, 1.05)
                 col = tuple(int(c * lum) for c in col)
@@ -339,7 +359,7 @@ def build_crowd(variant, home_frac=0.86, wpx=2400, hpx=520):
                 x += rng.randint(5, 7)
     # fascia band between tiers with LED text
     fy0, fy1 = int(0.46 * hpx) + 2, int(0.52 * hpx)
-    d.rectangle([0, fy0, wpx, fy1], fill=(150, 10, 15))
+    d.rectangle([0, fy0, wpx, fy1], fill=_towards(HOME_COL, (0, 0, 0), 0.3))
     f = font(BCB, (fy1 - fy0) * 0.9)
     x = 20
     while x < wpx:
