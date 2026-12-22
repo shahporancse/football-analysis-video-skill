@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Football analysis video tool: new | check | storyboard | still | render
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawnSync, spawn } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve, audioLength } from './lib/resolve.mjs';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), SKILL = path.dirname(HERE), HF = 'hyperframes@0.10.59', NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx', NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const [cmd, file, ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf('--' + k); return i < 0 ? d : rest[i + 1] ?? true; };
+const die = (m) => { console.error(m); process.exit(1); };
+const HELP = `football.mjs <command> <match.json> [options]
+  new <folder>              start a match folder from the template
+  check <match.json>        facts, names, timing, football logic, then text collisions on real frames
+  storyboard <match.json>   one sheet of stills to approve before any voice is made (--count 12)
+  still <match.json> --at 12.5[,20]   full-size frames
+  render <match.json>       the MP4 (--quality draft|looks|delivery)
+Needs Node 22+, ffmpeg and Chrome. Set CHROME_PATH if Chrome is not found.`;
+
+function chrome() {
+  const c = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    ...[process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean).flatMap((p) => [path.join(p, 'Google/Chrome/Application/chrome.exe'), path.join(p, 'Microsoft/Edge/Application/msedge.exe')])];
+  return c.find((p) => p && fs.existsSync(p)) || die('Chrome was not found. Install it or set CHROME_PATH.');
+}
+function pkg(name) {
+  const cache = path.join(os.homedir(), '.cache', 'football-analysis'), at = path.join(cache, 'node_modules', name);
+  if (!fs.existsSync(at)) { fs.mkdirSync(cache, { recursive: true }); if (!fs.existsSync(path.join(cache, 'package.json'))) fs.writeFileSync(path.join(cache, 'package.json'), '{"private":true}'); console.log(`fetching ${name}`); execFileSync(NPM, ['install', '--no-audit', '--no-fund', '--silent', name], { cwd: cache, stdio: 'inherit', shell: process.platform === 'win32' }); }
+  return at;
+}
+function load() { if (!file || !fs.existsSync(file)) die(HELP); const r = resolve(file); r.warns.forEach((w) => console.log('  warning: ' + w)); if (r.errors.length) { r.errors.forEach((e) => console.error('  error: ' + e)); die(`${r.errors.length} error(s). Fix the match file and run again.`); } return r; }
+
+function build(r) {
+  const out = path.join(r.dir, 'build'), put = (src, dst) => { fs.mkdirSync(path.dirname(path.join(out, dst)), { recursive: true }); fs.copyFileSync(src, path.join(out, dst)); return dst; };
+  fs.mkdirSync(out, { recursive: true });
+  const faces = [], stack = [];
+  r.fonts.need.forEach(([name, ...subs], i) => {
+    const dir = path.join(pkg('@fontsource/' + name), 'files'), fam = 'FA' + i; stack.push(fam);
+    for (const w of [700, 900]) for (const s of subs) { const f = [w, 800, 700].map((q) => `${name}-${s}-${q}-normal.woff2`).find((q) => fs.existsSync(path.join(dir, q))); if (f) faces.push({ fam, w, f: put(path.join(dir, f), 'fonts/' + f), s }); }
+  });
+  // Latin faces come first for latin letters; each file only claims the characters it draws.
+  const uni = { latin: 'U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212', 'latin-ext': 'U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0', vietnamese: 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB' };
+  const css = faces.map((q) => `@font-face{font-family:'${q.fam}';src:url('${q.f}') format('woff2');font-weight:${q.w};${uni[q.s] ? `unicode-range:${uni[q.s]};` : ''}}`).join('\n');
+  r.data.fontStack = stack.map((f) => `'${f}'`).join(',') + ',sans-serif';
+  const imgs = {}; for (const c of r.credits) imgs[c.src] = put(path.join(r.dir, c.src), 'img/' + path.basename(c.src));
+  put(path.join(SKILL, 'assets/engine.cjs'), 'engine.js'); put(path.join(pkg('gsap'), 'dist/gsap.min.js'), 'gsap.min.js');
+  const A = [], total = r.data.total, tag = (id, f, t, d, tr, v, x = '') => A.push(`<audio id="${id}" class="clip" src="${f}" data-start="${t.toFixed(3)}" data-duration="${d.toFixed(3)}" data-track-index="${tr}" data-volume="${v}"${x}></audio>`);
+  r.voice.forEach((v, i) => { if (v.audio) tag('voice' + i, put(path.join(r.dir, v.audio), 'audio/' + path.basename(v.audio)), v.start, v.dur, 2, 1); });
+  const bed = (k, tr, vol) => { const q = r.M.audio?.[k]; if (q) { const f = path.join(r.dir, q.file); tag(k, put(f, 'audio/' + path.basename(q.file)), 0, Math.min(total, audioLength(f)), tr, q.volume ?? vol, ' data-fade-in="1" data-fade-out="2"'); } };
+  bed('music', 3, 0.13); bed('ambience', 4, 0.16);
+  const lanes = []; [...r.sfx].sort((a, b) => a.t - b.t).forEach((s, i) => { const f = path.join(r.dir, s.file), d = Math.min(audioLength(f), total - s.t); if (d <= 0) return; let l = 0; while (lanes[l] > s.t) l++; lanes[l] = s.t + d; tag('sfx' + i, put(f, 'audio/' + path.basename(s.file)), s.t, d, 5 + l, s.vol); });
+  fs.writeFileSync(path.join(out, 'data.js'), 'window.MATCH=' + JSON.stringify(r.data).replace(/</g, '\\u003c') + ';\nwindow.IMAGES=' + JSON.stringify(imgs) + ';\n');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html>
+<html lang="${esc(r.data.lang)}"><head><meta charset="utf-8"><title>${esc(r.M.title || 'Match analysis')}</title>
+<script src="gsap.min.js"></script>
+<style>${css}
+*{margin:0;padding:0;box-sizing:border-box}html,body{width:${r.data.W}px;height:${r.data.H}px;overflow:hidden;background:#0b1220}canvas{position:absolute;inset:0;display:block}#warm{position:absolute;opacity:.001;pointer-events:none}</style></head>
+<body><div id="root" data-composition-id="main" data-start="0" data-duration="${total}" data-width="${r.data.W}" data-height="${r.data.H}">
+<canvas id="pitch" width="${r.data.W}" height="${r.data.H}"></canvas>
+${A.join('\n')}
+</div>
+<script src="data.js"></script><script src="engine.js"></script>
+<script>
+const q = new URLSearchParams(location.search), clock = { v: 0 }; let film = null, at = Number(q.get('t') || 0);
+// A setter runs on every seek, forwards or backwards, even when a renderer mutes callbacks.
+Object.defineProperty(clock, 't', { get: () => clock.v, set: (v) => { clock.v = v; at = v; if (film) film.draw(v); } });
+const ready = (async () => {
+  const text = JSON.stringify(window.MATCH), fams = MATCH.fontStack.split(',').slice(0, -1);
+  await Promise.all(fams.flatMap((f) => [700, 900].map((w) => document.fonts.load(w + ' 40px ' + f, text))));
+  const images = {};
+  await Promise.all(Object.entries(IMAGES).map(async ([k, src]) => { const im = new Image(); im.src = src; await im.decode(); images[k] = im; }));
+  film = FA.create(document.getElementById('pitch'), MATCH, images); film.draw(at);
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true }); tl.fromTo(clock, { t: 0 }, { t: MATCH.total, duration: MATCH.total, ease: 'none', immediateRender: false }, 0); window.__timelines['main'] = tl;
+})().catch((e) => { const p = document.createElement('pre'); p.id = 'failed'; p.textContent = String(e && e.stack || e); document.body.append(p); console.error(e); });
+</script></body></html>`);
+  fs.writeFileSync(path.join(out, 'credits.md'), ['# Credits', '', ...r.credits.map((c) => `- ${c.name}: ${c.credit}`), '', '## Match facts', '', ...Object.values(r.facts).map((f) => `- ${f.claim}: ${f.url}`)].join('\n') + '\n');
+  return out;
+}
+/* One Chrome, driven over its DevTools socket (Node 22 has WebSocket built in): wait until the film is ready, then ask for frames. */
+async function browser(r, out) {
+  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'fa-')), port = path.join(prof, 'DevToolsActivePort'), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const p = spawn(chrome(), ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--allow-file-access-from-files', '--remote-debugging-port=0', `--user-data-dir=${prof}`, ...(process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+  const close = async () => { const gone = new Promise((ok) => p.once('exit', ok)); p.kill(); await Promise.race([gone, nap(3000)]); try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the system clears its temp folder */ } };
+  const fail = async (m) => { await close(); die(m); };
+  for (let i = 0; !fs.existsSync(port) || !fs.readFileSync(port, 'utf8').includes('\n'); i++) { if (i > 150) await fail('Chrome did not start'); await nap(100); }
+  const list = await (await fetch(`http://127.0.0.1:${fs.readFileSync(port, 'utf8').split('\n')[0]}/json`)).json(), ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+  let id = 0; const wait = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); if (wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); } };
+  const send = (method, params = {}) => new Promise((ok, no) => { wait.set(++id, (d) => (d.error ? no(new Error(d.error.message)) : ok(d.result))); ws.send(JSON.stringify({ id, method, params })); });
+  const run = async (expression) => { const q = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (q.exceptionDetails) await fail('the film failed: ' + (q.exceptionDetails.exception?.description || q.exceptionDetails.text)); return q.result.value; };
+  await send('Emulation.setDeviceMetricsOverride', { width: r.data.W, height: r.data.H, deviceScaleFactor: 1, mobile: false }); await send('Page.enable'); await send('Page.navigate', { url: pathToFileURL(path.join(out, 'index.html')).href });
+  for (let i = 0; !(await run('typeof ready !== "undefined"')); i++) { if (i > 100) await fail('the film page did not load'); await nap(100); }
+  await run('ready'); const bad = await run('document.getElementById("failed")?.textContent || ""'); if (bad) await fail('the film did not load: ' + bad);
+  return { audit: () => run('film.audit()'), close, still: async (t, to) => { await run(`film.draw(${Number(t)})`); const q = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(to, Buffer.from(q.data, 'base64')); } };
+}
+async function many(r, out, list) { const b = await browser(r, out); for (const [t, f] of list) await b.still(t, f); await b.close(); }
+
+if (cmd === 'new') { if (!file) die(HELP); if (fs.existsSync(path.join(file, 'match.json'))) die('that folder already has a match.json'); fs.mkdirSync(file, { recursive: true }); fs.copyFileSync(path.join(SKILL, 'assets/template.json'), path.join(file, 'match.json')); console.log(`Created ${path.join(file, 'match.json')}`); }
+else if (cmd === 'check') {
+  const r = load(), out = build(r), est = r.voice.filter((v) => v.est).length;
+  const b = await browser(r, out), L = await b.audit(); await b.close();
+  L.forEach((q) => console.log(`  frame: ${q.issue} (from ${q.from}s, about ${q.seconds}s)`));
+  console.log(`${r.data.total}s, ${r.data.scenes.length} scenes, ${r.warns.length} warning(s), ${L.length} frame issue(s)${est ? `, ${est} voice section(s) on estimated timing` : ''}`); if (L.length) process.exitCode = 2;
+} else if (cmd === 'still') { const r = load(), out = build(r); const l = String(opt('at', '0')).split(',').map((t) => [t, path.join(r.dir, `still-${t}.png`)]); await many(r, out, l); l.forEach((q) => console.log(q[1])); }
+else if (cmd === 'storyboard') {
+  const r = load(), out = build(r), n = Number(opt('count', 12)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fa-sb-')), S = r.data.scenes, pts = [];
+  // Goals first, then each scene once everything is on screen, then the marked mistakes, then even spacing.
+  S.forEach((s) => (s.beats || []).filter((b) => b.do === 'goal').forEach((b) => pts.push(s.start + b.t + 0.9))); S.forEach((s) => pts.push(s.start + s.dur - 0.45)); S.forEach((s) => (s.beats || []).filter((b) => b.do === 'mark' || b.do === 'zone').forEach((b) => pts.push(s.start + b.t + 0.7))); for (let i = 0; i < n * 2; i++) pts.push(r.data.total * (i + 0.5) / (n * 2));
+    const pick = []; for (const q of pts) { const v = +Math.min(q, r.data.total - 0.1).toFixed(2); if (pick.length < Math.max(n, S.length) && !pick.some((o) => Math.abs(o - v) < 0.6)) pick.push(v); }
+  const t = pick.sort((a, b) => a - b), l = t.map((q, i) => [q, path.join(tmp, String(i).padStart(3, '0') + '.png')]); await many(r, out, l);
+  const cols = r.data.W > r.data.H ? 3 : 5, to = path.join(r.dir, 'storyboard.jpg'); execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', path.join(tmp, '%03d.png'), '-vf', `scale=${r.data.W > r.data.H ? 760 : 420}:-2,tile=${cols}x${Math.ceil(l.length / cols)}:padding=10:color=white`, '-frames:v', '1', '-q:v', '3', to]); fs.rmSync(tmp, { recursive: true }); console.log(`${to}\nframes at ${t.join(', ')} s`);
+} else if (cmd === 'render') {
+  const r = load(), out = build(r), to = path.resolve(opt('out', path.join(r.dir, 'match.mp4'))); if (r.voice.some((v) => v.audio && v.est)) die('A voice section has audio but no word timings. Add "words" first, or captions will drift.');
+  const win = process.platform === 'win32', q = (s) => (win ? `"${s}"` : s); // cmd.exe splits paths with spaces
+  const p = spawnSync(NPX, ['--yes', HF, 'render', q(out), '-o', q(to), '-q', opt('quality', 'looks')], { stdio: 'inherit', shell: process.platform === 'win32' }); if (p.status) process.exit(p.status);
+  const len = audioLength(to); if (Math.abs(len - r.data.total) > 0.3) die(`the file lasts ${len}s, expected ${r.data.total}s`); console.log(`${to} (${len.toFixed(1)}s)`);
+} else { console.log(HELP); if (cmd && cmd !== 'help') process.exitCode = 1; }

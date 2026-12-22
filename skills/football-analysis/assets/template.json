@@ -1,0 +1,161 @@
+{
+ "title": "Rivertown 2-1 Lakeside",
+ "language": "en",
+ "format": "16:9",
+ "digits": "latin",
+ "result": [2, 1],
+ "info": "Example Cup • Rivertown Park • Matchday 1",
+ "boards": "MATCH ANALYSIS",
+ "teams": {
+  "home": {
+   "name": "Rivertown",
+   "short": "RIV",
+   "color": "#1d4ed8",
+   "shorts": "#ffffff",
+   "keeper": "#f59e0b",
+   "players": [
+    { "n": 1, "name": "Adler" },
+    { "n": 2, "name": "Brook" },
+    { "n": 4, "name": "Castel" },
+    { "n": 5, "name": "Dorn" },
+    { "n": 3, "name": "Elm" },
+    { "n": 6, "name": "Frost" },
+    { "n": 8, "name": "Gale" },
+    { "n": 7, "name": "Hart" },
+    { "n": 10, "name": "Ivers" },
+    { "n": 11, "name": "Jude" },
+    { "n": 9, "name": "Kane-Ross" }
+   ]
+  },
+  "away": {
+   "name": "Lakeside",
+   "short": "LAK",
+   "color": "#f97316",
+   "shorts": "#1f2937",
+   "keeper": "#84cc16",
+   "players": [
+    { "n": 1, "name": "Lund" },
+    { "n": 2, "name": "Moss" },
+    { "n": 5, "name": "Nash" },
+    { "n": 6, "name": "Orr" },
+    { "n": 3, "name": "Pike" },
+    { "n": 4, "name": "Quill" },
+    { "n": 8, "name": "Reed" },
+    { "n": 10, "name": "Stone" },
+    { "n": 7, "name": "Thorn" },
+    { "n": 9, "name": "Umber" },
+    { "n": 11, "name": "Vale" }
+   ]
+  }
+ },
+ "facts": [
+  { "id": "shots", "claim": "Shots: Rivertown 14, Lakeside 9", "url": "https://example.com/match-report" },
+  { "id": "xg", "claim": "Expected goals: Rivertown 1.8, Lakeside 0.7", "url": "https://example.com/match-report" },
+  { "id": "winner", "claim": "Kane-Ross scored the winner in the 63rd minute (63'), assisted by Ivers", "url": "https://example.com/match-report" },
+  { "id": "coach", "claim": "Post-match quote by the Rivertown coach", "url": "https://example.com/interview" }
+ ],
+ "voice": [
+  { "id": "hook", "text": "[intense] One pass broke the whole defence. This is how Rivertown won it." },
+  { "id": "goal", "text": "[calm] Watch the Lakeside line. It steps up, but nobody presses the ball. [intense] Ivers sees the gap, slides it through, and Kane-Ross finishes low.", "pause": 1.9 },
+  { "id": "numbers", "text": "[serious] The numbers agree. More shots, and far better chances." },
+  { "id": "people", "text": "Ivers made it. Kane-Ross took it. And Nash will want that step back." },
+  { "id": "close", "text": "The coach called it patience. Was it the pass, or the mistake? Tell us below." }
+ ],
+ "scenes": [
+  {
+   "id": "hook",
+   "type": "title",
+   "voice": "hook",
+   "lines": [
+    { "text": "ONE PASS", "at": "One" },
+    { "text": "broke the whole defence", "at": "broke", "accent": true, "size": 84 }
+   ]
+  },
+  { "id": "result", "type": "score", "voice": "hook", "from": "This" },
+  {
+   "id": "winner",
+   "type": "play",
+   "voice": "goal",
+   "minute": "63'",
+   "title": "The line steps up, the ball is free",
+   "attack": "right",
+   "score": [1, 1],
+   "camera": { "on": "ball", "view": 62 },
+   "ball": "home.6",
+   "names": "key",
+   "setup": {
+    "home": {
+     "shape": "4-2-3-1",
+     "line": 42,
+     "depth": 32,
+     "width": 50,
+     "at": { "9": [69, 38], "10": [62, 33] }
+    },
+    "away": { "shape": "4-4-2", "line": 27, "depth": 22, "width": 44 }
+   },
+   "beats": [
+    { "do": "link", "who": ["away.2", "away.5", "away.6", "away.3"], "tone": "mistake", "at": "line", "dur": 2.4 },
+    { "do": "shape", "team": "away", "shape": "4-4-2", "line": 32, "depth": 20, "width": 44, "at": "steps", "dur": 1.5 },
+    { "do": "pass", "from": "home.6", "to": "home.10", "at": "nobody", "dur": 0.8 },
+    { "do": "mark", "who": "away.4", "text": "No pressure on the ball", "tone": "mistake", "at": "presses", "dur": 2.2 },
+    { "do": "freeze", "at": "presses", "dur": 1.4 },
+    { "do": "camera", "on": "ball", "view": 50, "yaw": 6, "at": "gap" },
+    { "do": "move", "who": "home.9", "to": [ [78, 40], [88.5, 37] ], "at": "slides", "dur": 2.5, "trail": true },
+    { "do": "pass", "from": "home.10", "to": "home.9", "at": "slides", "dur": 1.5, "tone": "good", "id": "through" },
+    { "do": "shot", "from": "home.9", "to": [105.8, 31.5], "z": 0.3, "at": "finishes", "dur": 0.4, "id": "shot" },
+    {
+     "do": "goal",
+     "who": "home.9",
+     "score": [2, 1],
+     "at": { "beat": "shot" },
+     "dur": 2
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "type": "stats",
+   "voice": "numbers",
+   "title": "Better chances, not just more",
+   "source": "Source: example.com",
+   "rows": [
+    { "label": "Shots", "home": 14, "away": 9, "fact": "shots", "at": "shots" },
+    { "label": "Expected goals (xG)", "home": 1.8, "away": 0.7, "fact": "xg", "at": "better" }
+   ]
+  },
+  {
+   "id": "people",
+   "type": "players",
+   "voice": "people",
+   "title": "Who decided it",
+   "cards": [
+    {
+     "who": "home.10",
+     "text": "The pass that opened the line",
+     "at": { "word": "Ivers" }
+    },
+    {
+     "who": "home.9",
+     "text": "The run and the finish",
+     "at": { "word": "Kane-Ross" }
+    },
+    {
+     "who": "away.5",
+     "text": "Stepped up without pressure on the ball",
+     "at": { "word": "Nash" }
+    }
+   ]
+  },
+  { "id": "quote", "type": "quote", "voice": "close", "text": "“We waited for one mistake.”", "by": "Rivertown coach", "fact": "coach" },
+  {
+   "id": "end",
+   "type": "title",
+   "voice": "close",
+   "from": "Was",
+   "lines": [
+    { "text": "The pass, or the mistake?" }
+   ],
+   "cta": { "text": "Follow for the next match", "at": "Tell" }
+  }
+ ]
+}

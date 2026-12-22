@@ -1,0 +1,324 @@
+{
+ "title": "Arsenal 2-4 Real Madrid: four goals (Short)",
+ "language": "bn",
+ "format": "9:16",
+ "digits": "native",
+ "result": [2, 4],
+ "info": "চ্যাম্পিয়নস লিগ • এমিরেটস • ৯ ডিসেম্বর ২০২৬",
+ "boards": "ট্যাকটিক্স বোর্ড",
+ "lead": 1.3,
+ "tail": 1.6,
+ "ui": { "goal": "গোল!", "fulltime": "খেলা শেষ", "reconstructed": "ম্যাচ রিপোর্ট থেকে সাজানো অবস্থান, ট্র্যাকিং ডেটা নয়" },
+ "teams": {
+  "home": {
+   "name": "আর্সেনাল",
+   "short": "ARS",
+   "color": "#d3122a",
+   "sleeve": "#ffffff",
+   "shorts": "#ffffff",
+   "socks": "#d3122a",
+   "keeper": "#f2c400",
+   "players": [
+    { "n": 1, "name": "রায়া" },
+    { "n": 12, "name": "টিম্বার" },
+    { "n": 15, "name": "কনসা" },
+    { "n": 6, "name": "গ্যাব্রিয়েল" },
+    { "n": 5, "name": "হিনকাপিয়ে" },
+    { "n": 41, "name": "রাইস" },
+    { "n": 49, "name": "লুইস-স্কেলি" },
+    { "n": 20, "name": "মাদুয়েকে" },
+    { "n": 8, "name": "ওডেগার্ড" },
+    { "n": 17, "name": "জোলিস" },
+    { "n": 14, "name": "জিওকেরেস" }
+   ]
+  },
+  "away": {
+   "name": "রিয়াল মাদ্রিদ",
+   "short": "RMA",
+   "color": "#f4f6fa",
+   "numberColor": "#1b2a5b",
+   "shorts": "#f4f6fa",
+   "keeper": "#2bb673",
+   "players": [
+    { "n": 1, "name": "কুর্তোয়া" },
+    { "n": 16, "name": "কোনাতে" },
+    { "n": 4, "name": "হাউসেন" },
+    { "n": 17, "name": "কুকুরেয়া" },
+    { "n": 8, "name": "ভালভের্দে" },
+    { "n": 14, "name": "চুয়ামেনি" },
+    { "n": 6, "name": "কামাভিঙ্গা" },
+    { "n": 15, "name": "গুলার" },
+    { "n": 25, "name": "দিওমান্দে" },
+    { "n": 5, "name": "বেলিংহাম" },
+    { "n": 10, "name": "এমবাপে" }
+   ]
+  }
+ },
+ "facts": [
+  { "id": "g3", "claim": "13' Ødegaard, first-time pass from Lewis-Skelly, cut inside Huijsen", "url": "https://arseblog.news/2026/12/report-arsenal-2-4-real-madrid-inc-goals/" },
+  { "id": "g4", "claim": "19' Mbappé, long ball from Valverde, raced clear of Konsa", "url": "https://arseblog.news/2026/12/report-arsenal-2-4-real-madrid-inc-goals/" },
+  { "id": "g5", "claim": "38' Gyökeres, short corner by Tzolis, Rice delivery, unmarked back-post header", "url": "https://arseblog.news/2026/12/report-arsenal-2-4-real-madrid-inc-goals/" },
+  { "id": "g6", "claim": "45+3' Bellingham, corner not cleared, bundled in", "url": "https://arseblog.news/2026/12/report-arsenal-2-4-real-madrid-inc-goals/" },
+  { "id": "numbers", "claim": "Real Madrid shirt numbers", "url": "https://www.realmadrid.com/en-US/news/football/first-team/latest-news/dorsales-del-real-madrid-para-la-temporada-2026-27-10-08-2026" }
+ ],
+ "voice": [
+  {
+   "id": "goals",
+   "text": "[intense] তেরো মিনিটে ওডেগার্ড এক গোল ফেরালেন। কিন্তু উনিশ মিনিটে আবার সেই ভালভের্দে, আবার লম্বা বল। এমবাপে বনাম কনসা, এক বনাম এক। মরিনিয়োর ভাষায়, এমবাপে কনসাকে ধীর বানিয়ে দিলেন। তিন-এক। আটত্রিশ মিনিটে রাইসের কর্নারে জিওকেরেসের হেড। কিন্তু বিরতির ঠিক আগে গুলারের কর্নার, বক্সে জটলা, আর বেলিংহাম। দুই-চার।",
+   "words": "voice/goals.words.json"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "odegaard-13",
+   "type": "play",
+   "voice": "goals",
+   "minute": "13'",
+   "title": "লুইস-স্কেলির ফার্স্ট-টাইম পাস",
+   "titleDur": 1.9,
+   "attack": "left",
+   "score": [0, 2],
+   "camera": { "on": "ball", "view": 58, "tilt": 34, "yaw": -4 },
+   "ball": "home.41",
+   "names": "key",
+   "show": ["away.4"],
+   "setup": {
+    "home": {
+     "shape": "4-2-3-1",
+     "line": 50,
+     "depth": 33,
+     "width": 54,
+     "at": { "8": [17, 22], "14": [10, 40], "17": [15, 54], "20": [21, 10], "41": [31, 47], "49": [25, 40] }
+    },
+    "away": {
+     "shape": "3-4-3",
+     "line": 11,
+     "depth": 26,
+     "width": 38,
+     "at": { "1": [2.2, 33], "4": [11.5, 30.5], "6": [21, 34], "8": [19, 54], "14": [20, 46], "16": [9.5, 43], "17": [12, 17] }
+    }
+   },
+   "beats": [
+    { "do": "pass", "from": "home.41", "to": "home.49", "at": 0.45, "dur": 0.55 },
+    { "do": "pass", "from": "home.49", "to": "home.8", "at": 1.02, "dur": 0.65, "tone": "good" },
+    { "do": "move", "who": "home.8", "to": [15, 25], "at": 0.7, "dur": 0.9 },
+    { "do": "move", "who": "home.8", "to": [10.6, 30.4], "at": 1.75, "dur": 1, "trail": true },
+    { "do": "move", "who": "away.4", "to": [10.5, 26.8], "at": 1.2, "dur": 1.1 },
+    { "do": "mark", "who": "away.4", "text": "ভেতরে কেটে ঢোকা আটকাতে পারেননি", "tone": "mistake", "at": 1.75, "dur": 1.25 },
+    { "do": "shot", "from": "home.8", "to": [-0.8, 37], "z": 0.5, "at": 2.78, "dur": 0.36 },
+    { "do": "move", "who": "away.1", "to": [1.6, 35], "at": 2.85, "dur": 0.4 },
+    {
+     "do": "goal",
+     "who": "home.8",
+     "score": [1, 2],
+     "at": { "word": "ফেরালেন" },
+     "dur": 1.9
+    }
+   ]
+  },
+  {
+   "id": "mbappe-19",
+   "type": "play",
+   "voice": "goals",
+   "from": "আবার",
+   "minute": "19'",
+   "title": "আবার প্রেসের ওপর দিয়ে লম্বা বল",
+   "titleDur": 2,
+   "attack": "left",
+   "camera": { "on": [56, 34], "view": 84, "tilt": 36 },
+   "ball": "away.8",
+   "names": "key",
+   "show": ["home.15"],
+   "setup": {
+    "home": {
+     "shape": "4-2-3-1",
+     "line": 42,
+     "depth": 30,
+     "width": 52,
+     "at": { "1": [97, 34], "6": [62, 39], "8": [38, 38], "14": [29, 33], "15": [61.5, 25] }
+    },
+    "away": {
+     "shape": "3-4-3",
+     "line": 20,
+     "depth": 34,
+     "width": 52,
+     "at": { "5": [50, 36], "8": [36, 42], "10": [59.5, 21], "25": [57, 54] }
+    }
+   },
+   "beats": [
+    { "do": "zone", "rect": [64, 2, 84, 66], "text": "উঁচু লাইনের পেছনে ফাঁকা মাঠ", "tone": "key", "at": 0.35, "dur": 1.6 },
+    { "do": "link", "who": ["home.12", "home.15", "home.6", "home.5"], "tone": "mistake", "at": 0.35, "dur": 1.6 },
+    {
+     "do": "pass",
+     "from": "away.8",
+     "to": "away.10",
+     "at": { "word": "লম্বা" },
+     "dur": 2,
+     "height": 9,
+     "id": "long"
+    },
+    { "do": "move", "who": "away.10", "to": [ [74, 17], [84, 15] ], "at": 1.8, "dur": 3.2, "trail": true },
+    { "do": "move", "who": "home.15", "to": [ [73, 21.5], [86.5, 19] ], "at": 2.1, "dur": 3.1 },
+    { "do": "move", "who": "home.6", "to": [84, 33], "at": 2.2, "dur": 3.4 },
+    { "do": "camera", "on": "away.10", "view": 54, "tilt": 29, "yaw": 9, "at": 2.6 },
+    {
+     "do": "mark",
+     "who": "home.15",
+     "text": "এক বনাম এক, সাহায্য নেই",
+     "tone": "mistake",
+     "at": { "word": "কনসা" },
+     "dur": 2.4
+    },
+    { "do": "move", "who": "away.10", "to": [89, 17], "at": 5.1, "dur": 2.2 },
+    { "do": "move", "who": "home.15", "to": [91, 20.5], "at": 5.3, "dur": 2.1 },
+    {
+     "do": "move",
+     "who": "away.10",
+     "to": [
+      [94, 15.5],
+      [97, 22.5]
+     ],
+     "at": { "word": "কনসাকে" },
+     "dur": 1.55,
+     "trail": true
+    },
+    {
+     "do": "move",
+     "who": "home.15",
+     "to": [94, 20],
+     "at": { "word": "ধীর" },
+     "dur": 1.3
+    },
+    {
+     "do": "mark",
+     "who": "home.15",
+     "text": "গতিতে হার",
+     "tone": "mistake",
+     "at": { "word": "ধীর" },
+     "dur": 1.3
+    },
+    {
+     "do": "camera",
+     "on": "ball",
+     "view": 62,
+     "tilt": 31,
+     "yaw": 7,
+     "at": { "word": "ধীর", "plus": 0.2 }
+    },
+    {
+     "do": "shot",
+     "from": "away.10",
+     "to": [105.8, 36.6],
+     "z": 0.5,
+     "at": { "word": "তিন-এক", "plus": -0.38 },
+     "dur": 0.36
+    },
+    {
+     "do": "goal",
+     "who": "away.10",
+     "score": [1, 3],
+     "at": { "word": "তিন-এক" },
+     "dur": 2
+    }
+   ]
+  },
+  {
+   "id": "gyokeres-38",
+   "type": "play",
+   "voice": "goals",
+   "from": "রাইসের",
+   "minute": "38'",
+   "attack": "left",
+   "camera": { "on": "ball", "view": 62, "tilt": 34, "yaw": -4 },
+   "ball": "home.17",
+   "names": "key",
+   "setup": {
+    "home": {
+     "shape": "4-2-3-1",
+     "line": 50,
+     "depth": 30,
+     "width": 44,
+     "at": { "5": [27, 44], "6": [9.5, 36], "8": [17, 34], "12": [24, 26], "14": [9, 25], "15": [8, 40], "17": [0.8, 67.2], "20": [13, 29], "41": [9.5, 60.5], "49": [23, 37] }
+    },
+    "away": {
+     "at": { "1": [1.2, 34.5], "4": [5.2, 33], "5": [7, 38.2], "6": [7.5, 43.5], "8": [12, 54], "10": [33, 34], "14": [8, 35.2], "15": [15, 45], "16": [5.5, 37], "17": [6.5, 41], "25": [14, 37] }
+    }
+   },
+   "beats": [
+    { "do": "pass", "from": "home.17", "to": "home.41", "at": 0.12, "dur": 0.42, "setPiece": true },
+    { "do": "move", "who": "home.14", "to": [5.6, 27], "at": 0.5, "dur": 1.2, "trail": true },
+    { "do": "pass", "from": "home.41", "to": "home.14", "at": 0.72, "dur": 1.05, "height": 4.5, "setPiece": true },
+    { "do": "mark", "who": "home.14", "text": "ব্যাক পোস্টে অরক্ষিত", "tone": "mistake", "at": 0.75, "dur": 1.25 },
+    {
+     "do": "shot",
+     "from": "home.14",
+     "header": true,
+     "to": [-0.8, 36.8],
+     "z": 1.2,
+     "at": { "word": "হেড" },
+     "dur": 0.32
+    },
+    {
+     "do": "goal",
+     "who": "home.14",
+     "score": [2, 3],
+     "at": { "word": "হেড", "plus": 0.32 },
+     "dur": 1.7
+    }
+   ]
+  },
+  {
+   "id": "bellingham-45",
+   "type": "play",
+   "voice": "goals",
+   "from": "গুলারের",
+   "minute": "45+3'",
+   "attack": "left",
+   "camera": { "on": "ball", "view": 62, "tilt": 34, "yaw": 4 },
+   "ball": "away.15",
+   "names": "key",
+   "setup": {
+    "away": {
+     "shape": "3-4-3",
+     "line": 52,
+     "depth": 30,
+     "width": 44,
+     "at": { "4": [98.5, 34.5], "5": [93, 38], "6": [86, 36], "8": [83, 44], "10": [99.5, 31.5], "14": [96, 40], "15": [104.4, 0.6], "16": [97, 29], "17": [80, 26], "25": [90, 29] }
+    },
+    "home": {
+     "at": { "1": [103.8, 34], "5": [98, 37.5], "6": [100.5, 33.5], "8": [91, 31], "12": [97.5, 41.5], "14": [99.8, 30], "15": [99, 28], "17": [72, 40], "20": [86, 26], "41": [97.5, 32], "49": [92.5, 35.5] }
+    }
+   },
+   "beats": [
+    { "do": "pass", "from": "away.15", "to": [97.6, 34], "at": 0.12, "dur": 1.05, "height": 4, "setPiece": true },
+    { "do": "pass", "to": [94.6, 38.6], "at": 1.24, "dur": 0.42, "height": 0.8 },
+    {
+     "do": "mark",
+     "spot": [97, 35],
+     "text": "কর্নার ক্লিয়ার হয়নি",
+     "tone": "mistake",
+     "at": { "word": "জটলা" },
+     "dur": 1.05
+    },
+    { "do": "move", "who": "away.5", "to": [97.4, 36.2], "at": 1.2, "dur": 1.2, "trail": true },
+    { "do": "pass", "to": "away.5", "at": 1.75, "dur": 0.6 },
+    { "do": "move", "who": "home.6", "to": [98.6, 37], "at": 1.4, "dur": 0.9 },
+    {
+     "do": "shot",
+     "from": "away.5",
+     "to": [105.8, 32],
+     "z": 0.3,
+     "at": { "word": "বেলিংহাম" },
+     "dur": 0.34
+    },
+    {
+     "do": "goal",
+     "who": "away.5",
+     "score": [2, 4],
+     "at": { "word": "বেলিংহাম", "plus": 0.34 },
+     "dur": 2.6
+    }
+   ]
+  }
+ ]
+}
