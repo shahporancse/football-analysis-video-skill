@@ -609,7 +609,7 @@ def x2():
              focus=[(c('the penalty') + 0.2, c('Havertz') - 0.3, 15, 'PENALTY'), (c('Havertz') + 0.5, c('After that'), 16, "ARSENAL'S BIG CHANCE"),
                     (six + 0.4, rash - 0.2, 17, 'FROM SIX YARDS'), (rash + 0.9, end - 0.2, 21, 'STRAIGHT AT RAYA')])
     if not VERT:   # the headline already says it in the Short
-        sc.addh(type='callout', t0=c('They won the chances'), t1=60, text='UNITED WON THE CHANCES. ARSENAL WON THE MATCH.', y=150, size=46, bg=(255, 214, 0))
+        sc.addh(type='callout', t0=c('They won the chances'), t1=60, text='UNITED WON THE CHANCES. ARSENAL WON THE MATCH.', y=108, size=46, bg=(255, 214, 0))
     sc.score = (3, 2); sc.minute = 'FT'
     return sc
 
