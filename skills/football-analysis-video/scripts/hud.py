@@ -41,7 +41,7 @@ def scorebug(img, sc, st):
     d.rectangle([210, 0, 320, 58], fill=AWAY_COL)
     d.rectangle([210, 52, 320, 58], fill=AWAY_TRIM)
     put_text(d, (265, 29), AWAY['code'], font(ANTON, 34), (255, 255, 255), 'mm')
-    put_text(d, (370, 29), minute, font(BCB, 34), (255, 214, 0), 'mm')
+    put_text(d, (370, 29), minute, fit(BCB, 34, minute, 88), (255, 214, 0), 'mm')
     img.alpha_composite(lay, (40, 34))
 
 @functools.lru_cache(maxsize=1)
