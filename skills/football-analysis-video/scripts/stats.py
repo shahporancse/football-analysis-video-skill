@@ -1,6 +1,6 @@
 """Player-stat strip: the lower third shown while a goal is broken down. Data comes from match.json "strips"."""
 from PIL import Image, ImageDraw
-from config import CFG
+from config import CFG, FEED
 from engine import *
 from timeline import ease, fade
 from hud import put_text
@@ -66,7 +66,7 @@ def strip(img, st, o):
         d2.rounded_rectangle([int(118 * s) + 8, 4, int(118 * s) + 8 + tw, 38], radius=10, fill=GOLD + (int(240 * a * kk),))
         put_text(d2, (int(118 * s) + 8 + tw / 2, 21), o['extra'], f, DARK + (int(255 * a * kk),), 'mm')
     x0 = 40 - (1 - k) * 60
-    y0 = 1470 if VERT else 746
+    y0 = (1160 if FEED else 1470) if VERT else 746
     img.alpha_composite(out, (int(x0), int(y0)))
 
 

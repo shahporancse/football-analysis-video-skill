@@ -1,6 +1,6 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
 import json, math, os
-from config import AUDIO, CFG, MATCH_DIR, VERT
+from config import AUDIO, CFG, MATCH_DIR, TOPIC, VERT
 from engine import ANTON, PLAYERS, TEAM, font, team_of
 from film import parts
 
@@ -13,11 +13,48 @@ def unwritable():
     return sorted(c for c in set(''.join(texts)) if c.isalpha() and bytes(f.getmask(c)) == box)
 
 
+
+def football(sc):
+    """Things that can't happen in a real match: a pass by someone without the ball, an offside receiver, a 13 m/s sprint."""
+    out, kicks = [], [b for b in sc.ball if b['k'] == 'pass']
+    seen = lambda t: any(abs(sc.play_t(i / 10) - t) < 0.1 for i in range(int(-sc.voice_at * 10), int((sc.duration - sc.voice_at) * 10)))
+    for b in kicks:
+        if not seen(b['t0']):
+            continue
+        a, to, t = b['a'], b['b'], b['t0']
+        if isinstance(a, str):
+            before = sc.ball_pos(t - 0.05)
+            if t > min(x['t0'] for x in sc.ball) + 0.05 and math.dist(before[:2], sc.ppos(a, t)) > 4:
+                out.append(f'{a} plays the ball at match time {t:.1f}s but it is {math.dist(before[:2], sc.ppos(a, t)):.0f} m away')
+        if isinstance(a, str) and isinstance(to, str) and team_of(a) == team_of(to):
+            for goal in (0, 105):
+                keepers = [p for p in sc.tracks if PLAYERS[p][0].endswith('gk') and team_of(p) != team_of(a)]
+                if not keepers or abs(sc.ppos(keepers[0], t)[0] - goal) > 40:
+                    continue
+                depth = lambda x: abs(x - goal)
+                line = sorted(depth(sc.ppos(p, t)[0]) for p in sc.tracks if team_of(p) != team_of(a))
+                me, ball = depth(sc.ppos(to, t)[0]), depth(sc.ppos(a, t)[0])
+                if len(line) > 1 and me < 52 and me < line[1] - 0.7 and me < ball - 0.7:
+                    out.append(f'{to} is {min(line[1], ball) - me:.1f} m offside when {a} passes at match time {t:.1f}s (fine from a corner, throw-in or goal kick)')
+    for p in sc.tracks:
+        fast = []
+        for i in range(int(sc.play_t(sc.duration - sc.voice_at) * 4)):
+            steps = [math.dist(sc.ppos(p, i / 4 + k / 20), sc.ppos(p, i / 4 + (k + 1) / 20)) for k in range(10)]
+            if max(steps) < 1.5:  # a bigger step is a deliberate cut
+                fast.append((sum(steps) * 2, i / 4))
+        v, t = max(fast, default=(0, 0))
+        if v > 12:
+            out.append(f'{p} runs at {v:.0f} m/s at match time {t:.1f}s; the fastest players reach about 10')
+    return out
+
+
 def run():
     errors, warnings = [], []
     goals = CFG['goals']
     tally = [sum(g['team'] == t for g in goals) for t in ('home', 'away')]
-    if tally != CFG['score']:
+    if TOPIC and goals:
+        errors.append('there are goals but no "score": add the score, or leave both out for an explainer')
+    elif not TOPIC and tally != CFG['score']:
         errors.append(f"score is {CFG['score']} but the goals list adds up to {tally}")
     if [g['at'] for g in goals] != sorted(g['at'] for g in goals):
         errors.append('goals are not in time order')
@@ -47,7 +84,7 @@ def run():
                 left = [w for w in ('PLACEHOLDER', 'HOME CITY', 'AWAY TOWN') if w in text]
                 if left:
                     errors.append(f"{f} still has template text: {', '.join(left)}")
-    total, score = 0.0, [0, 0]
+    total, score, checked = 0.0, [0, 0], set()
     for i, p in enumerate(parts()):
         sc, where = p.sc, f'part {i} ({p.name})'
         total += p.length
@@ -74,13 +111,16 @@ def run():
             on = [pid for pid in sc.tracks if pid in PLAYERS and team_of(pid) == side]
             if len(on) > 11:
                 errors.append(f'{where}: {len(on)} {side} players on the pitch')
+        if sc.name not in checked:
+            checked.add(sc.name)
+            warnings += [f'{where}: {m}' for m in football(sc)]
         for t, new in sc.score_changes:
             if sum(new) != sum(sc.score) + 1:
                 errors.append(f'{where}: score jumps from {sc.score} to {new}')
             if list(new) < score:
                 errors.append(f'{where}: score {new} comes after {score}')
             score = list(new)
-    if score != [0, 0] and score != CFG['score']:
+    if not TOPIC and score != [0, 0] and score != CFG['score']:
         errors.append(f"the goals shown end at {score}, the match ended {CFG['score']}")
     if VERT and total > 180:
         errors.append(f'Short is {total:.0f}s; YouTube only treats up to 180s as a Short')

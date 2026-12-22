@@ -1,10 +1,13 @@
 """Screen-space broadcast graphics."""
 import math, functools, re
 from PIL import Image, ImageDraw
-from config import CFG, HOME, AWAY, LABELS
+from config import CFG, FEED, HOME, AWAY, LABELS, TOPIC
 from engine import *
 from engine import _rgb
 from timeline import ease, lerp, fade, rounded_panel
+
+DIGITS = str.maketrans('0123456789', {'bn': '০১২৩৪৫৬৭৮৯', 'as': '০১২৩৪৫৬৭৮৯', 'hi': '०१२३४५६७८९', 'mr': '०१२३४५६७८९', 'ne': '०१२३४५६७८९'}.get(
+    CFG.get('language'), '0123456789') if CFG.get('digits') == 'native' else '0123456789')
 
 def label(s):
     """Swaps the renderer's own words (GOAL!, MATCH STATS...) for the match's language."""
@@ -15,7 +18,7 @@ def label(s):
 def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0)):
     if LABELS:
         s = label(s)
-    d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
+    d.text(xy, s.translate(DIGITS), font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
 
 def fit(name, size, text, width):
     """The font at `size`, or smaller if the text would be wider than `width`."""
@@ -106,7 +109,7 @@ def goal_banner(img, st, o):
     d.polygon([(100, 176), (800, 176), (780, 246), (120, 246)], fill=(12, 14, 22, int(235 * a)))
     put_text(d, (450, 212), o['text'], font(BCB, 48), (255, 214, 0, int(255 * a)), 'mm')
     lay = lay.resize((int(900 * sc_), int(300 * sc_)), Image.BILINEAR)
-    img.alpha_composite(lay, (int(W / 2 - lay.width / 2), int(H * (0.30 if VERT else 0.36) - lay.height / 2)))
+    img.alpha_composite(lay, (int(W / 2 - lay.width / 2), int(H * (0.42 if FEED else 0.30 if VERT else 0.36) - lay.height / 2)))
 
 def flash(img, st, t0):
     dt = st - t0
@@ -332,7 +335,7 @@ def subtitles(img, st, groups):
             widths = [f.getlength(w) for w in words]
             total = sum(widths) + space * (len(words) - 1)
             x = W / 2 - total / 2
-            y = int(H * 0.73) if VERT else 985
+            y = (1150 if FEED else int(H * 0.73)) if VERT else 985
             d = ImageDraw.Draw(img)
             k = ease((st - t0) / 0.12)
             for (w, ws_), wd, txt in zip(ws, widths, words):
@@ -375,7 +378,7 @@ def draw_hud(img, sc, st, groups, skip=()):
             section_chip(img, st, o)
         elif typ == 'custom':
             o['fn'](img, st, o)
-    if getattr(sc, 'scorebug', True):
+    if not TOPIC and getattr(sc, 'scorebug', True):
         scorebug(img, sc, st)
     img.alpha_composite(channel_tag(), (W - 440, 34))
     for t0 in sc.flashes:

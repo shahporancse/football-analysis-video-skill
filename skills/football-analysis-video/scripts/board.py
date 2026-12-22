@@ -5,10 +5,12 @@ a player: give that overlay board_at=(x, y) or board_off=(dx, dy) in metres to m
 """
 import functools
 from PIL import Image, ImageDraw
+from config import FEED
 from engine import *
 from timeline import *
 
 BY, BW, BH = 352, W, 962  # full width, between the goal tracker and the captions
+FIT = 0.74 if FEED else 1  # the 4:5 picture is shorter, so the board is drawn smaller
 TOP = 108.5               # pitch x at the top edge of the board
 
 
@@ -89,8 +91,11 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
                 o = dict(o, p=(x + o['board_off'][0], y + o['board_off'][1]), z=0, pointer=False)
             R.screen_ov(lay, sc, o, L, t, cam)
     d.rectangle([0, 0, BW, 5], fill=(255, 214, 0, 255)); d.rectangle([0, BH - 5, BW, BH], fill=(255, 214, 0, 255))
+    if FEED:
+        lay = lay.resize((int(BW * FIT), int(BH * FIT)), Image.LANCZOS)
     if a < 1:
         lay.putalpha(lay.getchannel('A').point(lambda v: int(v * a)))
-    img.alpha_composite(Image.new('RGBA', (W, H - BY - BH), (10, 14, 22, int(255 * a))), (0, BY + BH))
-    img.alpha_composite(lay, (0, BY))
+    top = BY if FEED else BY + BH
+    img.alpha_composite(Image.new('RGBA', (W, H - top), (10, 14, 22, int(255 * a))), (0, top))
+    img.alpha_composite(lay, ((W - lay.width) // 2, BY))
     return True

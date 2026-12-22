@@ -4,6 +4,7 @@ Everything the viewer reads or hears should be in one language: voice, captions,
 Ask once if it is unclear which one the user wants. The example match is in English.
 
 1. **match.json**: set `"language": "bn"` (Bangla) or another code. Write the narration, names and team names in that language.
+   For Bangla, Hindi, Marathi, Nepali and Assamese, `"digits": "native"` shows scores, minutes and stats in the language's own numerals; shirt numbers on the pitch stay as they are.
 2. **labels**: translate the words the renderer writes by itself. Any you leave out stay English:
 
    ```json
@@ -13,10 +14,13 @@ Ask once if it is unclear which one the user wants. The example match is in Engl
 
    Also available: `VAR CHECK`, `CHECKING`, `DECISION: PENALTY`, `SUBSTITUTION`, `SUBSTITUTIONS`, `LEAGUE TABLE`, `FULL TACTICAL BREAKDOWN`, `ON THE CHANNEL`.
 3. **Scenes**: `cue(sc, '...')` must quote the narration in its own language. Translate the text of tags, titles and stat strips too.
+   Quote a name without its ending if you like: `cue` also matches the start of a spoken word.
 4. **Font**: the default fonts write most European languages. Bangla switches to the bundled Hind Siliguri by itself. For any other script,
    put a `.ttf` that has both that script and Latin digits in the match folder and set `"font": "file.ttf"`. `check` reports letters the font can't write.
-5. **Voice**: pick a voice that speaks the language natively, and listen to a short sample before paying for the whole script.
+5. **Voice**: pick a voice that speaks the language natively, and make one short sample before paying for the whole script.
+   For Bangla, ElevenLabs' library voice "Riddo - All Purpose Bengali" with the model `eleven_v4` made the two Bangla demos.
 
+Spell names the way that language's sports media do.
 Write the script in the language from the start, the way its commentators talk. A translated English script sounds translated.
 Right-to-left scripts such as Arabic are not supported yet: captions are laid out left to right.
 

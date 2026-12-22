@@ -16,6 +16,10 @@
     "name": "TACTICAL BREAKDOWN", "episode": "EP. 01", "fascia": "TACTICAL BREAKDOWN  •  DAILY FOOTBALL ANALYSIS  •",
     "boards": [["TACTICAL BREAKDOWN", "#c8102e"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
   },
+  "thumbnail": {
+    "long": {"part": 2, "at": 9, "lines": ["ONE PASS", "TOO EASY"], "player": "h6"},
+    "short": {"part": 1, "at": 9, "lines": ["ONE PASS", "TOO EASY"], "player": "h6"}
+  },
   "goals": [
     {"minute": "23'", "at": 23, "team": "home", "name": "WINGER"}
   ],

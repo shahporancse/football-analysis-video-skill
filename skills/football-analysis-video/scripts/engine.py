@@ -3,8 +3,8 @@ import math, random, functools
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
-from config import CFG, FONT, FONT_DIR, HOME, AWAY, VERT
-W, H = (1080, 1920) if VERT else (1920, 1080)
+from config import CFG, FEED, FONT, FONT_DIR, HOME, AWAY, VERT
+W, H = (1080, 1350 if FEED else 1920) if VERT else (1920, 1080)
 FPS = 30
 
 @functools.lru_cache(maxsize=None)

@@ -22,6 +22,10 @@
     "fascia": "TACTICAL BREAKDOWN  •  DAILY FOOTBALL ANALYSIS  •",
     "boards": [["TACTICAL BREAKDOWN", "#db0007"], ["MATCH ANALYSIS", "#141e3c"], ["SUBSCRIBE", "#fac800"], ["DAILY FOOTBALL", "#0a7850"]]
   },
+  "thumbnail": {
+    "long": {"part": 7, "at": 11.5, "lines": ["1 v 2", "ALL NIGHT"], "kicker": "HOW ARSENAL BROKE UNITED", "player": "white"},
+    "short": {"part": 2, "at": 11.5, "lines": ["1 v 2", "ALL NIGHT"], "kicker": "HOW ARSENAL BROKE UNITED", "player": "white"}
+  },
   "goals": [
     {"minute": "7'", "at": 7, "team": "home", "name": "TZOLIS"},
     {"minute": "32'", "at": 32, "team": "home", "name": "HINCAPIÉ"},

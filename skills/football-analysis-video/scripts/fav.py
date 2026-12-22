@@ -4,18 +4,27 @@
   fav.py new <folder>                             start a match folder from the template
   fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
-  fav.py list       --match <folder> [--short]    sections with their start times and lengths
-  fav.py still      --match <folder> [--short] --part 3 --at 4.5,9 [--out stills]
-  fav.py storyboard --match <folder> [--short]    PDF: frames of every section with its voice-over text
-  fav.py render     --match <folder> [--short]    finished MP4 (resumes if interrupted)
+  fav.py list       --match <folder> [--format F]    sections with their start times and lengths
+  fav.py still      --match <folder> [--format F] --part 3 --at 4.5,9 [--out stills]
+  fav.py storyboard --match <folder> [--format F]    PDF: frames of every section with its voice-over text
+  fav.py render     --match <folder> [--format F]    finished MP4 (resumes if interrupted)
+  fav.py thumbnail  --match <folder> [--format F]    thumbnail or cover from match.json "thumbnail"
+  fav.py chapters   --match <folder>              chapter lines for the YouTube description
 
---short switches from the 16:9 long video (scenes.py LONG) to the 9:16 Short (short.py SEGS).
+--format is a shape or a platform:
+  long   1920x1080  youtube, facebook-video            scenes.py LONG (the default)
+  short  1080x1920  shorts, reels, stories, tiktok     short.py SEGS (--short does the same)
+  feed   1080x1350  instagram-feed, facebook-feed      short.py SEGS, laid out for 4:5
 Match commands write to <folder>/out/.
 """
 import argparse, hashlib, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHUNK = 150  # frames per render job
+FORMATS = {'long': 'long', 'youtube': 'long', 'facebook-video': 'long',
+           'short': 'short', 'shorts': 'short', 'youtube-shorts': 'short', 'reels': 'short', 'instagram': 'short', 'instagram-reels': 'short',
+           'facebook': 'short', 'facebook-reels': 'short', 'stories': 'short', 'tiktok': 'short',
+           'feed': 'feed', 'instagram-feed': 'feed', 'facebook-feed': 'feed'}
 
 
 def mmss(t):
@@ -80,7 +89,7 @@ def cmd_list(args, out):
 def cmd_still(args, out):
     folder = args.out or os.path.join(out, 'stills')
     os.makedirs(folder, exist_ok=True)
-    jobs = [(args.part, float(t), os.path.join(folder, f'{"short" if args.short else "long"}_{args.part:02d}_{float(t):05.1f}.jpg'), None)
+    jobs = [(args.part, float(t), os.path.join(folder, f'{args.format}_{args.part:02d}_{float(t):05.1f}.jpg'), None)
             for t in args.at.split(',')]
     for j in jobs:
         print(_still(j))
@@ -92,16 +101,16 @@ def cmd_storyboard(args, out):
     from engine import ANTON, BCB, HOME_COL, font
     from film import parts
     ps = parts()
-    fr = [0.1, 0.3, 0.5, 0.7, 0.9] if args.short else [0.12, 0.42, 0.72, 0.93]
-    fw, fh, cols = (300, 533, 5) if args.short else (800, 450, 2)
-    d = os.path.join(out, 'sb_short' if args.short else 'sb_long')
+    fr = [0.1, 0.3, 0.5, 0.7, 0.9] if args.format != 'long' else [0.12, 0.42, 0.72, 0.93]
+    fw, fh, cols = {'short': (300, 533, 5), 'feed': (300, 375, 5), 'long': (800, 450, 2)}[args.format]
+    d = os.path.join(out, 'sb_' + args.format)
     os.makedirs(d, exist_ok=True)
     jobs = [(i, -p.va + f * p.length, os.path.join(d, f'{i:02d}_{k}.jpg'), (fw, fh)) for i, p in enumerate(ps) for k, f in enumerate(fr)]
     with pool(args.jobs) as po:
         shots = po.map(_still, jobs, chunksize=len(fr))
     pages, t = [], 0.0
     for i, p in enumerate(ps):
-        lines = textwrap.wrap(p.text, 95 if args.short else 120)
+        lines = textwrap.wrap(p.text, 95 if args.format != 'long' else 120)
         rows = -(-len(fr) // cols)
         pg = Image.new('RGB', (cols * fw + (cols + 1) * 24, 230 + rows * (fh + 24) + 34 * len(lines)), (14, 16, 24))
         dr = ImageDraw.Draw(pg)
@@ -115,7 +124,7 @@ def cmd_storyboard(args, out):
         for ln in ['VOICE-OVER:'] + lines:
             dr.text((40, y), ln, font=font(BCB, 28), fill=(255, 214, 0) if ln == 'VOICE-OVER:' else (225, 228, 235)); y += 34
         pages.append(pg); t += p.length
-    path = os.path.join(out, f'storyboard_{"short" if args.short else "long"}.pdf')
+    path = os.path.join(out, f'storyboard_{args.format}.pdf')
     pages[0].save(path, save_all=True, append_images=pages[1:], resolution=100)
     print(path, 'total', mmss(t))
 
@@ -124,7 +133,7 @@ def cmd_render(args, out):
     from film import parts
     import mix
     ps = parts()
-    kind = 'short' if args.short else 'long'
+    kind = args.format
     seg = os.path.join(out, f'{kind}_{fingerprint(args.match)}')
     os.makedirs(seg, exist_ok=True)
     jobs = [(i, a, min(p.frames, a + CHUNK), os.path.join(seg, f'{i:02d}_{a:05d}.mp4')) for i, p in enumerate(ps) for a in range(0, p.frames, CHUNK)]
@@ -146,6 +155,33 @@ def cmd_render(args, out):
     print(final)
 
 
+def cmd_thumbnail(args, out):
+    import thumbnail
+    img = thumbnail.make(args.format)
+    path = os.path.join(out, f'thumbnail_{args.format}.jpg')
+    for q in (95, 90, 85, 75):
+        img.save(path, quality=q)
+        if os.path.getsize(path) < 2_000_000:  # the strictest upload limit
+            break
+    print(path)
+
+
+def cmd_chapters(args, out):
+    """YouTube wants the first at 0:00, at least three, each 10 seconds or longer."""
+    from film import parts
+    t, rows = 0.0, []
+    for p in parts():
+        title = ' '.join(p.chip[0].replace('  ', ' ').split()).capitalize() if p.chip else 'Intro' if not rows else p.name
+        if not rows or t - rows[-1][0] >= 10:
+            rows.append((t, title))
+        t += p.frames / 30
+    if len(rows) > 1 and t - rows[-1][0] < 10:
+        rows.pop()
+    if len(rows) < 3:
+        sys.exit('fewer than three chapters of 10 seconds: leave them out')
+    print('\n'.join(f'{int(a // 60):02d}:{int(a % 60):02d} {b}' for a, b in rows))
+
+
 def cmd_check(args, out):
     import check
     sys.exit(check.run())
@@ -161,10 +197,11 @@ def main():
     r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
     r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
     r.add_argument('--to', dest='end', type=float, help='seconds')
-    for name in ('check', 'list', 'still', 'storyboard', 'render'):
+    for name in ('check', 'list', 'still', 'storyboard', 'render', 'thumbnail', 'chapters'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
-        p.add_argument('--short', action='store_true')
+        p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
+        p.add_argument('--short', dest='format', action='store_const', const='short')
         p.add_argument('--jobs', type=int, default=os.cpu_count())
         if name == 'still':
             p.add_argument('--part', type=int, required=True)
@@ -183,7 +220,9 @@ def main():
     args.match = os.path.abspath(args.match)
     # Read by config.py and the engine at import time, and inherited by the worker processes.
     os.environ['FAV_MATCH'] = args.match
-    os.environ['VERT'] = '1' if args.short else '0'
+    args.format = FORMATS[args.format]
+    os.environ['VERT'] = '0' if args.format == 'long' else '1'
+    os.environ['FEED'] = '1' if args.format == 'feed' else '0'
     os.environ.setdefault('VZOOM', '0.56')
     paths = [HERE, args.match]
     sys.path[:0] = paths

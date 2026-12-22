@@ -1,48 +1,78 @@
 # Football Analysis Video Skill for Claude
 
-Tell Claude a match. Get a tactical breakdown video: about 10 minutes for YouTube, plus a vertical Short.
+Name two teams and a platform. Claude makes the tactical video, the thumbnail and the text to post with it.
 
-Claude researches the match, finds the tactical reason it was won, writes the commentary, animates every goal and renders the MP4s.
-The players, pitch and graphics are all drawn in Python, so there is no AI video generation and no broadcast footage.
+It looks up the match and what analysts wrote about it, finds the reason it was won, writes the commentary, animates every goal and renders the MP4.
+The players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
 
-## Demo
+## Demos and prompts
 
-Both were made with this skill from a real match. **Click a preview to open the video with sound.** Under each is a prompt that asks Claude for that kind of video.
+**Click a preview to watch with sound.** Under each is a prompt for that kind of video. Voice, crowd, music and effects were made with [ElevenLabs](https://elevenlabs.io).
 
-The commentator voice, crowd, music and sound effects were all made with [ElevenLabs](https://elevenlabs.io).
+### 1. YouTube video, in English
 
-### 1. Long video for YouTube, 16:9
+[![English long video](demo/long-demo.gif)](demo/long-demo.mp4)
 
-Language: **English**
-
-[![Long video demo](demo/long-demo.gif)](demo/long-demo.mp4)
+*Arsenal 3-2 Man United. 50 seconds from an 8:41 video.*
 
 ```text
-Make a full tactical analysis video of Arsenal 3-2 Man United, 20 December 2026.
-Long version for YouTube, in English. Explain why each goal happened and show the player stats.
-Show me the storyboard before you render.
+Make a full tactical analysis of Arsenal 3-2 Man United for YouTube, in English.
+Explain why each goal happened and show the player stats.
 ```
 
-### 2. Tactical Short, 9:16
+### 2. YouTube Short, in English
 
-Language: **English**
+[![English Short](demo/short-demo.gif)](demo/short-demo.mp4)
 
-[![Short demo](demo/short-demo.gif)](demo/short-demo.mp4)
+*Arsenal 3-2 Man United. 46 seconds from a 2:57 Short.*
 
 ```text
-Make a vertical Short in English, under 3 minutes, on how Arsenal beat Man United 3-2.
+Make a YouTube Short in English on how Arsenal beat Man United 3-2.
 Cover every goal with a headline and a top-down tactics board.
-Show me the storyboard before you render.
 ```
 
-## What you get
+### 3. Wide clip of the goals, in Bangla
 
-- **Both formats from one set of scenes**: 1920x1080 and 1080x1920
+[![Bangla wide clip](demo/bangla-long-demo.gif)](demo/bangla-long-demo.mp4)
+
+*Arsenal 2-4 Real Madrid. A 27-second clip of four goals, not a full match video.*
+
+```text
+Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid.
+Bangla voice, captions, player names and numbers. Mark the mistake behind each goal.
+```
+
+### 4. Vertical clip for Reels and TikTok, in Bangla
+
+[![Bangla vertical clip](demo/bangla-short-demo.gif)](demo/bangla-short-demo.mp4)
+
+*The same four goals in 9:16.*
+
+```text
+Make the same Bangla clip for Instagram Reels and TikTok.
+```
+
+The Bangla clips come from an earlier, separate version of this skill that has since been merged into this one. New Bangla videos have the look of demos 1 and 2.
+
+## Name the platform, get the right size
+
+| You say | You get |
+|---|---|
+| YouTube | 1920x1080, about 10 minutes, with chapters |
+| YouTube Shorts, Instagram, Reels, TikTok, Facebook | 1080x1920, up to 3 minutes |
+| Instagram feed, Facebook feed | 1080x1350 |
+
+Every video comes with a thumbnail or cover, three title ideas, a description or caption, hashtags and a pinned comment, written for that platform.
+
+![Thumbnail made by the skill](demo/thumbnail.jpg)
+
+## What else you get
+
 - **Tactics, not highlights**: freeze-frames, passing lanes, open space, defensive lines, runs nobody tracked
 - **Every player with name and number**, in the kit colours they really wore
 - **Player and match stats**, with the source named
 - **A storyboard to approve** before anything slow or paid happens
-- **Captions timed to the voice**, crowd and effects mixed to YouTube's loudness
+- **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match
 
 ## Use it with Claude
 
@@ -73,14 +103,18 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 
 ### Then just ask
 
-Use the two prompts above with your own match, or for example:
+Use the prompts above with your own match, or for example:
 
 ```text
-Make a tactical analysis video of last night's Liverpool vs Chelsea match. Long version and a Short.
+Manchester United vs Arsenal. Make it for YouTube and TikTok.
 ```
 
 ```text
 Make only a Short about why Barcelona's high line kept getting beaten yesterday.
+```
+
+```text
+Explain how a high press works, for Instagram Reels. Not about one match.
 ```
 
 ```text
@@ -93,14 +127,15 @@ Study this video first: <YouTube link>. Use its pacing and layout ideas for our 
 
 ### What happens next
 
-1. Claude looks up the line-ups, kits, goals and stats, and checks each goal in two match reports.
+1. Claude searches for the line-ups, kits, goals, stats and tactical write-ups, and checks each goal in two match reports.
 2. It writes the commentary around one tactical idea.
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
-4. It adds the voice, renders both videos and checks them.
+4. It adds the voice, renders the videos and checks them.
+5. It makes the thumbnail and writes the title, description and hashtags. You upload.
 
 ## Choose the language
 
-Name the language in your prompt. The demos above are in English. Bangla works out of the box, with its own font included, and so do most European languages.
+Name the language in your prompt. Voice, captions and on-screen text all follow it. Bangla works out of the box, with its own font included, and so do most European languages.
 Other scripts need a font file added to the match folder. Right-to-left scripts such as Arabic are not supported yet.
 
 ## Learn from a reference video
@@ -131,9 +166,9 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 ```bash
 cd skills/football-analysis-video
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 20 sections
-python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --short
+python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py new my-match                                                # start your own
-python scripts/fav.py render --match my-match --short
+python scripts/fav.py render --match my-match --format shorts
 ```
 
 The example has no voice or sound files, so it renders silent.
@@ -143,12 +178,18 @@ The example has no voice or sound files, so it renders silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      languages, reference videos, research, script writing, scene writing, audio, review checklist
+├── references/      platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, audio, review checklist
 ├── scripts/         the renderer (fav.py is the command)
 ├── assets/          fonts and the starter match
 └── examples/        a complete real match to learn from
-demo/                the two clips above
+demo/                the four clips above
 ```
+
+## What it can't do yet
+
+- Heat maps, shot maps, passing networks and real tracking data. Player positions are rebuilt from match reports.
+- Square video, and right-to-left scripts such as Arabic.
+- Upload for you. You get the files and the text to paste.
 
 ## Rights
 
@@ -156,4 +197,4 @@ The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siligur
 The demo voice and sounds were generated with [ElevenLabs](https://elevenlabs.io) and are not covered by the MIT license.
 
 This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images and audio you have the right to publish.
-Example stats: FootballFanCast, ESPN, FotMob. Ratings: Sportsdunia. Quotes: Sky Sports interview, via Arseblog and beIN Sports.
+Match facts for the Bangla clips: Arseblog News and realmadrid.com. Example stats: FootballFanCast, ESPN, FotMob. Ratings: Sportsdunia. Quotes: Sky Sports interview, via Arseblog and beIN Sports.

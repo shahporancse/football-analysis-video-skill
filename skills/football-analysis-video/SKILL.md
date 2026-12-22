@@ -2,8 +2,8 @@
 name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
-  up to 3 minutes, in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
-  player stats, commentator voice-over and captions, all drawn in Python. Use whenever someone wants a match analysis,
+  up to 3 minutes, sized for the platform named (YouTube, Shorts, Instagram, Reels, TikTok, Facebook), in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
+  player stats, commentator voice-over and captions, all drawn in Python. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
   shares a YouTube link as the style to follow for one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
@@ -12,15 +12,21 @@ compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. Web search for match fact
 
 # Football analysis video
 
-Turn a real match into two videos that explain **why** it was won, not just what happened:
+Turn a real match into videos that explain **why** it was won, not just what happened:
 
-| Format | Size | Length | Built from |
-|---|---|---|---|
-| Long | 1920x1080 | about 10 min | `scenes.py` → `LONG` |
-| Short | 1080x1920 | up to 3 min | `short.py` → `SEGS`, reusing the long video's goal scenes |
+| Format | Size | Length | For | Built from |
+|---|---|---|---|---|
+| `long` | 1920x1080 | about 10 min | YouTube | `scenes.py` → `LONG` |
+| `short` | 1080x1920 | up to 3 min | YouTube Shorts, Instagram, Reels, TikTok, Facebook | `short.py` → `SEGS`, reusing the long video's goal scenes |
+| `feed` | 1080x1350 | up to 3 min | Instagram or Facebook feed post in 4:5 | `short.py`, laid out again for the shorter picture |
+
+**When the user names a platform, choose the format yourself**; never ask for dimensions. `--format` takes the platform's name (`youtube`, `shorts`, `instagram`,
+`reels`, `tiktok`, `facebook`, `instagram-feed`...). See [references/platforms.md](references/platforms.md) for several platforms at once.
+
+The subject can also be a tactic, a team's style or a player instead of one match: read [references/topics.md](references/topics.md).
 
 English unless the user asks for another language or writes to you in one; then read [references/languages.md](references/languages.md).
-Make both unless asked for one. The goal scenes are written once and shared, so the Short costs little extra.
+With no platform named, make `long` and `short`. The goal scenes are written once and shared, so the Short costs little extra.
 
 The renderer is finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.
 
@@ -31,10 +37,12 @@ The renderer is finished and tested. Don't write a new one: the work for each ma
 ```bash
 python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun      # match folder from the template
 python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
-python SKILL/scripts/fav.py check      --match <folder> [--short]
-python SKILL/scripts/fav.py still      --match <folder> [--short] --part 2 --at 4.5,9
-python SKILL/scripts/fav.py storyboard --match <folder> [--short]
-python SKILL/scripts/fav.py render     --match <folder> [--short]
+python SKILL/scripts/fav.py check      --match <folder> [--format F]
+python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
+python SKILL/scripts/fav.py storyboard --match <folder> [--format F]
+python SKILL/scripts/fav.py render     --match <folder> [--format F]
+python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]
+python SKILL/scripts/fav.py chapters   --match <folder>            # for the YouTube description
 ```
 
 A match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
@@ -53,7 +61,7 @@ Take its ideas on order, pace, camera and graphics; make the pictures and words 
 
 ### 1. Establish the facts
 Read [references/research.md](references/research.md). Find line-ups, shirt numbers, **the kit each side actually wore**, how every goal
-was built, and team and player stats. Confirm each goal's build-up in two match reports before animating it: a confident animation of a move that
+was built, team and player stats, and **what analysts wrote about the tactics**. Two team names are enough: search for all of this without being asked. Confirm each goal's build-up in two match reports before animating it: a confident animation of a move that
 never happened is the worst failure this skill can produce. Put every site used in `sources`.
 
 ### 2. Find the argument
@@ -67,7 +75,7 @@ No audio is needed yet: word timings are estimated from the narration. Check sin
 For section order and lengths, see [references/long-video.md](references/long-video.md) and [references/short-video.md](references/short-video.md).
 
 ### 4. Review as an analyst, then get approval
-Run `check` until it reports 0 errors, then `storyboard` for both formats. Look at every page yourself against
+Run `check` until it reports 0 errors, and read its warnings: it also flags offside receivers, passes by a player without the ball and impossible sprints. Then run `storyboard` for each format. Look at every page yourself against
 [references/review.md](references/review.md) and fix what is weak. Then send the storyboard PDFs and **wait for a yes** before
 paying for a voice or starting a full render. Changing a frame now takes seconds; changing it later means a new render.
 
@@ -76,10 +84,15 @@ Read [references/audio.md](references/audio.md). Generate one file per section w
 real timings differ from the estimate.
 
 ### 6. Render and check the result
-Render both formats. On 4 CPU cores expect roughly twice the running time of the video or more. An interrupted render resumes where it stopped.
+Render every format you chose. On 4 CPU cores expect roughly twice the running time of the video or more. An interrupted render resumes where it stopped.
 Then watch the output: extract a frame every few seconds with ffmpeg, confirm the length, and confirm there is sound throughout.
 
-Deliver both MP4s with a title, a description that lists the sources, and an honest note on anything you could not verify.
+### 7. Thumbnail and posting text
+Read [references/publishing.md](references/publishing.md). For every platform in use, make the thumbnail or cover, and write the title, the description or caption,
+the hashtags and a pinned comment into `out/post.md`. Do it without being asked: a video without them isn't ready to post.
+
+Deliver the MP4s, the thumbnails and `post.md`. The description lists the sources and says that player positions are reconstructed from match reports,
+and an honest note on anything you could not verify.
 
 ## Rules that come from real mistakes
 

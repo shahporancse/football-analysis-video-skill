@@ -38,14 +38,16 @@ def dur(name):
 
 def cue(sc, phrase, n=1, end=False):
     """Narration time at which the n-th occurrence of `phrase` starts (or ends). Fails loudly if the voice never says it."""
-    norm = lambda s: ''.join(c for c in s.lower() if c == "'" or unicodedata.category(c)[0] not in 'PSZ')
+    norm = lambda s: ''.join(c for c in unicodedata.normalize('NFC', s).lower() if c == "'" or unicodedata.category(c)[0] not in 'PSZ')
     want = [norm(w) for w in phrase.split()]
     ws = [w for w in sc.words if not w['text'].startswith('[')]
-    for i in range(len(ws) - len(want) + 1):
-        if [norm(w['text']) for w in ws[i:i + len(want)]] == want:
-            n -= 1
-            if n == 0:
-                return ws[i + len(want) - 1]['end'] if end else ws[i]['start']
+    said = [norm(w['text']) for w in ws]
+    # Whole words first; then beginnings, because many languages attach endings to names.
+    for same in (str.__eq__, str.startswith):
+        hits = [i for i in range(len(ws) - len(want) + 1) if all(same(a, b) for a, b in zip(said[i:], want))]
+        if len(hits) >= n:
+            i = hits[n - 1]
+            return ws[i + len(want) - 1]['end'] if end else ws[i]['start']
     raise ValueError(f"{sc.name}: the narration never says {phrase!r}")
 
 

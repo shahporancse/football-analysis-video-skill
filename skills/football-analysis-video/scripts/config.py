@@ -9,13 +9,17 @@ FONT_DIR = os.path.join(SCRIPTS, '..', 'assets', 'fonts', '')
 MATCH_DIR = os.path.abspath(os.environ.get('FAV_MATCH', '.'))
 AUDIO = os.path.join(MATCH_DIR, 'audio', '')
 PHOTOS = os.path.join(MATCH_DIR, 'img', '')
-VERT = os.environ.get('VERT') == '1'   # 1080x1920 Short instead of 1920x1080
+VERT = os.environ.get('VERT') == '1'   # built from short.py: 1080x1920, or 1080x1350 with FEED
+FEED = VERT and os.environ.get('FEED') == '1'
 
 try:
     with open(os.path.join(MATCH_DIR, 'match.json'), encoding='utf-8') as fh:
         CFG = json.load(fh)
 except FileNotFoundError:
     sys.exit(f'No match.json in {MATCH_DIR}. Create a match folder with: fav.py new <folder>')
+
+TOPIC = 'score' not in CFG            # an explainer about a tactic, team or player: no result, scorebug or goal tracker
+CFG.setdefault('goals', [])
 
 HOME, AWAY = CFG['home'], CFG['away']
 

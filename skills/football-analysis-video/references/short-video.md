@@ -18,7 +18,7 @@ With one or two goals, aim for 60-90 seconds. YouTube stops treating a video as 
   using the same players and arrows. Show y from about -4 to 72 for a whole block, 45-60 m for one side. `x_top` is 108.5 for the right-hand goal, -3.5 for the left-hand one.
 - **Its own camera** where the ball and the block don't fit together: pass `cam=[...]` and pan between them.
 - **Large captions**, three words at a time, already handled.
-- Phone apps cover the bottom fifth and the right edge. Nothing important goes there.
+- Phone apps cover the bottom fifth and the right edge (see [platforms.md](platforms.md)). Nothing important goes there.
 
 ## Building it
 

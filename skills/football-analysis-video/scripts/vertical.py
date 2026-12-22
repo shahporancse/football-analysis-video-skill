@@ -6,7 +6,7 @@ A segment is a dict:
   va, end  seconds before the voice starts / after it starts
   anchors  [(short_time, scene_time), ...] piecewise-linear retiming; leave out for 1:1
   gaps     [(voice_time, seconds)] silences cut into the voice
-  goal     index into match.json "goals": lights the tracker under the headline
+  goal     index into match.json "goals", or None: lights the tracker under the headline
   headline (small line, big line, colour): fixed at the top for the whole segment; keep the big line under ~24 characters.
            Add a 4th item to delay it, or pass fn(s) returning the tuple to change it part-way
   boards   [(t0, t1, y_left, y_right, x_top)]: top-down tactics board over the freeze-frame, in scene time.
@@ -17,7 +17,7 @@ A segment is a dict:
 """
 import bisect, math
 from PIL import Image, ImageDraw
-from config import AWAY, CFG, HOME
+from config import AWAY, CFG, FEED, HOME, TOPIC
 from engine import *
 from board import draw_board
 from hud import badge, draw_hud, fit, put_text, subtitles
@@ -83,7 +83,7 @@ def build(seg):
         sc.dim = [(-10, 100, 150)]
     for o in sc.hud:  # lift 16:9 callout positions into the vertical safe area
         if o['type'] == 'callout':
-            o['y'] = 420 if o.get('y', 760) < 400 else 1180
+            o['y'] = 420 if o.get('y', 760) < 400 else 960 if FEED else 1180
             o['size'] = min(o.get('size', 46), 50)
     sc.vwords = shift_words(words(seg['name']), seg.get('gaps', []))
     if seg.get('cam'):
@@ -298,7 +298,7 @@ def frame(seg, sc, R, groups, s):
     img, cam, t = R.frame(sc, L)
     on_board = any([draw_board(img, sc, R, L, *b) for b in seg.get('boards') or ()])
     draw_hud(img, sc, L, None, skip=('freeze', 'slowmo') if on_board else ())
-    if 'goal' in seg:
+    if seg.get('goal') is not None and not TOPIC:
         gst = [t_ for t_, _ in sc.score_changes]
         scored = bool(gst) and L >= gst[-1]
         goal_tracker(img, seg['goal'], scored, s)
