@@ -5,8 +5,9 @@ description: >-
   up to 3 minutes. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
   player stats, commentator voice-over and captions, all drawn in Python. Use whenever someone wants a match analysis,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
-  or wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice.
+  shares a YouTube link as the style to follow for one, or
+  wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp, on the user's own computer, for YouTube reference videos.
 ---
 
 # Football analysis video
@@ -28,6 +29,7 @@ The renderer is finished and tested. Don't write a new one: the work for each ma
 
 ```bash
 python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun      # match folder from the template
+python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
 python SKILL/scripts/fav.py check      --match <folder> [--short]
 python SKILL/scripts/fav.py still      --match <folder> [--short] --part 2 --at 4.5,9
 python SKILL/scripts/fav.py storyboard --match <folder> [--short]
@@ -43,6 +45,10 @@ Read its `breakdown.py` before writing your first goal scene; it is the quality 
 ## Workflow
 
 Work in this order. Each step is cheap to redo; the ones after it are not.
+
+### 0. Study the reference video, if there is one
+When the user gives a video they like, read [references/reference-video.md](references/reference-video.md), turn it into frame sheets and look at every sheet.
+Take its ideas on order, pace, camera and graphics; make the pictures and words our own. No reference: skip this step.
 
 ### 1. Establish the facts
 Read [references/research.md](references/research.md). Find line-ups, shirt numbers, **the kit each side actually wore**, how every goal

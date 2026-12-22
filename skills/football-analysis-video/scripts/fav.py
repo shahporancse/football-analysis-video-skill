@@ -2,6 +2,7 @@
 """Football analysis video builder.
 
   fav.py new <folder>                             start a match folder from the template
+  fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
   fav.py list       --match <folder> [--short]    sections with their start times and lengths
   fav.py still      --match <folder> [--short] --part 3 --at 4.5,9 [--out stills]
@@ -9,7 +10,7 @@
   fav.py render     --match <folder> [--short]    finished MP4 (resumes if interrupted)
 
 --short switches from the 16:9 long video (scenes.py LONG) to the 9:16 Short (short.py SEGS).
-Everything is written to <folder>/out/.
+Match commands write to <folder>/out/.
 """
 import argparse, hashlib, os, shutil, subprocess, sys
 
@@ -154,6 +155,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     n = sub.add_parser('new'); n.add_argument('folder')
+    r = sub.add_parser('reference')
+    r.add_argument('source', help='YouTube link (needs yt-dlp) or a video file')
+    r.add_argument('--out', required=True)
+    r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
+    r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
+    r.add_argument('--to', dest='end', type=float, help='seconds')
     for name in ('check', 'list', 'still', 'storyboard', 'render'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
@@ -164,6 +171,9 @@ def main():
             p.add_argument('--at', required=True, help='narration seconds, comma-separated')
             p.add_argument('--out')
     args = ap.parse_args()
+    if args.cmd == 'reference':
+        import reference
+        return reference.run(args.source, args.out, args.every, args.start, args.end)
     if args.cmd == 'new':
         if os.path.exists(args.folder):
             sys.exit(f'{args.folder} already exists')

@@ -7,12 +7,27 @@ The players, pitch and graphics are all drawn in Python, so there is no AI video
 
 ## Demo
 
-Made with this skill from a real match, Arsenal 3-2 Man United. **Click a preview to open the video with sound.**
+Both were made with this skill from a real match. **Click a preview to open the video with sound.** Under each is a prompt that asks Claude for that kind of video.
 
-| Long video, 16:9 | Short, 9:16 |
-|---|---|
-| [![Long video demo](demo/long-demo.gif)](demo/long-demo.mp4) | [![Short demo](demo/short-demo.gif)](demo/short-demo.mp4) |
-| [Watch (0:50)](demo/long-demo.mp4) | [Watch (0:46)](demo/short-demo.mp4) |
+### 1. Long video for YouTube, 16:9
+
+[![Long video demo](demo/long-demo.gif)](demo/long-demo.mp4)
+
+```text
+Make a full tactical analysis video of Arsenal 3-2 Man United, 20 December 2026.
+Long version for YouTube. Explain why each goal happened and show the player stats.
+Show me the storyboard before you render.
+```
+
+### 2. Tactical Short, 9:16
+
+[![Short demo](demo/short-demo.gif)](demo/short-demo.mp4)
+
+```text
+Make a vertical Short, under 3 minutes, on how Arsenal beat Man United 3-2.
+Cover every goal with a headline and a top-down tactics board.
+Show me the storyboard before you render.
+```
 
 ## What you get
 
@@ -52,6 +67,8 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 
 ### Then just ask
 
+Use the two prompts above with your own match, or for example:
+
 ```text
 Make a tactical analysis video of last night's Liverpool vs Chelsea match. Long version and a Short.
 ```
@@ -61,7 +78,7 @@ Make only a Short about why Barcelona's high line kept getting beaten yesterday.
 ```
 
 ```text
-Show me the storyboard for Arsenal vs Spurs first. Don't render until I say okay.
+Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.
 ```
 
 ### What happens next
@@ -71,10 +88,27 @@ Show me the storyboard for Arsenal vs Spurs first. Don't render until I say okay
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
 4. It adds the voice, renders both videos and checks them.
 
+## Learn from a reference video
+
+Give Claude a YouTube link to a video you like, and it studies the style before making yours:
+
+1. [yt-dlp](https://github.com/yt-dlp/yt-dlp), a free downloader, saves the video **on your computer**.
+2. ffmpeg takes frames from start to end and puts them on sheets with their times.
+3. Claude looks at the sheets and notes the order, pacing, camera and graphics.
+4. It uses those ideas in your storyboard. The drawings, script and facts are always new.
+
+```bash
+python -m pip install -U "yt-dlp[default,deno]"
+```
+
+Run this in Claude Code on your own computer: YouTube usually blocks downloads from cloud servers. If you already have the video file, give Claude that instead of a link.
+Download only videos you have permission to use; YouTube's terms restrict downloading.
+
 ## What you need
 
 - Python 3.10+ and [ffmpeg](https://ffmpeg.org/download.html)
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
+- For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
 - For the voice: any text-to-speech tool that gives word timings, for example the ElevenLabs connector in Claude. Without one you still get storyboards and silent videos.
 
 ## Try it without Claude
@@ -94,7 +128,7 @@ The example has no voice or sound files, so it renders silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      research, script writing, scene writing, audio, review checklist
+├── references/      reference videos, research, script writing, scene writing, audio, review checklist
 ├── scripts/         the renderer (fav.py is the command)
 ├── assets/          fonts and the starter match
 └── examples/        a complete real match to learn from
