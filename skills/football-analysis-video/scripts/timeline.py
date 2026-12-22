@@ -384,7 +384,7 @@ class Renderer:
                     img.alpha_composite(lb, (int(hx - lb.width / 2), int(hy - lb.height)))
         # screen-space world overlays
         for o in sc.ov:
-            if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag'):
+            if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
                 self.screen_ov(img, sc, o, st, t, cam)
         # freeze tint
         frz = [o for o in sc.hud if o['type'] == 'freeze' and o['t0'] <= st <= o['t1']]
@@ -504,6 +504,20 @@ class Renderer:
             if typ == 'pulse_tag':
                 size = int(size * (1 + 0.05 * math.sin(st * 8)))
             text_tag(img, sx, sy, o['text'], bg, fg, size, a, pointer=o.get('pointer', True))
+        elif typ == 'ghost':  # where a player really was, `back` seconds of match time ago
+            x, y = sc.ppos(o['p'], t - o['back'])
+            if math.dist((x, y), sc.ppos(o['p'], t)) < 1.5:
+                return
+            sx, sy, _ = cam.project(x, y)
+            if hasattr(cam, 'F'):
+                sp = sprite(o['p'], 'idle', 0, sc.facing(o['p'], t), max(8, int((sy - cam.project(x, y, 2.2)[1]) / 2) * 2), 0).copy()
+                sp.putalpha(sp.getchannel('A').point(lambda v: int(v * 0.42 * a)))
+                img.alpha_composite(sp, (int(sx - sp.width / 2), int(sy - sp.height)))
+                sy += 30
+            else:
+                ImageDraw.Draw(img).ellipse([sx - 25, sy - 25, sx + 25, sy + 25], outline=(255, 255, 255, int(170 * a)), width=4)
+                sy += 58
+            text_tag(img, sx, sy, o.get('text', 'WAS HERE'), (60, 66, 82), (255, 255, 255), 22, a * 0.9, pointer=False)
         elif typ == 'eye':
             d = ImageDraw.Draw(img)
             x, y = P(o['p'])

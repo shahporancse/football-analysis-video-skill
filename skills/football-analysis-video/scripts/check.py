@@ -32,6 +32,34 @@ def unsourced(ps):
         if numbers(v) - known:
             out.append(f'{where}: {v} is in none of the facts')
     return out
+
+
+def shots_problems():
+    """The shot map against the result: every goal needs a shot, and a wrong player or side shows up as a dot at the wrong end."""
+    out, shots = [], CFG.get('shots', [])
+    if not shots:
+        return out
+    for s in shots:
+        who = f"shot {s.get('minute')} {s.get('player')}"
+        missing = [k for k in ('minute', 'team', 'player', 'xg', 'result') if k not in s]
+        if missing or not ('at' in s or 'yards' in s):
+            out.append(f"{who}: needs {', '.join(missing) or 'yards or at'}")
+        elif s['player'] not in PLAYERS or team_of(s['player']) != s['team']:
+            out.append(f"{who}: no such player in the {s['team']} side")
+        elif s['result'] not in ('goal', 'saved', 'off', 'blocked') or not 0 <= s['xg'] <= 1:
+            out.append(f"{who}: result must be goal, saved, off or blocked, and xg between 0 and 1")
+    if not out:
+        for i, t in enumerate(('home', 'away')):
+            mine = [s for s in shots if s['team'] == t]
+            minutes = lambda rows: sorted(str(r['minute']).rstrip("'") for r in rows)
+            scored, goals = minutes(s for s in mine if s['result'] == 'goal'), minutes(g for g in CFG['goals'] if g['team'] == t and not g.get('own'))
+            if scored != goals:
+                out.append(f"shots: {t} goals at {', '.join(scored) or 'none'}, but the goals list says {', '.join(goals) or 'none'} (mark an own goal with \"own\": true)")
+            if 'xg' in CFG and abs(sum(s['xg'] for s in mine) - CFG['xg'][i]) > 0.1:
+                out.append(f"shots: the {t} xG adds up to {sum(s['xg'] for s in mine):.2f}, not {CFG['xg'][i]}: a shot is missing or from another provider")
+    return out
+
+
 def football(sc):
     """Things that can't happen in a real match: a pass by someone without the ball, an offside receiver, a 13 m/s sprint."""
     out, kicks = [], [b for b in sc.ball if b['k'] == 'pass']
@@ -54,7 +82,7 @@ def football(sc):
                 me, ball = depth(sc.ppos(to, t)[0]), depth(sc.ppos(a, t)[0])
                 if len(line) > 1 and me < 52 and me < line[1] - 0.7 and me < ball - 0.7:
                     out.append(f'{to} is {min(line[1], ball) - me:.1f} m offside when {a} passes at match time {t:.1f}s (fine from a corner, throw-in or goal kick)')
-    for p in sc.tracks:
+    for p in [] if getattr(sc, 'diagram', False) else sc.tracks:  # a formation graphic slides, nobody sprints
         fast = []
         for i in range(int(sc.play_t(sc.duration - sc.voice_at) * 4)):
             steps = [math.dist(sc.ppos(p, i / 4 + k / 20), sc.ppos(p, i / 4 + (k + 1) / 20)) for k in range(10)]
@@ -104,6 +132,17 @@ def run():
                     errors.append(f"{f} still has template text: {', '.join(left)}")
     if 'facts' in CFG:
         warnings += list(dict.fromkeys(unsourced(parts())))
+    errors += shots_problems()
+    plan = CFG.get('plan', {})
+    if plan:
+        built = {p.name: p.length for p in parts()}
+        for name, length in built.items():
+            if not plan.get(name, {}).get('why'):
+                warnings.append(f'{name}: "plan" does not say why this section is in the video; add the reason or cut it')
+            elif plan[name].get('seconds') and not 0.6 < length / plan[name]['seconds'] < 1.6:
+                warnings.append(f"{name}: planned at {plan[name]['seconds']}s, now {length:.0f}s")
+        if not VERT:
+            warnings += [f'{name} is in the plan but not in the video' for name, p in plan.items() if name not in built and not p.get('short')]
     total, score, checked = 0.0, [0, 0], set()
     for i, p in enumerate(parts()):
         sc, where = p.sc, f'part {i} ({p.name})'
@@ -128,9 +167,10 @@ def run():
             if any(o.get('type') in ('ring', 'tag', 'pulse_tag', 'eye', 'xmark', 'circle') and o.get('p') == pid for o in sc.ov):
                 errors.append(f'{where}: a graphic points at {pid}, who is not on the pitch in this section')
         for side in ('home', 'away'):
-            on = [pid for pid in sc.tracks if pid in PLAYERS and team_of(pid) == side]
-            if len(on) > 11:
-                errors.append(f'{where}: {len(on)} {side} players on the pitch')
+            ids = [pid for pid in sc.tracks if pid in PLAYERS and team_of(pid) == side]
+            on = max((sum(-2 < x < 107 and -1 < y < 69 for x, y in (sc.ppos(pid, sc.play_t(s / 2)) for pid in ids)) for s in range(int(last * 2) + 1)), default=0)
+            if on > 11 and not getattr(sc, 'diagram', False):
+                errors.append(f'{where}: {on} {side} players on the pitch')
         if sc.name not in checked:
             checked.add(sc.name)
             warnings += [f'{where}: {m}' for m in football(sc)]

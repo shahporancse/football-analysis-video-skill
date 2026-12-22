@@ -9,6 +9,8 @@ A Short is the full tactical story, not a highlights reel. Every goal keeps its 
 | The pattern | 20 | If one weakness explains several goals |
 | Outro | 15-20 | Two or three stats, the key players, the table, follow |
 
+A shot map, a shape change or a rewind can be a Short of its own (30-45 s), or replace a goal in a long one: see [analysis.md](analysis.md).
+
 With one or two goals, aim for 60-90 seconds. YouTube stops treating a video as a Short above 180 seconds, so with five or more goals cut the least instructive goal down first.
 
 ## How it differs from the long video

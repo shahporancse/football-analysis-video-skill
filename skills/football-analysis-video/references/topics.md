@@ -30,5 +30,5 @@ Two to four minutes suits one idea; ten minutes needs real matches as evidence. 
 
 ## What the renderer can't do yet
 
-Data charts such as heat maps, shot maps and passing networks; set-piece routines with more than one ball; real player tracking; training-ground layouts.
+Heat maps and passing networks; set-piece routines with more than one ball; real player tracking; training-ground layouts.
 For those, explain the idea with players, zones and arrows, or tell the user it isn't covered.

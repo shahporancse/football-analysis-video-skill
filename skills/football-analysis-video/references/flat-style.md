@@ -26,7 +26,10 @@ python SKILL/scripts/fav.py still --match <folder> --at 12.5,20      # seconds o
 - `out/build_<format>/credits.md` lists the photo credits and every fact with its link, ready for the description.
 - `check` plays the film and reports text that overlaps, leaves the screen or is too small, and a ball or marked player out of shot. Fix every one.
 
-It has no top-down tactics board, player stat strip, league table or topic mode. Use the stadium look for those.
+- **Shot plan:** write it as described in [script.md](script.md), but in a separate `plan.md`; `check` doesn't read it here.
+- **After rendering**, run `fav.py qc` yourself; it works on both looks.
+
+It has no rewind and fix, shot map, top-down tactics board, player stat strip, league table or topic mode. Use the stadium look for those.
 
 ## Planning a goal scene
 

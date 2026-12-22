@@ -513,7 +513,8 @@ def s10():
     sc.pose(14.55, 14.95, 'gabriel', 'jump', 0, 0.5)
     sc.pose(16.05, 16.45, 'konsa', 'jump', 0, 0.5)
     sc.sfx += [(14.0, 'kick', -8), (15.7, 'kick', -8)]
-    sc.addh(type='sub', t0=3.6, t1=8.0, team='home', on=['eze', 'timber', 'merino', 'zubimendi'], off=['madueke', 'white', 'odegaard', 'guimaraes'])
+    sc.addh(type='sub', t0=3.4, t1=5.9, team='home', on=['eze', 'timber'], off=['madueke', 'white'])
+    sc.addh(type='sub', t0=6.0, t1=8.4, team='home', on=['merino', 'zubimendi'], off=['odegaard', 'guimaraes'])
     sc.addh(type='sub', t0=10.6, t1=14.0, team='away', on=['cunha', 'zirkzee'], off=['mainoo', 'mazraoui'])
     sc.cam = [(-0.5, 36, 34, 58, 40, 42, -4), (10, 30, 34, 54, 38, 42, 0), (14, 22, 34, 48, 32, 40, 2), (19.5, 22, 34, 48, 32, 40, 4)]
     sc.add(type='line', t0=8.4, t1=12.8, pts=['hincapie', 'gabriel', 'konsa', 'timber'], col=CYAN)
@@ -534,7 +535,7 @@ def s10():
     sc.add(type='tag', t0=16.1, t1=17.3, p='konsa', text='CLEARED', z=4.0, bg=(60, 240, 120))
     sc.add(type='line', t0=17.4, t1=19.8, pts=['hincapie', 'gabriel', 'konsa', 'timber'], col=GREEN, grow=0.6)
     sc.addh(type='callout', t0=17.5, t1=19.9, text='THE BACK LINE HELD FIRM', size=52, y=800, bg=(60, 240, 120))
-    sc.score = (3, 2); sc.minute = "60'"; sc.minute_changes = [(3.6, "75'"), (10.6, "79'"), (14, "88'")]
+    sc.score = (3, 2); sc.minute = "60'"; sc.minute_changes = [(3.4, "75'"), (6.0, "83'"), (10.6, "89'"), (14, "90'")]
     return sc
 
 # ------------------------------------------------------------------------------------------ S11 verdict

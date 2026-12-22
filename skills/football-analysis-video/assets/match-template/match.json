@@ -33,6 +33,14 @@
     {"claim": "Shots 12-7, xG 1.6-0.7, possession 55%-45%", "url": "PLACEHOLDER: page this came from"}
   ],
   "sources": ["PLACEHOLDER: name the site for every number and quote used"],
+  "plan": {
+    "intro": {"seconds": 8, "why": "Says there is one cause, not just one goal", "see": "Score, then the question", "camera": "Whole stadium, slow turn"},
+    "lineups": {"seconds": 14, "why": "Shows the block that is about to be beaten", "see": "Both shapes, ringed line by line", "camera": "Team shape, high"},
+    "goal1": {"seconds": 18, "why": "The cause: nobody presses the passer", "see": "Holder free, full-back steps in, winger alone", "camera": "Team shape, then closer to the finish"},
+    "stats": {"seconds": 8, "why": "Backs the claim with numbers", "see": "Shots, xG, possession", "camera": "Bars over a dark pitch"},
+    "verdict": {"seconds": 10, "why": "Says what must change and asks a question", "see": "Table and end card", "camera": "Celebration"},
+    "short_hook": {"short": true, "seconds": 5, "why": "A reason to stay in under eight words", "see": "Two big lines", "camera": "Whole stadium"}
+  },
   "narration": {
     "intro": "One goal settled it. But the scoreline hides the real story: the same space, open all night.",
     "lineups": "Home City set up in a four-two-three-one. Away Town drop into a four-four-two without the ball, two compact banks of four.",

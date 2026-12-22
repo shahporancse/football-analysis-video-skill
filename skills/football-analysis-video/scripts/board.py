@@ -83,7 +83,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
         px, py = px + r * 0.9, py - r * 0.9
     d.ellipse([px - 11, py - 11, px + 11, py + 11], fill=(255, 255, 255), outline=(10, 10, 10), width=4)
     for o in sc.ov:
-        if o['t0'] <= L <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag'):
+        if o['t0'] <= L <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
             if 'board_at' in o:
                 o = dict(o, p=o['board_at'], z=0, pointer=False)
             elif 'board_off' in o:

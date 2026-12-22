@@ -6,7 +6,9 @@ Collect this before writing anything. Search for the match by teams and date; on
 |---|---|
 | Line-ups, numbers, substitutions with minutes | Club match report, league site, BBC, ESPN |
 | Team stats: shots, on target, possession, passes | ESPN, league site |
-| xG, shot map, ratings | FotMob, Opta-based sites |
+| xG and ratings | FotMob, Opta-based sites |
+| Every shot: minute, player, distance, xG, result | ESPN match page. Type them in by hand; see [analysis.md](analysis.md) |
+| Shapes with and without the ball, and after changes | Line-ups for the starting shape, live blogs and write-ups for the rest |
 | Player table: passes, tackles, key passes | FotMob, FootballFanCast, Sofascore |
 | How each goal was built | Two written match reports, minute-by-minute blogs |
 | Why it was won: shapes, pressing, who was free | Tactical write-ups and post-match analysis (see below) |

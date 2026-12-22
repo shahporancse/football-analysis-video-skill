@@ -7,7 +7,9 @@
   fav.py list       --match <folder> [--format F]    sections with their start times and lengths
   fav.py still      --match <folder> [--format F] --part 3 --at 4.5,9 [--out stills]
   fav.py storyboard --match <folder> [--format F]    PDF: frames of every section with its voice-over text
+  fav.py motion     --match <folder> [--format F] --part 3 --from 6 --to 10 [--every 0.2]   one sheet of close-together frames, to judge movement
   fav.py render     --match <folder> [--format F]    finished MP4 (resumes if interrupted)
+  fav.py qc         --match <folder> [--format F] [--file video.mp4]   measures the finished MP4: size, length, sound, black or stuck picture
   fav.py thumbnail  --match <folder> [--format F]    thumbnail or cover from match.json "thumbnail"
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
 
@@ -132,9 +134,35 @@ def cmd_still(args, out):
         print(_still(j))
 
 
+def cmd_motion(args, out):
+    """Movement can't be judged from single stills: a slide, a jump or a frozen runner only shows between frames."""
+    from PIL import Image, ImageDraw
+    from engine import BCB, font
+    n = int((args.end - args.start) / args.every + 1e-6) + 1
+    if not 2 <= n <= 60:
+        sys.exit(f'that is {n} frames; choose --from, --to and --every so that there are 2 to 60')
+    size, cols = {'short': (270, 480), 'feed': (300, 375), 'long': (480, 270)}[args.format], 6 if args.format != 'long' else 4
+    d = os.path.join(out, 'stills')
+    os.makedirs(d, exist_ok=True)
+    times = [args.start + k * args.every for k in range(n)]
+    with pool(args.jobs) as po:
+        shots = po.map(_still, [(args.part, t, os.path.join(d, f'motion_{k:02d}.jpg'), size) for k, t in enumerate(times)])
+    sheet = Image.new('RGB', (cols * (size[0] + 6) + 6, -(-n // cols) * (size[1] + 6) + 6), (14, 16, 24))
+    for k, (t, shot) in enumerate(zip(times, shots)):
+        with Image.open(shot) as im:
+            x, y = 6 + k % cols * (size[0] + 6), 6 + k // cols * (size[1] + 6)
+            sheet.paste(im, (x, y))
+        os.remove(shot)
+        ImageDraw.Draw(sheet).text((x + 6, y + size[1] - 6), f'{t:.2f}', font=font(BCB, 26), fill=(255, 214, 0), anchor='ls', stroke_width=3, stroke_fill=(0, 0, 0))
+    path = os.path.join(out, f'motion_{args.format}_{args.part:02d}_{args.start:g}-{args.end:g}.jpg')
+    sheet.save(path, quality=88)
+    print(path)
+
+
 def cmd_storyboard(args, out):
     import textwrap
     from PIL import Image, ImageDraw
+    from config import CFG
     from engine import ANTON, BCB, HOME_COL, font
     from film import parts
     ps = parts()
@@ -147,7 +175,9 @@ def cmd_storyboard(args, out):
         shots = po.map(_still, jobs, chunksize=len(fr))
     pages, t = [], 0.0
     for i, p in enumerate(ps):
-        lines = textwrap.wrap(p.text, 95 if args.format != 'long' else 120)
+        wide = 95 if args.format != 'long' else 120
+        plan = CFG.get('plan', {}).get(p.name)
+        lines = (['WHY IT IS HERE:'] + textwrap.wrap(plan['why'], wide) if plan else []) + ['VOICE-OVER:'] + textwrap.wrap(p.text, wide)
         rows = -(-len(fr) // cols)
         pg = Image.new('RGB', (cols * fw + (cols + 1) * 24, 230 + rows * (fh + 24) + 34 * len(lines)), (14, 16, 24))
         dr = ImageDraw.Draw(pg)
@@ -158,8 +188,8 @@ def cmd_storyboard(args, out):
         for k in range(len(fr)):
             pg.paste(Image.open(shots[i * len(fr) + k]), (24 + (k % cols) * (fw + 24), 150 + (k // cols) * (fh + 24)))
         y = 160 + rows * (fh + 24)
-        for ln in ['VOICE-OVER:'] + lines:
-            dr.text((40, y), ln, font=font(BCB, 28), fill=(255, 214, 0) if ln == 'VOICE-OVER:' else (225, 228, 235)); y += 34
+        for ln in lines:
+            dr.text((40, y), ln, font=font(BCB, 28), fill=(255, 214, 0) if ln in ('VOICE-OVER:', 'WHY IT IS HERE:') else (225, 228, 235)); y += 34
         pages.append(pg); t += p.length
     path = os.path.join(out, f'storyboard_{args.format}.pdf')
     pages[0].save(path, save_all=True, append_images=pages[1:], resolution=100)
@@ -189,7 +219,17 @@ def cmd_render(args, out):
     norm = ['-af', 'loudnorm=I=-14:TP=-1.5:LRA=11'] if audible else []
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', video, '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', *norm,
                     '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', final], check=True)
-    print(final)
+    import qc
+    qc.report(final, kind, sum(p.frames for p in ps) / 30)
+
+
+def cmd_qc(args, out):
+    import qc
+    planned = None
+    if not args.file and not is_flat(args.match):
+        from film import parts
+        planned = sum(p.frames for p in parts()) / 30
+    sys.exit(qc.report(args.file or os.path.join(out, args.format + '.mp4'), args.format, planned))
 
 
 def cmd_thumbnail(args, out):
@@ -234,7 +274,7 @@ def main():
     r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
     r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
     r.add_argument('--to', dest='end', type=float, help='seconds')
-    for name in ('check', 'list', 'still', 'storyboard', 'render', 'thumbnail', 'chapters'):
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
@@ -244,6 +284,13 @@ def main():
             p.add_argument('--part', type=int, help='section number from `list`; not used in the flat look')
             p.add_argument('--at', required=True, help='seconds into the section (flat look: into the film), comma-separated')
             p.add_argument('--out')
+        if name == 'motion':
+            p.add_argument('--part', type=int, required=True, help='section number from `list`')
+            p.add_argument('--from', dest='start', type=float, required=True, help='seconds into the section')
+            p.add_argument('--to', dest='end', type=float, required=True)
+            p.add_argument('--every', type=float, default=0.2)
+        if name == 'qc':
+            p.add_argument('--file', help='another video file than the one in out/')
         if name == 'render':
             p.add_argument('--quality', choices=['draft', 'looks', 'delivery'], default='looks', help='flat look only')
     args = ap.parse_args()
@@ -263,9 +310,11 @@ def main():
     # Read by config.py and the engine at import time, and inherited by the worker processes.
     os.environ['FAV_MATCH'] = args.match
     args.format = FORMATS[args.format]
-    if is_flat(args.match):
+    if args.cmd == 'motion' and is_flat(args.match):
+        sys.exit('In the flat look, render a draft and use: fav.py reference <the mp4> --out <folder> --every 0.2 --from 6 --to 10')
+    if args.cmd != 'qc' and is_flat(args.match):
         sys.exit(flat(args, out))
-    if args.format == 'square':
+    if args.format == 'square' and not is_flat(args.match):
         sys.exit('Square is only in the flat look. Use instagram-feed: 4:5 shows larger on a phone.')
     if args.cmd == 'still' and args.part is None:
         sys.exit('--part is missing: the section number that `list` shows')

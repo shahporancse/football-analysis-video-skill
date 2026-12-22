@@ -10,10 +10,11 @@
 | 6 | Players to watch | 25 | Three cards with a small map of where they work |
 | 7 | One section per goal | 25-35 each | Cause, consequence, finish, with a player stat strip |
 | 8 | The pattern | 25-35 | Straight after the first goal it explains |
+| 8b | Rewind and fix | 25 | Optional, after the goal with the clearest mistake: see [analysis.md](analysis.md) |
 | 9 | The other chances | 25 | Posts, saves and blocks placed on the pitch |
-| 10 | Match stats | 30 | Bars, with the row being discussed highlighted |
+| 10 | Match stats, or the shot map | 30-40 | Bars with the row being discussed highlighted, or every shot with the xG line. Not both with different xG figures |
 | 11 | Ratings and player stats | 60 | Cards, then the full table for both sides |
-| 12 | How it was closed out | 25 | Substitutions and the shape change |
+| 12 | How it was closed out | 25-40 | Substitutions, and the team sliding from shape to shape |
 | 13 | Quotes | 30 | Two to four real, sourced lines |
 | 14 | What must change | 35 | Three fixes, each drawn on the pitch |
 | 15 | Verdict and end card | 25 | Table, question for the comments, subscribe |

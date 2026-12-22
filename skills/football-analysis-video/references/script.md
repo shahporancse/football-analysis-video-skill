@@ -12,6 +12,24 @@ Answer these in one sentence each before writing the voice-over:
 The headline should be something the scoreline does not say. "United's full-backs were left one against two all night" is an argument.
 "Arsenal won a thriller" is not.
 
+## Plan the sections before writing them
+
+Write one entry per section into `match.json` → `plan`, before any voice-over or animation. A weak section is free to cut here and costs an hour later.
+
+```json
+"plan": {
+  "goal1": {"seconds": 25, "why": "The cause: nobody presses the passer", "see": "Holder free, full-back steps in, winger alone", "camera": "Team shape, then closer to the finish"}
+}
+```
+
+- `why` is what the viewer knows afterwards that they didn't before. If two sections have the same `why`, keep one. If you can't write it, cut the section.
+- `see` is one picture. If it needs "and then", it is two sections or two freeze-frames.
+- Mark a section that is only in the Short with `"short": true`.
+- Ask the user before going on only if the answer changes the video: which match, whose side the story takes, what length. Otherwise choose, and say what you chose.
+
+`check` compares the plan with the video: a section without a reason, a planned one that is missing, a length far from the plan. The storyboard prints each `why` above the voice-over, so the user approves the reasons as well as the pictures.
+When the video moves away from the plan, change the plan on purpose; don't rewrite it to match whatever came out.
+
 ## Shape of a goal section (20-30 seconds, 45-65 words)
 
 1. **Set the scene** in a few words: minute, who has the ball, where.

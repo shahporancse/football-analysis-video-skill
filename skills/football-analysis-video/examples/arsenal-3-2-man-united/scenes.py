@@ -1,6 +1,8 @@
 """Long video for Arsenal 3-2 Man United: the context, data and lessons sections, and the running order (LONG)."""
 import breakdown as S
+from analysis import rewind, shape_change, shot_map
 from breakdown import ARS_KO, MUN_KO
+from config import VERT
 from kit import *
 
 
@@ -572,4 +574,66 @@ def n7():
     return sc
 
 
-LONG = [S.s01, n1, n2, S.s02, n3, n4, S.s03, S.s04, S.s05, S.s06, S.s07, S.s08, n5, S.s09, n6, n9, S.s10, n8, n7, S.s11]
+# ------------------------------------------------------------------------------------------ X1 goal 2, rewound and corrected
+def x1():
+    def fix(f):
+        f.hold(4.4, 6.2, 'white')
+        f.kick(6.2, 8.4, 'white', (98.6, 30.6), 3.8, 0, 2.0)
+        f.kick(8.4, 9.9, (98.6, 30.6), (80, 14), 3.0, 2.0, 0)
+        f.pose(6.1, 6.35, 'white', 'kick')
+        f.pose(8.2, 8.6, 'mazraoui', 'jump', 0, 0.45)
+        f.P('mazraoui', (6.4, 94.6, 25.6), (8.3, 98.2, 30.2), (9.4, 98.0, 30.0))
+        f.P('hincapie', (7.0, 93.4, 23.0), (8.5, 96.6, 28.4), (9.4, 97.0, 28.8))
+
+    sc = rewind('x1_rewind', S.s05, play=5.2, at=4.4, until=9.6, end=9.7, speed=1.0, sub="GOAL 2  ·  32'", fix=fix, tail=1.8,
+                times=lambda sc: (0.0, cue(sc, 'So go back'), cue(sc, 'Here is the moment'), cue(sc, 'He sees the runner')),
+                cam=[(-0.5, 91, 36, 48, 26, 40, 0), (5.0, 95, 32, 42, 22, 38, 4), (8.0, 91, 22, 40, 22, 36, 4), (16.0, 91, 21, 38, 21, 36, 4), (21.0, 95, 28, 36, 19, 36, 6)])
+    look = cue(sc, 'looks at the ball')
+    sc.add(type='eye', t0=look, t1=sc.t_alt, p='mazraoui')
+    sc.add(type='ring', t0=cue(sc, 'never checks'), t1=sc.t_alt, p='hincapie', col=RED)
+    sc.add(type='tag', t0=cue(sc, 'never checks'), t1=sc.t_alt, p='hincapie', text='UNSEEN', bg=(219, 0, 7), fg=WHITE, z=3.8)
+    glance = cue(sc, 'One glance')
+    sc.add(type='arrow', t0=glance, t1=sc.t_alt, a='mazraoui', b='hincapie', col=GREEN, grow=0.5)
+    sc.addh(type='callout', t0=glance + 0.2, t1=sc.t_alt, text='ONE LOOK OVER THE SHOULDER', y=820, size=48, bg=(60, 240, 120))
+    sc.addh(type='callout', t0=cue(sc, 'Same cross'), t1=60, text='SAME CROSS. NO GOAL.', y=820, size=54, bg=(60, 240, 120))
+    return sc
+
+
+# ------------------------------------------------------------------------------------------ X2 shot map and xG timeline
+def x2():
+    sc = mk('x2_shots', tail=1.8, title='THE SHOT MAP', sub='WHO DESERVED TO WIN?')
+    c = lambda words, n=1: cue(sc, words, n)
+    six, rash, end = c('Fernandes from six'), c('Rashford'), c('By the end')
+    shot_map(sc, 0.0, sc.duration, clock=[(c('Follow'), 0), (c('Then came') - 0.2, 45), (c('the penalty'), 45.4), (c('Havertz') - 0.2, 45.4), (c('Havertz') + 0.4, 49),
+                                          (six - 0.3, 49), (six + 0.3, 52), (rash - 0.2, 52), (rash + 0.8, 69), (end - 1.0, 69), (end + 0.6, 91)],
+             focus=[(c('the penalty') + 0.2, c('Havertz') - 0.3, 15, 'PENALTY'), (c('Havertz') + 0.5, c('After that'), 16, "ARSENAL'S BIG CHANCE"),
+                    (six + 0.4, rash - 0.2, 17, 'FROM SIX YARDS'), (rash + 0.9, end - 0.2, 21, 'STRAIGHT AT RAYA')])
+    if not VERT:   # the headline already says it in the Short
+        sc.addh(type='callout', t0=c('They won the chances'), t1=60, text='UNITED WON THE CHANCES. ARSENAL WON THE MATCH.', y=150, size=46, bg=(255, 214, 0))
+    sc.score = (3, 2); sc.minute = 'FT'
+    return sc
+
+
+# ------------------------------------------------------------------------------------------ X3 how United changed shape
+def x3():
+    sc = mk('x3_shapes', tail=1.8, title="UNITED'S SHAPES", sub='FOUR SHAPES, ONE MATCH', col=AWAY_COL)
+    c = lambda words, n=1: cue(sc, words, n)
+    start = ['lammens', 'mazraoui', 'maguire', 'shaw', 'dalot', 'mainoo', 'santos', 'mbeumo', 'fernandes', 'mount', 'rashford']
+    without = ['lammens', 'mazraoui', 'maguire', 'shaw', 'dalot', 'mbeumo', 'mainoo', 'santos', 'mount', 'fernandes', 'rashford']
+    second = ['lammens', 'mazraoui', 'maguire', 'shaw', 'dalot', 'mainoo', 'santos', 'dorgu', 'mbeumo', 'fernandes', 'rashford']
+    late = ['lammens', 'dalot', 'maguire', 'shaw', 'dorgu', 'tielemans', 'fernandes', 'lacey', 'cunha', 'zirkzee', 'rashford']
+    shape_change(sc, 'away', [
+        dict(t=0, shape='4-2-3-1', ids=start, label='WITH THE BALL', note='FERNANDES BEHIND RASHFORD', line=27, depth=30),
+        dict(t=c('Lose the ball'), shape='4-4-2', ids=without, label='WITHOUT THE BALL', note='FERNANDES STEPS UP', line=20, depth=26, width=44),
+        dict(t=c('Mount goes off'), shape='3-4-2-1', ids=second, label='FROM HALF-TIME', note='DORGU ON FOR MOUNT', line=25, depth=31, width=54, arrows=['fernandes']),
+        dict(t=c('Cunha and Zirkzee'), shape='4-2-4', ids=late, label='THE LAST MINUTES', note='FOUR ATTACKERS, ALL IN', line=29, depth=25, width=42),
+    ], until=sc.duration)
+    sc.hold(-1, c('Lose the ball'), 'fernandes')
+    sc.kick(c('Lose the ball'), c('Lose the ball') + 0.6, 'fernandes', (38, 34))
+    sc.cam = [(-0.5, 74, 38, 72, 56, 42, -4), (38, 74, 38, 72, 56, 42, 4)]
+    sc.minute = "1'"; sc.minute_changes = [(c('At half-time'), "46'"), (c('Then the last'), "89'")]
+    sc.score = (0, 0); sc.scorebug = False
+    return sc
+
+
+LONG = [S.s01, n1, n2, S.s02, n3, n4, S.s03, S.s04, S.s05, x1, S.s06, S.s07, S.s08, n5, x3, x2, n6, n9, S.s10, n8, n7, S.s11]

@@ -3,7 +3,7 @@ name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
   up to 3 minutes, sized for the platform named (YouTube, Shorts, Instagram, Reels, TikTok, Facebook), in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
-  player stats, commentator voice-over and captions, in two looks: stadium (default) and flat. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
+  player stats, shot maps with an xG timeline, formation changes, a rewind that shows how a goal could have been stopped, commentator voice-over and captions, in two looks: stadium (default) and flat. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
   shares a YouTube link as the style to follow for one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
@@ -53,7 +53,9 @@ python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames o
 python SKILL/scripts/fav.py check      --match <folder> [--format F]
 python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
 python SKILL/scripts/fav.py storyboard --match <folder> [--format F]
+python SKILL/scripts/fav.py motion     --match <folder> [--format F] --part 2 --from 6 --to 10   # close-together frames
 python SKILL/scripts/fav.py render     --match <folder> [--format F]
+python SKILL/scripts/fav.py qc         --match <folder> [--format F]   # measures the finished MP4
 python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]
 python SKILL/scripts/fav.py chapters   --match <folder>            # for the YouTube description
 ```
@@ -61,7 +63,7 @@ python SKILL/scripts/fav.py chapters   --match <folder>            # for the You
 In the stadium look, a match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
 `scenes.py`, `short.py`, `audio/` and `img/`. Output goes to its `out/`.
 
-`examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 20 long sections and an 8-part Short.
+`examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 22 long sections and an 8-part Short.
 Read its `breakdown.py` before writing your first goal scene; it is the quality bar.
 `examples/arsenal-2-4-real-madrid-bangla/` is the same for the flat look: four goals in Bangla, wide and vertical.
 
@@ -79,18 +81,19 @@ was built, team and player stats, and **what analysts wrote about the tactics**.
 never happened is the worst failure this skill can produce. Put every site used in `sources`, and every number you show in `facts` as `{"claim": "Shots 12-7", "url": "..."}`: `check` then warns about any stat on screen that no fact contains.
 
 ### 2. Find the argument
-Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result, then write the voice-over
-around it into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
+Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result. Then write the shot plan into `match.json` → `plan`: one line per section on why it is there,
+what we see and the camera. Cut any section without a reason. Then write the voice-over into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
 
 ### 3. Animate
 Read [references/scenes.md](references/scenes.md). Fill in `match.json`, then write the scenes.
 Time every graphic with `cue(sc, 'words the voice says')` rather than typed seconds, so nothing drifts when the voice changes.
 No audio is needed yet: word timings are estimated from the narration. Check single moments with `still` as you go.
+For a rewind that corrects the mistake, a shot map with xG, or a team changing shape, use the ready sections in [references/analysis.md](references/analysis.md).
 For section order and lengths, see [references/long-video.md](references/long-video.md) and [references/short-video.md](references/short-video.md).
 
 ### 4. Review as an analyst, then get approval
-Run `check` until it reports 0 errors, and read its warnings: it also flags offside receivers, passes by a player without the ball and impossible sprints. Then run `storyboard` for each format. Look at every page yourself against
-[references/review.md](references/review.md) and fix what is weak. Then send the storyboard PDFs and **wait for a yes** before
+Run `check` until it reports 0 errors, and read its warnings: it also flags offside receivers, passes by a player without the ball and impossible sprints. Then run `storyboard` for each format. Look at every page yourself, first for
+anything that looks wrong and then against [references/review.md](references/review.md). Run `motion` on every goal, because stills hide bad movement. Fix only the part that is wrong. Then send the storyboard PDFs and **wait for a yes** before
 paying for a voice or starting a full render. Changing a frame now takes seconds; changing it later means a new render.
 
 ### 5. Voice and sound
@@ -99,7 +102,8 @@ real timings differ from the estimate.
 
 ### 6. Render and check the result
 Render every format you chose. On 4 CPU cores expect roughly twice the running time of the video or more. An interrupted render resumes where it stopped.
-Then watch the output: extract a frame every few seconds with ffmpeg, confirm the length, and confirm there is sound throughout.
+`render` ends with a measurement of the file (`qc` repeats it): fix every ERROR and explain any warning you leave.
+Then look at the output itself: a frame every few seconds, and close-together frames around each goal.
 
 ### 7. Thumbnail and posting text
 Read [references/publishing.md](references/publishing.md). For every platform in use, make the thumbnail or cover, and write the title, the description or caption,

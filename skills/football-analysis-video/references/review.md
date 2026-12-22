@@ -2,6 +2,9 @@
 
 Look at every frame as an analyst who has to defend it on air.
 
+**First, without this list:** go through the pages and write down everything that looks wrong, in plain words. Only then use the questions below.
+Starting from a checklist makes you see what it asks about and miss the rest.
+
 **Is it true?**
 - Is the ball where the report says it was? Right passer, right side of the pitch, right corner of the goal?
 - Do the score and minute in the corner match this moment? Do goal numbers run 1, 2, 3 in order?
@@ -21,4 +24,37 @@ Look at every frame as an analyst who has to defend it on air.
 **Is anything empty?**
 - No section opens on a bare pitch. No quote or card disappears before its replacement arrives.
 
-Fix, regenerate the storyboard and look again. After the final render, sample frames from the MP4 itself: the storyboard only shows four or five moments per section.
+## Look at the movement
+
+A storyboard can't show a player sliding, a ball that jumps or a run that stops dead. For every goal and every rewind, look at frames close together:
+
+```bash
+python SKILL/scripts/fav.py motion --match <folder> --part 6 --from 14 --to 18 --every 0.2
+```
+
+Follow one thing at a time across the sheet: the ball, then the scorer, then the nearest defender. Does the ball leave a foot and arrive at one? Does anyone jump, freeze or run through someone?
+
+## Fix the part that is wrong
+
+| What you see | Change this | Not this |
+|---|---|---|
+| Wrong passer, side or scorer | The research, then the goal scene | The caption |
+| The point isn't clear | The voice-over and the freeze-frame | More arrows |
+| Players in the wrong place, odd runs | The tracks in that one scene | The other goals |
+| Too small, cut off, covered | The camera, or the graphic's place | The choreography |
+| Drags or rushes | The words, or the section's length | The speed of the whole video |
+| Graphic too early or late | Its `cue` | A typed number of seconds |
+| No sound, wrong size, cut short | Render or mix again | The scenes |
+
+Leave approved sections alone when you fix another one. If the same fix has failed twice, the diagnosis is wrong: stop, look one step earlier in the table, or show the user and ask.
+
+## The finished file
+
+`render` ends with a measurement, and `qc` repeats it on any file: size, length against the sections, loudness, silent stretches, black or stuck picture.
+
+```bash
+python SKILL/scripts/fav.py qc --match <folder> --format shorts [--file other.mp4]
+```
+
+Fix every ERROR before delivering, and explain any warning you leave. Passing says the file is sound, not that the football is right: also take a frame every few seconds from the MP4 and look at them, and use
+`fav.py reference <the mp4> --out <folder> --from 60 --to 64 --every 0.2` for the movement.

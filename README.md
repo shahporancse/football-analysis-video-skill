@@ -80,10 +80,16 @@ Every video comes with a thumbnail or cover, three title ideas, a description or
 ## What else you get
 
 - **Tactics, not highlights**: freeze-frames, passing lanes, open space, defensive lines, runs nobody tracked
+- **Rewind and fix**: the goal runs backwards to the mistake, then plays again with the right decision
+- **Shot map and expected goals**: every shot on the pitch, and a line showing who had the better chances
+- **Shape changes**: a team sliding from one formation to the next, with the ball, without it and after substitutions
 - **Every player with name and number**, in the kit colours they really wore
 - **Player and match stats**, with the source named
 - **A storyboard to approve** before anything slow or paid happens
-- **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match
+- **A shot plan first**: why each section is there, before anything is written or drawn
+- **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match, and a check of the finished file for size, length, sound and a black or stuck picture
+
+![Rewind and fix, a shape change, and the shot map with expected goals](demo/analysis.jpg)
 
 ## Use it with Claude
 
@@ -115,6 +121,10 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 ### Then just ask
 
 Use the prompts above with your own match, or for example:
+
+```text
+Show how the second goal could have been stopped, and a shot map of who deserved to win.
+```
 
 ```text
 Manchester United vs Arsenal. Make it for YouTube and TikTok.
@@ -177,7 +187,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 
 ```bash
 cd skills/football-analysis-video
-python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 20 sections
+python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 22 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
 python scripts/fav.py new my-match                                                # start your own, or add --style flat
@@ -191,20 +201,24 @@ The examples have no voice or sound files, so they render silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, audio, review checklist
+├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, rewinds and shot maps, audio, review checklist
 ├── scripts/         the stadium renderer, and fav.py, the one command for both looks
 ├── flat-style/      the flat renderer
 ├── assets/          fonts and the starter match
 └── examples/        two real matches to learn from, one in each look
-demo/                the four clips above
+demo/                the four clips and pictures above
 tests/               checks for the flat renderer: node --test tests/flat-style.test.mjs
 ```
 
 ## What it can't do yet
 
-- Heat maps, shot maps, passing networks and real tracking data. Player positions are rebuilt from match reports.
-- Player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
+- Heat maps, passing networks and real tracking data. Player positions are rebuilt from match reports, and shot angles are approximate.
+- Rewind and fix, the shot map, player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
 - Upload for you. You get the files and the text to paste.
+
+## Thanks
+
+The shot plan, the open-ended review and the check of the finished file were inspired by [Video Production Skills](https://github.com/sb-dev/video-production-skills) by Samir Benzenine (Apache 2.0). No code was copied from it.
 
 ## Rights
 
