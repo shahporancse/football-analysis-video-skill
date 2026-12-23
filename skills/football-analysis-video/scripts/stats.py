@@ -1,9 +1,10 @@
 """Player-stat strip: the lower third shown while a goal is broken down. Data comes from match.json "strips"."""
+import re
 from PIL import Image, ImageDraw
-from config import CFG, FEED
+from config import CFG, FEED, say
 from engine import *
 from timeline import ease, fade
-from hud import put_text
+from hud import fit, put_text
 
 GOLD = (255, 214, 0)
 WHITE = (255, 255, 255)
@@ -11,6 +12,15 @@ DARK = (10, 12, 20)
 
 def _team_col(pid):
     return HOME_COL if team_of(pid) == 'home' else AWAY_COL
+
+
+def counting(value, k):
+    """The value on its way up from 0, written as match.json writes it: 2.54 stays 2.54, 89.5% stays 89.5%."""
+    m = re.fullmatch(r'(\d+)(\.\d+)?(%?)', value.strip())
+    if not m or k >= 1:
+        return value
+    places = len(m[2]) - 1 if m[2] else 0
+    return f'{float(m[1] + (m[2] or "")) * k:.{places}f}{m[3]}'
 
 
 def strip(img, st, o):
@@ -40,28 +50,26 @@ def strip(img, st, o):
     bg.putalpha(Image.eval(m, lambda v: int(v * a)))
     lay.alpha_composite(bg, (int(128 * s), int((Hp - sp.height) / 2)))
     x = int(236 * s)
-    put_text(d, (x, Hp * 0.36), name, font(ANTON, int(44 * s)), WHITE + (int(255 * a),), 'lm')
-    put_text(d, (x, Hp * 0.74), o['tag'], font(BCB, int(23 * s)), GOLD + (int(255 * a),), 'lm')
-    nx = x + max(font(ANTON, int(44 * s)).getlength(name), font(BCB, int(23 * s)).getlength(o['tag'])) + 30 * s
-    cw = (Wp - nx - 16) / max(3, len(o['stats']))
+    n = max(3, len(o['stats']))
+    most = Wp - x - 30 * s - 16 - n * 128 * s   # the name leaves room for the numbers
+    f1, f2 = fit(ANTON, int(44 * s), name, most), fit(BCB, int(23 * s), o['tag'], most)
+    put_text(d, (x, Hp * 0.36), name, f1, WHITE + (int(255 * a),), 'lm')
+    put_text(d, (x, Hp * 0.74), o['tag'], f2, GOLD + (int(255 * a),), 'lm')
+    nx = x + max(f1.getlength(say(name)), f2.getlength(say(o['tag']))) + 30 * s
+    cw = (Wp - nx - 16) / n
     for i, (v, lab) in enumerate(o['stats']):
         kk = ease((st - o['t0'] - 0.35 - 0.25 * i) / 0.5)
         if kk <= 0:
             continue
         cx = nx + cw * i + cw / 2
         d.line([(nx + cw * i, 18 * s), (nx + cw * i, Hp - 18 * s)], fill=(70, 75, 95, int(255 * a)), width=2)
-        try:
-            num_v = float(v.rstrip('%'))
-            shown = f'{int(round(num_v * kk))}' + ('%' if v.endswith('%') else '')
-        except ValueError:
-            shown = v
-        put_text(d, (cx, Hp * 0.40), shown, font(ANTON, int(50 * s)), WHITE + (int(255 * a * kk),), 'mm')
-        put_text(d, (cx, Hp * 0.78), lab, font(BCB, int(20 * s)), (175, 180, 198, int(255 * a * kk)), 'mm')
+        put_text(d, (cx, Hp * 0.40), counting(str(v), kk), font(ANTON, int(50 * s)), WHITE + (int(255 * a * kk),), 'mm', width=cw - 14)
+        put_text(d, (cx, Hp * 0.78), lab, font(BCB, int(20 * s)), (175, 180, 198, int(255 * a * kk)), 'mm', width=cw - 14)
     out.alpha_composite(lay, (0, 44))
     if o.get('extra') and st >= o['t0'] + 1.0:
         kk = ease((st - o['t0'] - 1.0) / 0.4)
         f = font(BCB, int(24 * s))
-        tw = f.getlength(o['extra']) + 36
+        tw = f.getlength(say(o['extra'])) + 36
         d2 = ImageDraw.Draw(out)
         d2.rounded_rectangle([int(118 * s) + 8, 4, int(118 * s) + 8 + tw, 38], radius=10, fill=GOLD + (int(240 * a * kk),))
         put_text(d2, (int(118 * s) + 8 + tw / 2, 21), o['extra'], f, DARK + (int(255 * a * kk),), 'mm')

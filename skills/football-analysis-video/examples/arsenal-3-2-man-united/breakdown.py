@@ -27,6 +27,7 @@ def s01():
 # ------------------------------------------------------------------------------------------ S02 lineups
 def s02():
     sc = mk('s02', title='THE LINE-UPS', sub='ARTETA 4-2-3-1  vs  POCHETTINO 4-2-3-1')
+    sc.diagram = True   # shapes sliding into place, not runs
     ars = {'raya': (5, 34), 'white': (24, 58), 'konsa': (20, 42), 'gabriel': (20, 26), 'hincapie': (24, 10), 'rice': (32, 39),
            'guimaraes': (32, 29), 'madueke': (42, 58), 'odegaard': (41, 34), 'tzolis': (42, 10), 'havertz': (48, 34)}
     mun = {'lammens': (100, 34), 'mazraoui': (82, 10), 'maguire': (85, 27), 'shaw': (85, 41), 'dalot': (82, 58), 'mainoo': (73, 29),
@@ -169,7 +170,7 @@ def s04():
     sc.P('rice', (-1, 66, 40)); sc.P('guimaraes', (-1, 66, 29), (1.5, 67, 30))
     sc.P('odegaard', (-1, 79, 32), (2.0, 80, 26), (12, 82, 22))
     sc.P('havertz', (-1, 92, 34), (14, 94, 32))
-    sc.P('tzolis', (-1, 91, 6), (13.4, 90, 9), (16, 90.5, 10))
+    sc.P('tzolis', (-1, 88, 6), (13.4, 88.6, 9), (16, 90.5, 10))
     sc.P('hincapie', (-1, 80, 5), (9.3, 84, 5), (16.2, 88, 5), (18.0, 99, 15), (20, 101, 18))
     sc.P('madueke', (-1, 92, 62)); sc.P('white', (-1, 82, 63))
     sc.P('lammens', (-1, 102, 34))

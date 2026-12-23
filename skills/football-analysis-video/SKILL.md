@@ -60,6 +60,7 @@ python SKILL/scripts/fav.py render     --match <folder> [--format F]
 python SKILL/scripts/fav.py qc         --match <folder> [--format F]   # measures the finished MP4
 python SKILL/scripts/fav.py package    --match <folder> [--format F]   # thumbnails and posting text; render does this by itself
 python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]   # only the thumbnails
+python SKILL/scripts/fav.py script     --match <folder> [--format F]   # the whole voice-over on one page, with what to check
 python SKILL/scripts/fav.py openings   --match <folder> [--format F]   # the first lines to choose from
 python SKILL/scripts/fav.py retention  --match <folder> [--format F] --file <zip>   # where viewers left, from YouTube Studio
 ```
@@ -67,7 +68,7 @@ python SKILL/scripts/fav.py retention  --match <folder> [--format F] --file <zip
 In the stadium look, a match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
 `scenes.py`, `short.py`, `audio/` and `img/`. Output goes to its `out/`.
 
-`examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 22 long sections and an 8-part Short.
+`examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 21 long sections and an 8-part Short.
 Read its `breakdown.py` before writing your first goal scene; it is the quality bar.
 `examples/arsenal-2-4-real-madrid-bangla/` is the same for the flat look: four goals in Bangla, wide and vertical.
 
@@ -88,6 +89,7 @@ never happened is the worst failure this skill can produce. Put every site used 
 ### 2. Find the argument
 Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result. Then write the shot plan into `match.json` → `plan`: one line per section on why it is there,
 what we see and the camera. Cut any section without a reason. Write five opening lines into `openings`, best first, as in [references/openings.md](references/openings.md): start with the reason, not with the result or a greeting. Then write the voice-over into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
+The first goal section starts within 90 seconds. Run `script` and read the whole voice-over in one go for contradictions and claims that go too far, as in [references/review.md](references/review.md).
 
 ### 3. Animate
 Read [references/scenes.md](references/scenes.md). Fill in `match.json`, then write the scenes.

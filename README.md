@@ -203,7 +203,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 
 ```bash
 cd skills/football-analysis-video
-python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 22 sections
+python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 21 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
 python scripts/fav.py new my-match                                                # start your own, or add --style flat

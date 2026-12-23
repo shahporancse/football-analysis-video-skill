@@ -1,4 +1,23 @@
-# Storyboard review
+# Review
+
+## The voice-over first, in one go
+
+```bash
+python SKILL/scripts/fav.py script --match <folder>
+```
+
+It writes the whole text in the order the viewer hears it, to `out/script_<format>.md`. Read it from top to bottom before any picture, and again after the voice is recorded.
+Sections are written one at a time, so the mistakes that are left sit between them:
+
+- **Contradictions.** "The back line held firm" in one section, "it was nearly all United" in the next. One of them is wrong.
+- **Words that leave no exception**: every, never, nobody, best, most. The page lists each one. Find the exception, or soften the line.
+- **Numbers.** Every one against its source, and against the screen at that moment.
+- **Something shown but never said, or said twice.** An assist on the stats card that the goal section doesn't mention; the same substitutions in two places.
+- **Does the end answer the opening?** The verdict should say the argument again, with what the numbers added to it.
+
+It also names a first goal that comes too late, card sections in a row, repeated sentences and a voice that is too fast or slow.
+
+# Storyboard
 
 Look at every frame as an analyst who has to defend it on air.
 

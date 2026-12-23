@@ -52,4 +52,5 @@ Example:
 - Write numbers as words ("four-two-three-one", "one-nil"); voices misread digits.
 - Every graphic needs spoken words to attach to. If the voice never mentions the space, don't draw it.
 - Pace is about 2.6 words a second: 1,300-1,500 words for ten minutes, 380-450 for a full Short.
+- Describe what the shot was worth as it was: a goal from a 0.05 xG chance is a fine finish, not a "big chance". A claim about the whole match has to survive the shot map.
 - Credit opinion ("rated nine and a half by ...") and never put words in a manager's mouth.

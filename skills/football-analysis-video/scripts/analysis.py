@@ -101,7 +101,8 @@ def shot_map(sc, t0, t1, clock, focus=(), note=None):
     given = CFG.get('xg')   # the source's own totals: adding rounded shots up can be a few hundredths out
     scale = {t: given[i] / (xg_total(t) or 1) if given else 1 for i, t in enumerate(('home', 'away'))}
     note = note or CFG.get('shots_source', '')
-    end = max([90.0] + [s['t'] for s in data]) + 1
+    last = 120 if CFG.get('extra_time') or any(s['t'] > 90 and '90+' not in str(s['minute']) for s in data) else 90
+    end = max([float(last)] + [s['t'] for s in data]) + 1
     top = max(xg_total('home'), xg_total('away'), 1) * 1.12
     if VERT:
         pw = 1000 if not FEED else 760
@@ -133,7 +134,7 @@ def shot_map(sc, t0, t1, clock, focus=(), note=None):
         at = lambda s: (px + (min(s['x'], END - 1) if s['team'] == 'away' else max(END + 1, s['x'] - 105 + 2 * END)) * k, py + min(max(s['y'] - CUT, 1.5), 52.5) * k)
         for team, x, anchor, arrow in (('home', px + pw - 18, 'rm', '{} >'), ('away', px + 18, 'lm', '< {}')):
             put_text(d, (x, py + 30), arrow.format((HOME if team == 'home' else AWAY)['short']), font(ANTON, 36), SIDE[team] + (255,), anchor, 3)
-        put_text(d, (px + pw / 2, py + 34), f"{int(min(now, 90))}'", font(ANTON, 56), GOLD + (255,), 'mm', 5)
+        put_text(d, (px + pw / 2, py + 34), f"{int(min(now, last))}'", font(ANTON, 56), GOLD + (255,), 'mm', 5)
         lit = [(i, txt[0] if txt else '') for a0, a1, i, *txt in focus if a0 <= st <= a1]
         for i, s in enumerate(data):
             if s['t'] > now:
@@ -153,7 +154,7 @@ def shot_map(sc, t0, t1, clock, focus=(), note=None):
             put_text(d, (x0 + 4, Y(v) - 4), str(v), font(BCB, 22), (170, 176, 190, 255), 'lb')
         d.line([(x0, y0), (x1, y0)], fill=(255, 255, 255, 120), width=3)
         d.line([(X(45), y0), (X(45), y1)], fill=(255, 255, 255, 60), width=2)
-        for m in (0, 45, 90):
+        for m in (0, 45, 90, 120)[:4 if last > 90 else 3]:
             put_text(d, (X(m), y0 + 18), f"{m}'", font(BCB, 24), (170, 176, 190, 255), 'mm')
         ends = {}
         for team in ('home', 'away'):

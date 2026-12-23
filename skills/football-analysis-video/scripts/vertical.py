@@ -98,7 +98,8 @@ def big_line(img, s, t0, t1, text, y, size, col, slide=1):
     a = fade(s, dict(t0=t0, t1=t1), 0.25, 0.3)
     k = ease((s - t0) / 0.3)
     sc_ = 1.25 - 0.25 * k
-    f = font(ANTON, size * sc_)
+    f = fit(ANTON, size, text, W - 80)   # its resting size; it lands a little bigger
+    f = f.font_variant(size=int(f.size * sc_))
     lay = Image.new('RGBA', (W, int(size * 1.8)), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     put_text(d, (W / 2, lay.height / 2), text, f, col + (int(255 * a),), 'mm', 6, (0, 0, 0, int(220 * a)))
@@ -122,23 +123,40 @@ def score_card(img, s, t0, t1, y=700):
     img.alpha_composite(lay, (int(W / 2 - 490), int(y + (1 - k) * 60)))
 
 
+def spots(minutes, x0, x1, full_time, gap=38):
+    """Where the goals sit on the line: at their minute, pushed apart when two are close, and never past the ends."""
+    n = len(minutes)
+    gap = min(gap, (x1 - x0) / max(1, n - 1))
+    xs = [x0 + (x1 - x0) * min(m, full_time) / full_time for m in minutes]
+    for i in range(1, n):
+        xs[i] = max(xs[i], xs[i - 1] + gap)
+    for i in reversed(range(n)):
+        xs[i] = min(xs[i], x1 - gap * (n - 1 - i))
+    return xs
+
+
 def goal_tracker(img, idx, scored, s, a=1.0):
     """timeline strip of the goals under the chip; current goal pulses"""
     x0, x1, y = 90, W - 90, 290
-    full_time = 120 if any(g['at'] > 95 for g in GOALS) else 95 if any(g['at'] > 90 for g in GOALS) else 90
+    extra = CFG.get('extra_time') or any(g['at'] > 90 and '90+' not in g['minute'] for g in GOALS)   # 90+8' is not extra time
+    full_time = 120 if extra else 95 if any(g['at'] > 90 for g in GOALS) else 90
+    at = spots([g['at'] for g in GOALS], x0, x1, full_time)
     lay = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([40, 8, W - 40, 112], radius=18, fill=(10, 12, 20, int(190 * a)))
     d.line([(x0, 48), (x1, 48)], fill=(255, 255, 255, int(110 * a)), width=4)
     hx = x0 + (x1 - x0) * 45 / full_time
     d.line([(hx, 34), (hx, 62)], fill=(255, 255, 255, int(150 * a)), width=3)
-    if idx >= len(GOALS) or abs(GOALS[idx]['at'] - 45) > 9:
+    here = at[idx] if idx < len(GOALS) else -999
+    if abs(here - hx) > 80:
         put_text(d, (hx, 90), 'HT', font(BCB, 26), (200, 200, 210, int(255 * a)), 'mm')
-    put_text(d, (x0, 90), "0'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
-    put_text(d, (x1, 90), f"{full_time if full_time != 95 else '90+'}'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
+    if abs(here - x0) > 60:
+        put_text(d, (x0, 90), "0'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
+    if abs(here - x1) > 90:
+        put_text(d, (x1, 90), f"{full_time if full_time != 95 else '90+'}'", font(BCB, 24), (160, 165, 180, int(255 * a)), 'mm')
     for i, g in enumerate(GOALS):
         m, team = g['minute'], g['team']
-        gx = x0 + (x1 - x0) * g['at'] / full_time + (i - (len(GOALS) - 1) / 2) * 14
+        gx = at[i]
         col = HOME_UI if team.startswith('home') else AWAY_UI
         done = i < idx or (i == idx and scored)
         r = 15
@@ -150,7 +168,7 @@ def goal_tracker(img, idx, scored, s, a=1.0):
         else:
             d.ellipse([gx - r, 48 - r, gx + r, 48 + r], fill=(40, 44, 60, int(255 * a)), outline=(200, 200, 210, int(200 * a)), width=3)
         if i == idx:
-            put_text(d, (gx, 90), m, font(ANTON, 30), (255, 255, 255, int(255 * a)), 'mm')
+            put_text(d, (min(max(gx, 80), W - 100), 90), m, font(ANTON, 30), (255, 255, 255, int(255 * a)), 'mm')
     img.alpha_composite(lay, (0, y - 48))
 
 
@@ -180,23 +198,23 @@ def stat_card(img, s, t0, t1, rows, verdict=None, y=520):
         k = ease((s - ts) / 0.7)
         if k <= 0:
             continue
-        glow = hl[0] <= s <= hl[1]
+        glow = hl is not None and hl[0] <= s <= hl[1]
         if glow:
             d.rounded_rectangle([20, yy - 34, Wp - 20, yy + 88], radius=16, fill=(255, 214, 0, int(40 * a)), outline=(255, 214, 0, int(200 * a)), width=3)
         put_text(d, (Wp / 2, yy), lab, font(BCB, 38), (230, 230, 240, int(255 * a * k)), 'mm')
-        tot = an + bn
+        tot = max(1e-6, an + bn)
         bw = Wp - 300
         bx = 150
         wa = bw * an / tot * k
         d.rounded_rectangle([bx, yy + 40, bx + bw, yy + 72], radius=10, fill=(50, 54, 70, int(255 * a)))
         d.rounded_rectangle([bx, yy + 40, bx + wa, yy + 72], radius=10, fill=HOME_UI + (int(255 * a),))
         d.rounded_rectangle([bx + bw - bw * bn / tot * k, yy + 40, bx + bw, yy + 72], radius=10, fill=AWAY_UI + (int(255 * a),))
-        put_text(d, (75, yy + 56), av, font(ANTON, 54), (255, 255, 255, int(255 * a * k)), 'mm')
-        put_text(d, (Wp - 75, yy + 56), bv, font(ANTON, 54), (255, 214, 0, int(255 * a * k)), 'mm')
+        put_text(d, (75, yy + 56), str(av), font(ANTON, 54), (255, 255, 255, int(255 * a * k)), 'mm')
+        put_text(d, (Wp - 75, yy + 56), str(bv), font(ANTON, 54), (255, 214, 0, int(255 * a * k)), 'mm')
     if verdict and s >= verdict[0]:
         k = ease((s - verdict[0]) / 0.4)
         d.rounded_rectangle([60, 424, Wp - 60, 480], radius=12, fill=(219, 30, 30, int(240 * a * k)))
-        put_text(d, (Wp / 2, 452), verdict[1], font(ANTON, 38), (255, 255, 255, int(255 * a * k)), 'mm')
+        put_text(d, (Wp / 2, 452), verdict[1], font(ANTON, 38), (255, 255, 255, int(255 * a * k)), 'mm', width=Wp - 160)
     img.alpha_composite(lay, (int(W / 2 - Wp / 2), y))
 
 
@@ -220,8 +238,8 @@ def players_card(img, s, t0, t1, rows, y=470):
         d.rounded_rectangle([30, yy, Wp - 30, yy + 170], radius=18, fill=(30, 34, 50, int(255 * a * k)))
         d.rounded_rectangle([30, yy, 190, yy + 170], radius=18, fill=col + (int(255 * a * k),))
         put_text(d, (110, yy + 87), str(num), font(ANTON, 100), (255, 255, 255, int(255 * a * k)), 'mm')
-        put_text(d, (225, yy + 55), name, font(ANTON, 66), (255, 255, 255, int(255 * a * k)), 'lm')
-        put_text(d, (225, yy + 125), line, font(BCB, 40), (255, 214, 0, int(255 * a * k)), 'lm')
+        put_text(d, (225, yy + 55), name, font(ANTON, 66), (255, 255, 255, int(255 * a * k)), 'lm', width=Wp - 275)
+        put_text(d, (225, yy + 125), line, font(BCB, 40), (255, 214, 0, int(255 * a * k)), 'lm', width=Wp - 275)
     img.alpha_composite(lay, (int(W / 2 - Wp / 2), y))
 
 
@@ -234,8 +252,8 @@ def table_card(img, s, t0, t1, rows, title, note_right, y=560):
     lay = Image.new('RGBA', (Wp, Hp), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 0, Wp, Hp], radius=24, fill=(10, 12, 20, int(235 * a)))
-    put_text(d, (40, 64), title, font(ANTON, 56), (255, 255, 255, int(255 * a)), 'lm')
-    put_text(d, (Wp - 40, 64), note_right, font(BCB, 34), (180, 185, 200, int(255 * a)), 'rm')
+    put_text(d, (40, 64), title, font(ANTON, 56), (255, 255, 255, int(255 * a)), 'lm', width=540)
+    put_text(d, (Wp - 40, 64), note_right, font(BCB, 34), (180, 185, 200, int(255 * a)), 'rm', width=320)
     for i, (pos, nm, pts, note, col, ts) in enumerate(rows):
         k = ease((s - ts) / 0.4)
         if k <= 0:
@@ -244,7 +262,7 @@ def table_card(img, s, t0, t1, rows, title, note_right, y=560):
         if col:
             d.rounded_rectangle([20, yy - 38, Wp - 20, yy + 38 + (34 if note else 0)], radius=14, fill=col + (int(200 * a * k),))
         put_text(d, (70, yy), pos, font(ANTON, 50), (255, 255, 255, int(255 * a * k)), 'mm')
-        put_text(d, (130, yy), nm, font(ANTON, 50), (255, 255, 255, int(255 * a * k)), 'lm')
+        put_text(d, (130, yy), nm, font(ANTON, 50), (255, 255, 255, int(255 * a * k)), 'lm', width=590)
         put_text(d, (Wp - 50, yy), pts, font(ANTON, 50), (255, 255, 255, int(255 * a * k)), 'rm')
         if note:
             put_text(d, (130, yy + 48), note, font(BCB, 30), (255, 255, 255, int(235 * a * k)), 'lm')
@@ -281,15 +299,12 @@ def headline(img, s, seg):
     if s < t0:
         return
     k = ease((s - t0) / 0.35)
-    size = 78
-    while font(ANTON, size).getlength(big) > W - 150:
-        size -= 2
     lay = Image.new('RGBA', (W, 142), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([40, 0, W - 40, 138], radius=16, fill=(10, 12, 20, 232))
     d.rounded_rectangle([40, 0, 56, 138], radius=6, fill=col + (255,))
-    put_text(d, (78, 26), small, font(BCB, 34), (255, 214, 0, 255), 'lm')
-    put_text(d, (78, 88), big, font(ANTON, size), (255, 255, 255, 255), 'lm')
+    put_text(d, (78, 26), small, font(BCB, 34), (255, 214, 0, 255), 'lm', width=W - 150)
+    put_text(d, (78, 88), big, font(ANTON, 78), (255, 255, 255, 255), 'lm', width=W - 150)
     img.alpha_composite(lay, (int(-(1 - k) * 120), 100))
 
 

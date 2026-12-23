@@ -24,9 +24,9 @@
   },
   "thumbnail": {
   "long": [
-    {"part": 7, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried", "rings": ["tzolis", "hincapie"], "arrows": [["odegaard", "tzolis"]]},
-    {"part": 8, "at": 5, "lines": ["NOBODY", "LOOKED"], "player": "mazraoui", "mood": "shocked", "rings": ["hincapie"], "arrows": []},
-    {"part": 6, "at": 8.5, "lines": ["NO PRESS"], "player": "rice", "mood": "happy", "rings": [], "arrows": [["rice", "tzolis"]]}
+    {"part": 4, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried", "rings": ["tzolis", "hincapie"], "arrows": [["odegaard", "tzolis"]]},
+    {"part": 5, "at": 5, "lines": ["NOBODY", "LOOKED"], "player": "mazraoui", "mood": "shocked", "rings": ["hincapie"], "arrows": []},
+    {"part": 3, "at": 8.5, "lines": ["NO PRESS"], "player": "rice", "mood": "happy", "rings": [], "arrows": [["rice", "tzolis"]]}
   ],
   "short": {"part": 2, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried"}
  },
@@ -170,7 +170,6 @@
     "x2_shots": {"why": "Answers the question the score raises: who deserved it?"},
     "n6_ratings": {"why": "What others thought, with the source named"},
     "n9_playerstats": {"why": "The full numbers for viewers who want them"},
-    "s10": {"why": "How Arsenal closed the match out"},
     "n8_quotes": {"why": "Both managers in their own words"},
     "n7_lessons": {"why": "What has to change: three fixes on the pitch"},
     "s11": {"why": "The answer in one line, and a question for the comments"},
@@ -179,7 +178,7 @@
   },
   "narration": {
     "x1_rewind": "Now rewind goal two. The cross comes in, and Hincapié arrives alone. So go back a few seconds. Here is the moment. Mazraoui looks at the ball, and never checks behind him. One glance over the shoulder changes everything. He sees the runner, gets there first, and heads it clear. Same cross. No goal.",
-    "x2_shots": "So did Arsenal deserve it? Follow the chances. For the first half hour, both sides only had half chances. Then came the penalty, and it put United clear on expected goals. Havertz had Arsenal's one big chance, and took it. After that, it was nearly all United. Fernandes, from six yards. Rashford, with a clear chance, straight at Raya. By the end, United had two point five four expected goals, to Arsenal's one point zero nine. They won the chances. Arsenal won the match.",
+    "x2_shots": "So did Arsenal deserve it? Follow the chances. Arsenal's first two goals both came from difficult chances. Look how small the dots are. Then came the penalty, and it put United clear on expected goals. Havertz had Arsenal's one big chance, and took it. After that, it was nearly all United. Fernandes, from six yards. Rashford, with a clear chance, straight at Raya. By the end, United had two point five four expected goals, to Arsenal's one point zero nine. They won the chances. Arsenal won the match. Three goals, from chances worth about one. That is finishing, and it won't happen every week.",
     "x3_shapes": "Now watch United change shape. With the ball, it is four, two, three, one. Fernandes floats behind Rashford. Lose the ball, and Fernandes steps up. Four, four, two. At half-time, it changes again. Mount goes off, Dorgu comes on, and there are three at the back. Dorgu runs the whole left side. Then the last minutes. Cunha and Zirkzee are on. Four, two, four. Everyone forward. But the equaliser never came."
   },
   "strips": {

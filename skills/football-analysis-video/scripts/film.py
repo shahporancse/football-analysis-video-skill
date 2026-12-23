@@ -32,6 +32,7 @@ class Part:
             self.words, self.sfx = self.sc.words, self.sc.sfx
             chips = [o for o in self.sc.hud if o['type'] == 'chip']
             self.chip = (chips[0]['title'], chips[0]['sub']) if chips else None
+        self.goals = [g for t, _ in self.sc.score_changes for g in [vertical.inv(src, t) if VERT else t] if g is not None]
         self.frames = int(round(self.length * FPS))
         self.gaps = src.get('gaps', []) if VERT else []
         self.kind = src.get('kind') if VERT else None

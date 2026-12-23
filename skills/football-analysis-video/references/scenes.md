@@ -79,6 +79,7 @@ Aim at the space being discussed rather than at the ball.
 `formation` (`team`, `name`, `text`, `side`), `stats` (`rows`), `table` (`rows`), `var` (`text`, `decide`), `title`, `endcard` (`cands`, `sub_at`), and `custom` with `fn(img, st, o)` for anything else.
 Ready-made sections for a rewind, a shot map and shape changes: [analysis.md](analysis.md).
 For custom cards use the helpers in `kit.py`: `A` (fade), `panel`, `paste`, `pill`, `photo` (falls back to a cartoon portrait), `badge`, `put_text`.
+Text gets smaller by itself rather than run off its panel, and `put_text(..., width=300)` keeps it inside a column. If it gets hard to read, use fewer words.
 
 Also: `sc.score`, `sc.minute`, `sc.score_changes.append((t, (1, 0)))`, `sc.minute_changes = [(t, "49'")]`, `sc.flashes`, `sc.crowd_excite`, `sc.dim` (darken behind cards),
 `sc.sfx.append((t, 'kick', gain_db))`, `sc.show_players = False`, `sc.labels = 'none'`.
@@ -93,7 +94,7 @@ The captions sit at the bottom (y 940-1000) and the stat strip at y 746-900: kee
 - `strips`: scene name → the player stat strip: `t0`, `t1`, `pid`, `tag`, up to three `stats`, optional `extra`. Call `add_strip(sc)` in the scene.
 - `player_size`: how big the players are drawn, 1.0 by default. They are already drawn larger than life in wide shots so they stay visible on a phone; try 1.15 for bigger, 0.85 for more space in a crowded box.
 - `openings`: first lines to choose from, see [openings.md](openings.md).
-- `goals`: in order, with `at` in minutes for the Short's tracker. `sources`: every site used. `facts`: `{claim, url}` for the numbers shown; `check` compares them with the strips and stats tables. `narration`: the voice-over by section. `plan`: why each section is there, see [script.md](script.md). `shots`, `xg`, `shots_source`: the shot map, see [analysis.md](analysis.md).
+- `goals`: in order, with `at` in minutes for the Short's tracker (`"own": true` for an own goal, credited to the `team` that gets it). The tracker runs to 120 when a goal came in extra time; set `"extra_time": true` if there was extra time without a goal. `sources`: every site used. `facts`: `{claim, url}` for the numbers shown; `check` compares them with the strips and stats tables. `narration`: the voice-over by section. `plan`: why each section is there, see [script.md](script.md). `shots`, `xg`, `shots_source`: the shot map, see [analysis.md](analysis.md).
 
 ## A goal, step by step
 

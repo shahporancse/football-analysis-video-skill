@@ -604,12 +604,13 @@ def x2():
     sc = mk('x2_shots', tail=1.8, title='THE SHOT MAP', sub='WHO DESERVED TO WIN?')
     c = lambda words, n=1: cue(sc, words, n)
     six, rash, end = c('Fernandes from six'), c('Rashford'), c('By the end')
-    shot_map(sc, 0.0, sc.duration, clock=[(c('Follow'), 0), (c('Then came') - 0.2, 45), (c('the penalty'), 45.4), (c('Havertz') - 0.2, 45.4), (c('Havertz') + 0.4, 49),
+    shot_map(sc, 0.0, sc.duration, clock=[(c('Follow'), 0), (c('Look how small'), 45), (c('Then came') - 0.2, 45), (c('the penalty'), 45.4), (c('Havertz') - 0.2, 45.4), (c('Havertz') + 0.4, 49),
                                           (six - 0.3, 49), (six + 0.3, 52), (rash - 0.2, 52), (rash + 0.8, 69), (end - 1.0, 69), (end + 0.6, 91)],
-             focus=[(c('the penalty') + 0.2, c('Havertz') - 0.3, 15, 'PENALTY'), (c('Havertz') + 0.5, c('After that'), 16, "ARSENAL'S BIG CHANCE"),
+             focus=[(c('Look how small'), c('Then came') - 0.2, 9, 'SMALL DOT, SMALL CHANCE'), (c('the penalty') + 0.2, c('Havertz') - 0.3, 15, 'PENALTY'), (c('Havertz') + 0.5, c('After that'), 16, "ARSENAL'S BIG CHANCE"),
                     (six + 0.4, rash - 0.2, 17, 'FROM SIX YARDS'), (rash + 0.9, end - 0.2, 21, 'STRAIGHT AT RAYA')])
     if not VERT:   # the headline already says it in the Short
-        sc.addh(type='callout', t0=c('They won the chances'), t1=60, text='UNITED WON THE CHANCES. ARSENAL WON THE MATCH.', y=108, size=46, bg=(255, 214, 0))
+        sc.addh(type='callout', t0=c('They won the chances'), t1=c('Three goals') - 0.1, text='UNITED WON THE CHANCES. ARSENAL WON THE MATCH.', y=108, size=46, bg=(255, 214, 0))
+        sc.addh(type='callout', t0=c('Three goals'), t1=60, text='THREE GOALS FROM CHANCES WORTH ABOUT ONE', y=108, size=46, bg=(255, 214, 0))
     sc.score = (3, 2); sc.minute = 'FT'
     return sc
 
@@ -636,4 +637,6 @@ def x3():
     return sc
 
 
-LONG = [S.s01, n1, n2, S.s02, n3, n4, S.s03, S.s04, S.s05, x1, S.s06, S.s07, S.s08, n5, x3, x2, n6, n9, S.s10, n8, n7, S.s11]
+# The first goal comes after the line-ups and three names to watch, inside the first minute and a half; the background waits until two goals
+# have made it matter, and the managers get the half-time break. Never more than two sections in a row without the pitch.
+LONG = [S.s01, S.s02, n4, S.s03, S.s04, S.s05, x1, n1, n2, S.s06, n3, S.s07, S.s08, n5, x2, n9, x3, n6, n8, n7, S.s11]

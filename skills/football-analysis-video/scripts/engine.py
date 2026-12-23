@@ -396,6 +396,7 @@ def build_sky():
     top = np.array([8, 10, 22], np.float32); bot = np.array([40, 46, 70], np.float32)
     t = np.linspace(0, 1, H)[:, None, None]
     arr[:] = top * (1 - t) + bot * t
+    arr[int(H * 0.85):] = (38, 105, 43)   # what shows below the near touchline in a tall picture is grass, not sky
     return Image.fromarray(arr.astype(np.uint8)).convert('RGBA')
 
 def draw_ground(img, A, cam, ty, dist, overlay=None):

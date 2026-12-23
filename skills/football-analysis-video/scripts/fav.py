@@ -14,6 +14,7 @@
   fav.py qc         --match <folder> [--format F] [--file video.mp4]   measures the finished MP4: size, length, sound, black or stuck picture
   fav.py thumbnail  --match <folder> [--format F]    only the thumbnails or covers, from match.json "thumbnail" or picked automatically
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
+  fav.py script     --match <folder> [--format F]    the whole voice-over on one page, with late goals, repeats and the claims to check
   fav.py openings   --match <folder> [--format F]    the first lines to choose from, and what to watch for in each
   fav.py retention  --match <folder> [--format F] --file <export.zip>   where viewers left, by section, from YouTube Studio (--length 5:56 if it was cut after the render)
 
@@ -115,8 +116,8 @@ def flat_file(args):
 
 
 def flat(args, out):
-    if args.cmd in ('package', 'openings', 'retention'):
-        return {'package': flat_package, 'openings': cmd_openings, 'retention': cmd_retention}[args.cmd](args, out) or 0
+    if args.cmd in ('package', 'script', 'openings', 'retention'):
+        return {'package': flat_package, 'script': cmd_script, 'openings': cmd_openings, 'retention': cmd_retention}[args.cmd](args, out) or 0
     shape, file = flat_file(args)
     more = ['--quality', args.quality] if args.cmd == 'render' else []
     if args.cmd == 'still':
@@ -128,8 +129,9 @@ def flat(args, out):
         save_times(args, out)
         flat_package(args, out)
     if args.cmd == 'check' and code in (0, 2):      # 2: the film is fine but a frame has a problem
-        import openings
-        for m in openings.problems(settings(args), openings.spoken(times(args, out)), args.format):
+        import openings, readthrough
+        film = times(args, out)
+        for m in openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long'):
             print('  warning:', m)
     return code
 
@@ -166,18 +168,30 @@ def times(args, out):
         return json.loads(r.stdout.splitlines()[-1])
     from film import parts
     import package
-    t, sections, words = 0.0, [], []
+    t, sections, words, goals = 0.0, [], [], []
     for p in parts():
-        sections.append({'name': p.name, 'title': package.proper(p.chip[0]) if p.chip else 'Intro' if not sections else p.name, 'start': round(t, 2), 'end': round(t + p.frames / 30, 2)})
+        sections.append({'name': p.name, 'title': package.proper(p.chip[0]) if p.chip else 'Intro' if not sections else p.name, 'start': round(t, 2), 'end': round(t + p.frames / 30, 2),
+                         'pitch': p.sc.show_players})
+        goals += [round(t + p.va + g, 2) for g in p.goals]
         words += [{'t': round(t + p.va + w['start'], 2), 'text': w['text']} for w in p.words if not w['text'].startswith('[')]
         t += p.frames / 30
-    return {'total': round(t, 2), 'sections': sections, 'words': words}
+    return {'total': round(t, 2), 'sections': sections, 'words': words, 'goals': goals}
 
 
 def save_times(args, out):
     """Kept with the video, so that `retention` months later knows the film as it was uploaded, not as the match folder is by then."""
     with open(os.path.join(out, f'times_{args.format}.json'), 'w', encoding='utf-8') as fh:
         json.dump(times(args, out), fh, ensure_ascii=False)
+
+
+def cmd_script(args, out):
+    import readthrough
+    os.makedirs(out, exist_ok=True)
+    text = readthrough.page(times(args, out), os.path.basename(args.match), args.format == 'long')
+    path = os.path.join(out, f'script_{args.format}.md')
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    print(text + '\n' + path)
 
 
 def cmd_openings(args, out):
@@ -383,8 +397,9 @@ def cmd_package(args, out):
 
 
 def cmd_check(args, out):
-    import check, openings
-    sys.exit(check.run(openings.problems(settings(args), openings.spoken(times(args, out)), args.format)))
+    import check, openings, readthrough
+    film = times(args, out)
+    sys.exit(check.run(openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long')))
 
 
 def main():
@@ -403,7 +418,7 @@ def main():
     t.add_argument('--last', type=int, default=40, help='how many of the newest videos to read per channel')
     t.add_argument('--min', type=float, default=2.0, help='show videos with at least this many times the usual views')
     t.add_argument('--shorts', action='store_true', help='the Shorts of the channels in place of the long videos')
-    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'openings', 'retention'):
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'script', 'openings', 'retention'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')

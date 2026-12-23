@@ -148,15 +148,15 @@ def run(more=()):
                 warnings.append(f"{name}: planned at {plan[name]['seconds']}s, now {length:.0f}s")
         if not VERT:
             warnings += [f'{name} is in the plan but not in the video' for name, p in plan.items() if name not in built and not p.get('short')]
-    total, score, checked = 0.0, [0, 0], set()
+    total, score, checked, silent, guessed = 0.0, [0, 0], set(), [], []
     for i, p in enumerate(parts()):
         sc, where = p.sc, f'part {i} ({p.name})'
         total += p.length
         last = sc.duration - sc.voice_at
         if not os.path.exists(os.path.join(AUDIO, p.name + '.words.json')):
-            warnings.append(f'{where}: no word timings yet, using an estimate')
+            guessed.append(p.name)
         elif not os.path.exists(os.path.join(AUDIO, p.name + '.mp3')):
-            warnings.append(f'{where}: no voice file, this section will be silent')
+            silent.append(p.name)
         named = set(sc.tracks) | {h[2] for h in sc.highlights} | {x[2] for x in sc.poses}
         for o in sc.ov + sc.hud:
             named |= {v for k in ('p', 'a', 'b', 'pid') for v in [o.get(k)] if isinstance(v, str)}
@@ -191,6 +191,10 @@ def run(more=()):
         errors.append(f'Short is {total:.0f}s; YouTube only treats up to 180s as a Short')
     if not VERT and not 480 <= total <= 720:
         warnings.append(f'long video is {total / 60:.1f} min; the target is about 10')
+    if guessed:
+        warnings.append(f"no word timings yet, so these are estimates: {', '.join(dict.fromkeys(guessed))}")
+    if silent:
+        warnings.append(f"no voice file, so these will be silent: {', '.join(dict.fromkeys(silent))}")
     for w in warnings:
         print('warning:', w)
     for e in errors:

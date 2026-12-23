@@ -123,7 +123,7 @@ else if (cmd === 'storyboard') {
   const r = load(); r.data.scenes.forEach((s) => console.log(`${clock(s.start)}  ${s.dur.toFixed(1).padStart(5)}s  ${s.type.padEnd(8)} ${s.id}${s.title ? '  ' + s.title : ''}`)); console.log(`total ${clock(r.data.total)}`);
 } else if (cmd === 'times') {
   // For fav.py: when each scene starts and each word is said.
-  const r = load(); console.log(JSON.stringify({ total: r.data.total, sections: r.data.scenes.map((s) => ({ name: s.id, title: [s.minute, s.title || s.id].filter(Boolean).join(' '), start: s.start, end: s.start + s.dur })), words: r.voice.flatMap((v) => v.words.map((w) => ({ t: +(v.start + w.start).toFixed(2), text: w.text }))) }));
+  const r = load(); console.log(JSON.stringify({ total: r.data.total, sections: r.data.scenes.map((s) => ({ name: s.id, title: [s.minute, s.title || s.id].filter(Boolean).join(' '), start: s.start, end: s.start + s.dur, pitch: s.type === 'play' })), goals: r.data.scenes.flatMap((s) => (s.beats || []).filter((b) => b.do === 'goal').map((b) => +(s.start + b.t).toFixed(2))), words: r.voice.flatMap((v) => v.words.map((w) => ({ t: +(v.start + w.start).toFixed(2), text: w.text }))) }));
 } else if (cmd === 'chapters') {
   // YouTube wants the first at 0:00, at least three, each 10 seconds or longer.
   const r = load(), rows = []; for (const s of r.data.scenes) if (!rows.length || s.start - rows.at(-1)[0] >= 10) rows.push([rows.length ? s.start : 0, s.title || s.lines?.[0]?.text || (s.type === 'score' ? r.data.ui.fulltime : s.id)]);

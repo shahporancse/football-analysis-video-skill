@@ -6,8 +6,20 @@ from engine import *
 from engine import _rgb
 from timeline import ease, lerp, fade, rounded_panel
 
-def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0)):
-    d.text(xy, say(s), font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
+@functools.lru_cache(maxsize=4096)
+def shrink(f, text, width):
+    """The same font, smaller if `text` would be wider than `width`."""
+    while f.size > 12 and f.getlength(text) > width:
+        f = f.font_variant(size=f.size - 1)
+    return f
+
+def put_text(d, xy, s, f, fill, anchor='la', stroke=0, sf=(0, 0, 0), width=None):
+    """Text in the match's language. It gets smaller rather than run past `width`, or past the edge of what it is drawn on."""
+    s, w = say(s), d.im.size[0]
+    room = {'l': w - xy[0], 'r': xy[0], 'm': 2 * min(xy[0], w - xy[0])}.get(anchor[0], w) - 6 - stroke
+    if room > 40:   # less than that is a graphic on its way in or out
+        f = shrink(f, s, int(min(room, width or room)))
+    d.text(xy, s, font=f, fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=sf)
 
 def fit(name, size, text, width):
     """The font at `size`, or smaller if the text would be wider than `width`."""
@@ -57,7 +69,8 @@ def channel_tag():
 def section_chip(img, st, o):
     a = fade(st, o, 0.4, 0.4)
     slide = (1 - ease((st - o['t0']) / 0.5)) * -60
-    f1 = font(ANTON, 44); f2 = font(BCB, 30)
+    most = W - (100 if VERT else 1000)   # between the scorebug and the channel tag
+    f1 = fit(ANTON, 44, o['title'], most); f2 = fit(BCB, 30, o.get('sub', ''), most)
     w1 = f1.getlength(say(o['title'])); w2 = f2.getlength(say(o.get('sub', '')))
     w = int(max(w1, w2) + 80)
     lay = Image.new('RGBA', (w, 120), (0, 0, 0, 0))
@@ -97,7 +110,7 @@ def goal_banner(img, st, o):
         d.polygon([(20, 160), (840, 160), (838, 170), (20, 170)], fill=AWAY_TRIM + (int(240 * a),))
     put_text(d, (450, 96), 'GOAL!', font(ANTON, 130), (255, 255, 255, int(255 * a)), 'mm', 4, (0, 0, 0, int(120 * a)))
     d.polygon([(100, 176), (800, 176), (780, 246), (120, 246)], fill=(12, 14, 22, int(235 * a)))
-    put_text(d, (450, 212), o['text'], font(BCB, 48), (255, 214, 0, int(255 * a)), 'mm')
+    put_text(d, (450, 212), o['text'], font(BCB, 48), (255, 214, 0, int(255 * a)), 'mm', width=630)
     lay = lay.resize((int(900 * sc_), int(300 * sc_)), Image.BILINEAR)
     img.alpha_composite(lay, (int(W / 2 - lay.width / 2), int(H * (0.42 if FEED else 0.30 if VERT else 0.36) - lay.height / 2)))
 
@@ -112,14 +125,14 @@ def var_panel(img, st, o):
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 0, 760, 250], radius=16, fill=(10, 12, 40, int(235 * a)), outline=(80, 160, 255, int(255 * a)), width=4)
     put_text(d, (40, 40), 'VAR CHECK', font(ANTON, 64), (255, 255, 255, int(255 * a)), 'lm')
-    put_text(d, (40, 100), o['text'], font(BCB, 36), (150, 200, 255, int(255 * a)), 'lm')
+    put_text(d, (40, 100), o['text'], font(BCB, 36), (150, 200, 255, int(255 * a)), 'lm', width=680)
     prog = min(1, (st - o['t0']) / max(0.1, o['decide'] - o['t0']))
     d.rounded_rectangle([40, 150, 720, 172], radius=11, fill=(40, 50, 90, int(255 * a)))
     d.rounded_rectangle([40, 150, 40 + 680 * prog, 172], radius=11, fill=(80, 160, 255, int(255 * a)))
     if st >= o['decide']:
         k = ease((st - o['decide']) / 0.25)
         d.rounded_rectangle([40, 186, 720, 240], radius=10, fill=(30, 200, 90, int(255 * a * k)))
-        put_text(d, (380, 213), o.get('decision', 'DECISION: PENALTY'), font(ANTON, 40), (255, 255, 255, int(255 * a * k)), 'mm')
+        put_text(d, (380, 213), o.get('decision', 'DECISION: PENALTY'), font(ANTON, 40), (255, 255, 255, int(255 * a * k)), 'mm', width=650)
     else:
         dots = '.' * (int(st * 3) % 4)
         put_text(d, (40, 213), 'CHECKING' + dots, font(BCB, 36), (255, 255, 255, int(200 * a)), 'lm')
@@ -136,16 +149,16 @@ def sub_panel(img, st, o):
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 0, 540, h], radius=14, fill=(12, 14, 22, int(235 * a)))
     d.rounded_rectangle([0, 0, 540, 64], radius=14, fill=col + (int(250 * a),))
-    put_text(d, (24, 32), 'SUBSTITUTION' + ('S' if len(o['on']) > 1 else '') + ('  ·  ' + (HOME if team == 'home' else AWAY).get('short', TEAM[team]['name'])), font(ANTON, 34), (255, 255, 255, int(255 * a)), 'lm')
+    put_text(d, (24, 32), 'SUBSTITUTION' + ('S' if len(o['on']) > 1 else '') + ('  ·  ' + (HOME if team == 'home' else AWAY).get('short', TEAM[team]['name'])), font(ANTON, 34), (255, 255, 255, int(255 * a)), 'lm', width=492)
     for i, pid in enumerate(o['on']):
         y = 92 + i * 52
         d.polygon([(28, y + 8), (44, y - 8), (60, y + 8)], fill=(60, 220, 110, int(255 * a)))
-        put_text(d, (76, y), f"{PLAYERS[pid][1]}  {PLAYERS[pid][2]}", font(BCB, 36), (255, 255, 255, int(255 * a)), 'lm')
+        put_text(d, (76, y), f"{PLAYERS[pid][1]}  {PLAYERS[pid][2]}", font(BCB, 36), (255, 255, 255, int(255 * a)), 'lm', width=204 if o.get('off') else 440)
     for i, pid in enumerate(o.get('off', [])):
         y = 92 + i * 52
         d.polygon([(290, y - 8), (306, y + 8), (322, y - 8)], fill=(255, 80, 80, int(255 * a)))
-        put_text(d, (338, y), f"{PLAYERS[pid][1]}  {PLAYERS[pid][2]}", font(BCB, 36), (200, 200, 210, int(255 * a)), 'lm')
-    img.alpha_composite(lay, (int(W - 580 + slide), 180))
+        put_text(d, (338, y), f"{PLAYERS[pid][1]}  {PLAYERS[pid][2]}", font(BCB, 36), (200, 200, 210, int(255 * a)), 'lm', width=190)
+    img.alpha_composite(lay, (int(W - 580 + slide), 430 if VERT else 180))   # below the headline and goal tracker in 9:16
 
 def formation_panel(img, st, o):
     a = fade(st, o, 0.35, 0.35)
@@ -156,10 +169,10 @@ def formation_panel(img, st, o):
     d.rounded_rectangle([0, 0, 620, 130], radius=14, fill=(12, 14, 22, int(230 * a)))
     d.rounded_rectangle([0, 0, 16, 130], radius=6, fill=col + (int(255 * a),))
     badge(d, 70, 65, 40, team)
-    put_text(d, (130, 42), o['name'], font(ANTON, 40), (255, 255, 255, int(255 * a)), 'lm')
-    put_text(d, (130, 92), o['text'], font(BCB, 34), (255, 214, 0, int(255 * a)), 'lm')
+    put_text(d, (130, 42), o['name'], font(ANTON, 40), (255, 255, 255, int(255 * a)), 'lm', width=470)
+    put_text(d, (130, 92), o['text'], font(BCB, 34), (255, 214, 0, int(255 * a)), 'lm', width=470)
     x = 40 if o.get('side', 'L') == 'L' else W - 660
-    img.alpha_composite(lay, (x, 120))
+    img.alpha_composite(lay, (x, 430 if VERT else 120))
 
 def stats_panel(img, st, o):
     a = fade(st, o, 0.5, 0.5)
@@ -179,10 +192,8 @@ def stats_panel(img, st, o):
         if glow:
             d.rounded_rectangle([20, y - 18, Wp - 20, y + 86], radius=12, fill=(255, 214, 0, int(50 * a)), outline=(255, 214, 0, int(255 * a)), width=3)
         put_text(d, (Wp / 2, y + 6), lab, font(BCB, 34), (200, 205, 220, int(255 * a * k)), 'mm')
-        tot = max(1e-6, an + bn)
         bw = (Wp - 380) / 2
-        la = bw * an / tot * 2 * 0.5 * k / max(an / tot, bn / tot)
-        lb = bw * bn / tot * 2 * 0.5 * k / max(an / tot, bn / tot)
+        la, lb = (bw * v / max(an, bn, 1e-6) * k for v in (an, bn))   # the longer bar is full; 0-0 has none
         d.rounded_rectangle([Wp / 2 - 10 - la, y + 40, Wp / 2 - 10, y + 66], radius=8, fill=HOME_UI + (int(255 * a),))
         d.rounded_rectangle([Wp / 2 + 10, y + 40, Wp / 2 + 10 + lb, y + 66], radius=8, fill=AWAY_UI + (int(255 * a),))
         def fmt(v, n):
@@ -196,8 +207,8 @@ def stats_panel(img, st, o):
 def callout(img, st, o):
     a = fade(st, o, 0.3, 0.3)
     slide = (1 - ease((st - o['t0']) / 0.4)) * 40
-    f = font(ANTON, o.get('size', 46))
-    tw = f.getlength(o['text'])
+    f = fit(ANTON, o.get('size', 46), o['text'], W - 160)
+    tw = f.getlength(say(o['text']))
     w = int(tw + 60)
     lay = Image.new('RGBA', (w, 90), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
@@ -230,10 +241,10 @@ def kinetic(img, st, o):
             continue
         k = ease((st - t0) / 0.35)
         f = font(ANTON, o.get('size', 96))
-        lay = Image.new('RGBA', (1800, 140), (0, 0, 0, 0))
+        lay = Image.new('RGBA', (W - 80, 140), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
-        put_text(d, (900, 70), txt, f, col + (int(255 * a_all * k),), 'mm', 5, (0, 0, 0, int(200 * a_all * k)))
-        img.alpha_composite(lay, (int(W / 2 - 900 + (1 - k) * 120), int(y + i * 120)))
+        put_text(d, (lay.width / 2, 70), txt, f, col + (int(255 * a_all * k),), 'mm', 5, (0, 0, 0, int(200 * a_all * k)))
+        img.alpha_composite(lay, (int(40 + (1 - k) * 120), int(y + i * 120)))
 
 def table_panel(img, st, o):
     a = fade(st, o, 0.5, 0.5)
@@ -242,8 +253,8 @@ def table_panel(img, st, o):
     lay = Image.new('RGBA', (Wp, Hp), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([0, 0, Wp, Hp], radius=20, fill=(10, 12, 20, int(235 * a)))
-    put_text(d, (40, 64), o.get('title', 'LEAGUE TABLE'), font(ANTON, 50), (255, 255, 255, int(255 * a)), 'lm')
-    put_text(d, (Wp - 40, 64), o.get('note', ''), font(BCB, 30), (180, 185, 200, int(255 * a)), 'rm')
+    put_text(d, (40, 64), o.get('title', 'LEAGUE TABLE'), font(ANTON, 50), (255, 255, 255, int(255 * a)), 'lm', width=500)
+    put_text(d, (Wp - 40, 64), o.get('note', ''), font(BCB, 30), (180, 185, 200, int(255 * a)), 'rm', width=380)
     for i, (pos, name, note, col) in enumerate(rows):
         ts = o['t0'] + 0.4 + i * 0.25 if i < 2 else o['t0'] + o.get('bottom_at', 3.5) + (i - 2) * 0.25
         k = ease((st - ts) / 0.4)
@@ -253,9 +264,9 @@ def table_panel(img, st, o):
         if col:
             d.rounded_rectangle([24, y, Wp - 24, y + 70], radius=10, fill=col + (int(200 * a * k),))
         put_text(d, (70, y + 35), pos, font(ANTON, 40), (255, 255, 255, int(255 * a * k)), 'mm')
-        put_text(d, (130, y + 35), name, font(BCB, 42), (255, 255, 255, int(255 * a * k)), 'lm')
+        put_text(d, (130, y + 35), name, font(BCB, 42), (255, 255, 255, int(255 * a * k)), 'lm', width=430 if note else 800)
         if note:
-            put_text(d, (Wp - 50, y + 35), note, font(BCB, 34), (255, 255, 255, int(255 * a * k)), 'rm')
+            put_text(d, (Wp - 50, y + 35), note, font(BCB, 34), (255, 255, 255, int(255 * a * k)), 'rm', width=350)
     img.alpha_composite(lay, (int(W / 2 - Wp / 2), int(H / 2 - Hp / 2 - 60)))
 
 def endcard(img, st, o):
@@ -266,11 +277,12 @@ def endcard(img, st, o):
     put_text(d, (W / 2, 150), 'WHO WAS YOUR MAN OF THE MATCH?', font(ANTON, 76), (255, 255, 255, int(255 * a)), 'mm', 4, (0, 0, 0))
     cands = o['cands']
     n = len(cands)
+    step = min(400, (W - 40) / n)
     for i, (pid, sub) in enumerate(cands):
         ki = ease((st - o['t0'] - 0.25 * i) / 0.5)
         if ki <= 0:
             continue
-        cx = W / 2 + (i - (n - 1) / 2) * 400
+        cx = W / 2 + (i - (n - 1) / 2) * step
         cy = 480 + (1 - ki) * 60
         team = team_of(pid)
         col = HOME_COL if team.startswith('home') else AWAY_COL
@@ -280,9 +292,11 @@ def endcard(img, st, o):
         sp = sprite(pid, 'celebrate', 0, False, 300)
         card.alpha_composite(sp, (int(170 - sp.width / 2), 20))
         cd.rounded_rectangle([14, 340, 325, 455], radius=14, fill=(12, 14, 22, 240))
-        put_text(cd, (170, 375), f'{PLAYERS[pid][1]}  {PLAYERS[pid][2]}', font(ANTON, 40), (255, 255, 255), 'mm')
-        put_text(cd, (170, 425), sub, font(BCB, 30), (255, 214, 0), 'mm')
-        img.alpha_composite(card, (int(cx - 170), int(cy - 235)))
+        put_text(cd, (170, 375), f'{PLAYERS[pid][1]}  {PLAYERS[pid][2]}', font(ANTON, 40), (255, 255, 255), 'mm', width=290)
+        put_text(cd, (170, 425), sub, font(BCB, 30), (255, 214, 0), 'mm', width=290)
+        if step < 360:
+            card = card.resize((int(340 * step / 360), int(470 * step / 360)), Image.LANCZOS)
+        img.alpha_composite(card, (int(cx - card.width / 2), int(cy - card.height / 2)))
     # subscribe button
     if st >= o['sub_at']:
         ks = ease((st - o['sub_at']) / 0.35)

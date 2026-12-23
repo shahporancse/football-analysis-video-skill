@@ -51,7 +51,7 @@ def build(parts, out):
     for k, p in enumerate(parts):
         s0 = starts[k] + p.va
         v = load(p.name, missing)
-        if v is not None:
+        if v is not None and len(v) and rms(v) > 1e-5:   # turning up an empty recording would only make noise
             v *= db(-16 if VERT else -17) / rms(v)
             pos = shift = 0.0
             for cut, gap in sorted(p.gaps) + [(len(v) / SR, 0)]:
@@ -70,7 +70,7 @@ def build(parts, out):
     def bed(name, fade_s, level):
         out_ = np.zeros((N, 2), np.float32)
         clip = load(name, missing)
-        if clip is None:
+        if clip is None or len(clip) < SR // 2:
             return out_
         clip *= db(-16) / rms(clip) * db(level)
         xf = min(int(fade_s * SR), len(clip) // 3)
