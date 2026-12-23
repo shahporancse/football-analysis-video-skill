@@ -20,10 +20,12 @@ def curve():
 
 
 class Openings(unittest.TestCase):
-    def test_the_result_first_is_noticed(self):
-        for text in ('Arsenal three, Manchester United two!', 'Arsenal 3-2 Man United. What a game.'):
-            self.assertIn('starts with the result', ' '.join(openings.notes(text, EN)))
-        self.assertIn('starts with the result', ' '.join(openings.notes('আর্সেনাল দুই, রিয়াল মাদ্রিদ চার।', BN)))
+    def test_the_result_needs_a_question(self):
+        for text, cfg in (('Arsenal three, Manchester United two!', EN), ('Arsenal 3-2 Man United. What a game.', EN), ('আর্সেনাল দুই, রিয়াল মাদ্রিদ চার।', BN)):
+            self.assertIn('no question', ' '.join(openings.notes(text, cfg, False)))
+            self.assertNotIn('no question', ' '.join(openings.notes(text, cfg)))      # one line of five: the question comes in the next
+        self.assertEqual(openings.notes('Arsenal three, Manchester United two. But United had the better chances. So how did they lose?', EN, False), [])
+        self.assertEqual(openings.notes("Arsenal three, Manchester United two. Let's look at how it happened.", EN, False), [])
 
     def test_a_good_line_has_no_notes(self):
         self.assertEqual(openings.notes('Look at Mazraoui. He is watching the ball.', EN), [])

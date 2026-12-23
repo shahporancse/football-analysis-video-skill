@@ -1,9 +1,12 @@
-# Thumbnail and posting text
+# Thumbnail, posting text and time to post
+
+The last step, when the video is finished: the thumbnail shows a moment that is really in it.
 
 Nobody should have to ask for these. Fill in `"thumbnail"` and `"post"` in `match.json` together with the script; `render` then makes everything by itself:
 
-- `out/thumbnail_<format>_1.jpg`, `_2`, `_3`
-- `out/post_<format>.md`: titles, description with chapters, goals and sources, hashtags, tags and a pinned comment, per platform, ready to copy
+- `out/thumbnail_<format>_1.jpg`, `_2`, `_3`: a 2D reference picture for each idea
+- `out/thumbnail_<format>_1_prompt.txt`, ...: the prompt that turns it into the finished thumbnail
+- `out/post_<format>.md`: titles, description with chapters, goals and sources, hashtags, tags, a pinned comment, the prompts and when to post, per platform, ready to copy
 
 `fav.py package --match <folder> --format youtube` makes them again without rendering. Whatever is missing is filled in from the match facts and the moments the
 scenes mark, so there is always a package, but yours will be better: the draft doesn't know the argument. Look at every thumbnail before you deliver.
@@ -31,15 +34,26 @@ so the word alone does nothing: the subject and the claim do. What gets far abov
 
 ## Thumbnail
 
-In the stadium look the thumbnails are **3D**: Blender builds the pitch, the stands, all the players where they stand in the scene, the marks, the words and one big face.
-It needs `pip install bpy` (Blender as a Python package; each version of it fits one Python version, now 3.13) or an installed Blender, found on the PATH or through `BLENDER=/path/to/blender`.
-Install it before the first thumbnail. Without it you get the flat drawing and a note that says so: don't deliver that without telling the user. One picture takes about a minute on 4 cores, so work out the idea with a small `"samples": 6` first.
-The flat look has its own 2D thumbnails.
+The skill doesn't make the finished picture. It makes two things for each idea, in seconds: a **2D reference picture** (the pitch at that moment, the marks, one big face, the words) and a **prompt for Google Nano Banana** (the image model in Gemini). The user adds the picture to the chat, pastes the prompt and gets the polished version.
+Read each prompt before you deliver it and improve what is particular to this match. What makes it work, from Google's own guides (cloud.google.com/blog "ultimate prompting guide for Nano Banana", deepmind.google "Gemini image prompt guide"):
+
+- It says what the reference is for, and what not to copy from it: "take only the composition, not the drawing style".
+- Subject, action, place, composition, light and style, in whole sentences. Materials, lens and light are named.
+- The words of the thumbnail stand in quotation marks, with place, letter style and colour, and "No other text".
+- Colours as HEX. The shape as "16:9 horizontal" or "9:16 vertical".
+- It asks for what should be there; "no" only for clean exclusions such as logos and watermarks.
+- **An invented player, not a real one**: kit colour, number, hair and build, never the name. A made-up photo of a real person needs that person's permission, and image models often refuse it. No crests and no sponsors.
+
+Tell the user: ask for three or four versions, then change one thing at a time ("Keep everything the same, but make the arrow thicker"), and check the spelling and the number on the shirt.
+
+`"scene"` is the one line you should always write: what the picture says, in plain words. `"render": true` makes a finished 3D picture here with Blender instead (`pip install bpy`, about a minute each); only when the user asks for it.
+In the flat look there is a reference picture but no automatic prompt: write it yourself in the same order.
 
 ```json
 "thumbnail": {
   "long": [
-    {"part": 7, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried", "rings": ["tzolis", "hincapie"], "arrows": [["odegaard", "tzolis"]]},
+    {"part": 7, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried", "rings": ["tzolis", "hincapie"], "arrows": [["odegaard", "tzolis"]],
+     "scene": "one full-back has to stop two attackers and gets no help."},
     {"part": 8, "at": 5, "lines": ["NOBODY", "LOOKED"], "player": "mazraoui", "mood": "shocked", "rings": ["hincapie"], "arrows": []}
   ],
   "short": {"part": 2, "at": 10.6, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried"}
@@ -55,22 +69,24 @@ Make three for YouTube, each with a **different idea**, not the same one in othe
 | `player` | The one the words are about, not always the scorer. Circled in red |
 | `mood` | `shocked`, `worried`, `angry` or `happy`. The one who made the mistake is worried, the one who used it is happy |
 | `rings`, `arrows`, `zone` | Players to circle; from-to pairs of players or `[x, y]` in metres; corners of an area. Left out, the scene's own marks are used. The camera moves in on them by itself |
-| `photo` | A cut-out PNG in the match folder, in place of the drawn face; makes the thumbnail flat. Only if the user has the rights |
-| `tilt`, `yaw`, `player_scale` | 3D camera, only if the automatic view hides something: degrees down, degrees sideways, size of the players on the pitch |
-| `flat` | `true` draws this one in 2D |
-| `score`, `kicker` | `true` shows the result; a small line above the words (flat drawing only). Leave both out unless asked |
+| `scene` | One sentence for the prompt: what the picture says |
+| `render` | `true`: a finished 3D picture from Blender instead of only the reference |
+| `photo` | A cut-out PNG in the match folder, in place of the drawn face. Only if the user has the rights |
+| `tilt`, `yaw`, `player_scale` | With `render`: 3D camera, only if the automatic view hides something: degrees down, degrees sideways, size of the players on the pitch |
+| `score`, `kicker` | `true` shows the result; a small line above the words. Leave both out unless asked |
 
 In the flat look there is no `part`: `at` is seconds of film, players are written `home.9`, and the film's own marks are used.
 
 - The words say what the title doesn't. Title "Why Man United Keep Getting Beaten The Same Way" with "1 v 2".
 - Never promise something the video doesn't show, and don't invent a quote.
-- Shrink it to 200 pixels wide and look. If the idea isn't clear at once, use fewer words and fewer marks.
+- Shrink the reference to 200 pixels wide and look. If the idea isn't clear at once, use fewer words and fewer marks.
 - The engine draws coloured badges, not club crests, and cartoon faces, not photos.
 
 ## Posting text
 
 ```json
 "post": {
+  "when": {"long": "Friday 25 December, 12:00 in Toronto (17:00 in London), because ...", "short": "..."},
   "titles": ["Best one first", "A second angle", "Arsenal 3-2 Man United: ..."],
   "summary": "Two sentences. Both teams and the idea in the first 150 characters: that is the part search shows.",
   "question": "Who was your man of the match?",
@@ -97,6 +113,17 @@ In the flat look there is no `part`: `at` is seconds of film, players are writte
 | Facebook | 40-80 characters | One line and a question | 3 |
 
 `check` warns about titles that are too long, a thumbnail that repeats the title, and a summary that names no team.
+
+## When to post
+
+Always give a day and a time in the user's time zone, with the reason, in `post.when`: `{"long": "Friday 25 December, 12:00 in Toronto (17:00 in London), because ...", "short": "..."}`.
+
+1. **The match comes first.** Within a day of it, while people are searching. An older match: before either team plays again, because then the next match is the topic. Look up both next fixtures.
+2. **Then the hour.** Buffer's study of 1.8 million videos (buffer.com/resources/best-time-to-post-on-youtube, 2026): long videos do best on Sunday at 9 and 10 in the morning, then Friday at noon; Wednesday and Thursday afternoons are weakest. Shorts do best on Friday from 16:00 to 19:00; Saturday and Thursday are good days too. All in the viewers' local time.
+3. **Then their own numbers.** YouTube Studio, Audience, "When your viewers are on YouTube" beats any study, once the channel has viewers.
+4. The Short goes up a few hours after the long video, with a link to it.
+
+Say honestly that the hour matters far less than the title, the thumbnail and whether people keep watching, and when a holiday makes the study a weak guide.
 
 ## Tell the user
 

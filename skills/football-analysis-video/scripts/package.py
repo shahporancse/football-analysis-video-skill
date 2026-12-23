@@ -9,6 +9,7 @@
     "search": ["arsenal vs man united tactical analysis", "what people type to find this"],
     "credits": "Voice and sound: ElevenLabs",
     "names": ["Arsenal", "Man United"],                      optional: how the teams are written
+    "when": {"long": "Friday 25 December, 12:00 in Toronto (17:00 in London), because ...", "short": "..."},   day, time, time zone and reason
     "tiktok": {"titles": [...], "summary": "..."}            optional: other words for one platform
   }
 Anything missing is filled in from the match facts, and marked as a draft.
@@ -25,6 +26,11 @@ HASHTAGS = {'youtube': 3, 'shorts': 3, 'instagram': 5, 'tiktok': 5, 'facebook': 
 BODY = {'youtube': 5000, 'shorts': 5000, 'instagram': 2200, 'tiktok': 4000, 'facebook': 5000}
 WORDS = {'en': {'chapters': 'Chapters', 'goals': 'Goals', 'sources': 'Sources', 'note': 'Player positions are rebuilt from match reports, not tracking data.'},
          'bn': {'chapters': 'অধ্যায়', 'goals': 'গোল', 'sources': 'সূত্র', 'note': 'ম্যাচ রিপোর্ট থেকে সাজানো অবস্থান, ট্র্যাকিং ডেটা নয়।'}}
+
+# Buffer's study of 1.8 million YouTube videos (2026), in the viewers' own time zone; see references/publishing.md
+WHEN = {'long': 'Within a day of the match if you can, and before either team plays again. Best hours in general: Sunday 9 to 10 in the morning, then Friday at noon, in the time zone of most viewers. '
+                'Your own channel knows better: YouTube Studio, Audience, "When your viewers are on YouTube".',
+        'short': 'Best hours in general: Friday 16:00 to 19:00, then Saturday, in the time zone of most viewers. A few hours after the long video, with a link to it.'}
 
 
 def proper(s):
@@ -151,8 +157,19 @@ def write(cfg, out, called, kind, chapters, thumbs):
         print('note:', m)
     parts = [text(p, f, chapters) for p in PLATFORMS.get(called, PLATFORMS[kind])]
     if thumbs:
-        parts.append('# Thumbnail\n\n' + '\n'.join(f'{i}. {os.path.basename(x)}' for i, x in enumerate(thumbs, 1))
-                     + ('\n\nYouTube can test up to three titles and thumbnails against each other: Studio on a computer, "A/B testing". Not for Shorts.' if kind == 'long' and len(thumbs) > 1 else ''))
+        rows = ['# Thumbnail']
+        for i, x in enumerate(thumbs, 1):
+            rows.append(f'## {i}. {os.path.basename(x)}')
+            note = os.path.splitext(x)[0] + '_prompt.txt'
+            if os.path.isfile(note):
+                with open(note, encoding='utf-8') as fh:
+                    rows.append('```text\n' + fh.read().strip() + '\n```')
+        if any('```' in r for r in rows):
+            rows.insert(1, 'Open Google Nano Banana (in Gemini or AI Studio), add the picture, paste its prompt. Ask for one change at a time: "Keep everything the same, but ...". The picture alone is only a layout sketch.')
+        if kind == 'long' and len(thumbs) > 1:
+            rows.append('YouTube can test up to three titles and thumbnails against each other: Studio on a computer, "A/B testing". Not for Shorts.')
+        parts.append('\n\n'.join(rows))
+    parts.append('# When to post\n\n' + (f['post'].get('when') or {}).get(kind, WHEN['long' if kind == 'long' else 'short']))
     path = os.path.join(out, f'post_{kind}.md')
     with open(path, 'w', encoding='utf-8') as fh:
         fh.write('\n\n'.join(parts) + '\n')

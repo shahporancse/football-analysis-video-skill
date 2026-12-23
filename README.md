@@ -1,6 +1,6 @@
 # Football Analysis Video Skill for Claude
 
-Name a match. Claude does the research, then makes the tactical video, the thumbnail and the text to post with it.
+Name a match. Claude does the research, then makes the storyboard, the tactical video, a thumbnail prompt and the text to post with it.
 
 It looks through YouTube videos, match reports and stats, finds the reason the match was won, writes the commentary, animates every goal and renders the MP4.
 The players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
@@ -77,12 +77,15 @@ Say "in the flat look" or "in the stadium look" in your prompt. Without that, Cl
 
 Every finished video comes with its own package. You don't have to ask for it:
 
-- **3D thumbnails**: up to three ideas to choose from, or to test against each other on YouTube
+- **Thumbnail prompts**: up to three ideas, each with a 2D reference picture from the video and a ready prompt for Google Nano Banana
+- **When to post**: day and time, with the reason
 - **Three titles**, built around the tactical idea
 - **A description or caption** with chapters, goals and sources, plus hashtags, YouTube tags and a pinned comment
 - **The right length and number of hashtags** for YouTube, Shorts, Instagram, TikTok or Facebook
 
-![Three thumbnails made by the skill](demo/thumbnail.jpg)
+![Three thumbnail ideas](demo/thumbnail.jpg)
+
+*These three were rendered in 3D by the skill itself, which it still does if you ask.*
 
 The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views: one big face, one moment on the pitch, one to three words. The notes are in the skill, so Claude doesn't have to search again. No thumbnail can promise views.
 
@@ -91,17 +94,17 @@ The style comes from a look at 36 football analysis videos with 100,000 to 1.3 m
 "Make a video about Arsenal vs Man United" starts all of this without another question:
 
 1. Finds the match, and the YouTube videos about it. An older meeting with the same score is left out
-2. Gets their transcripts, to see what others noticed and where they disagree
+2. Studies at least five of them, transcript and pictures: how they open, in which order they explain, what is on the screen
 3. Searches match reports, line-ups, team and player stats, and tactical write-ups
 4. Finds photos with a free licence, with the credit ready for the description
 5. Compares everything, then writes its own script. Sentences that are too close to another video are named
 
-Transcripts need your own computer, because YouTube refuses them to cloud servers. Without them Claude works from the reports and stats.
+Transcripts need your own computer or your own Chrome (with the Claude in Chrome extension), because YouTube refuses them to cloud servers. Without them Claude works from the reports and stats, and says so.
 
 ## Keep viewers, and learn from every video
 
 - **The whole script on one page**, with every number and every "never" or "nobody" listed to check, and a warning when the first goal comes too late
-- **Five opening lines** to choose from, printed in the storyboard. They start with the reason, not with the score everyone knows
+- **Five opening lines** to choose from, printed in the storyboard. They follow the big analysis channels: the result, what is surprising about it, one question, then straight to the tactics
 - **What to make next**: "Which videos work for @FootballMadeSimple and @TheAthleticFC right now?" Claude compares each video with what that channel usually gets, and proposes three ideas
 - **Where viewers leave**: download the audience retention file from YouTube Studio and give it to Claude. It names the section, the second and the words, such as "3:12, Head-to-head: lost 4.1"
 - **A channel notebook**: what each video taught, read again before the next one
@@ -114,7 +117,7 @@ Transcripts need your own computer, because YouTube refuses them to cloud server
 - **Shape changes**: a team sliding from one formation to the next, with the ball, without it and after substitutions
 - **Every player with name and number**, in the kit colours they really wore
 - **Player and match stats**, with the source named
-- **A storyboard to approve** before anything slow or paid happens
+- **A storyboard page to approve** before anything slow or paid happens: every shot with pictures, voice line, sound, music mood, camera, animation, captions and timing, plus a character sheet
 - **A shot plan first**: why each section is there, before anything is written or drawn
 - **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match, and a check of the finished file for size, length, sound and a black or stuck picture
 
@@ -206,12 +209,12 @@ Here is the audience retention file from YouTube Studio. Where did viewers leave
 
 ### What happens next
 
-1. Claude collects the YouTube videos, transcripts, reports, line-ups, kits, stats and photos, and checks each goal in two match reports.
-2. It compares them and writes its own commentary around one tactical idea.
-3. It sends you a storyboard PDF. **You say okay or ask for changes.**
-4. It makes a draft with a free voice, so you can watch the whole video before you pay for anything.
-5. You say okay. It records the final voice with ElevenLabs, renders the videos and checks them.
-6. The thumbnails, titles, description, hashtags and tags come out with the video. You upload.
+1. Claude collects reports, line-ups, kits, stats and photos, checks each goal in two match reports, and studies at least five similar YouTube videos.
+2. It writes its own commentary around one tactical idea.
+3. It sends you a storyboard page with a free voice. **You say okay or name the shots to change.** Nothing has cost anything yet.
+4. It records the final voice with ElevenLabs, scene by scene, after telling you how many credits it takes.
+5. It renders the long video and the Short, and checks them.
+6. Last come the thumbnail prompts, titles, description, hashtags, and the day and time to post. You upload.
 
 ## Choose the language
 
@@ -240,7 +243,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
 - For the flat look: [Node.js](https://nodejs.org) 22 or newer and Google Chrome. The first run downloads its fonts and video tools through npm
 - For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
-- For 3D thumbnails: `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13), or an installed Blender. Without it the thumbnails are flat drawings. The flat look makes 2D thumbnails
+- For the thumbnail: Google Nano Banana (in Gemini), with the prompt Claude gives you. Only if you want Claude to render it in 3D itself: `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13)
 - For the free draft voice: `pip install kokoro-onnx`. It runs on your computer in English, Spanish, French, Italian, Portuguese and Hindi
 - For the final voice and sound: the ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
 
@@ -251,6 +254,7 @@ cd skills/football-analysis-video
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 21 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
+python scripts/fav.py page --match examples/arsenal-3-2-man-united                # the storyboard as a web page
 python scripts/fav.py new my-match                                                # start your own, or add --style flat
 python scripts/fav.py render --match my-match --format shorts                       # the video, its thumbnail and the text to post
 ```

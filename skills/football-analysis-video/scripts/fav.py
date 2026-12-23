@@ -13,7 +13,8 @@
   fav.py render     --match <folder> [--format F]    finished MP4 (resumes if interrupted), then `package`
   fav.py package    --match <folder> [--format F]    thumbnails, titles, description, hashtags and tags, without rendering again
   fav.py qc         --match <folder> [--format F] [--file video.mp4]   measures the finished MP4: size, length, sound, black or stuck picture
-  fav.py thumbnail  --match <folder> [--format F]    only the thumbnails or covers, from match.json "thumbnail" or picked automatically
+  fav.py page       --match <folder>                 the whole storyboard as a web page: pictures, voice, sound, camera, animation, captions, timing, character sheet
+  fav.py thumbnail  --match <folder> [--format F]    only the thumbnail ideas: a 2D reference picture and an image prompt for each, from match.json "thumbnail" or picked automatically
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
   fav.py script     --match <folder> [--format F]    the whole voice-over on one page, with late goals, repeats and the claims to check
   fav.py openings   --match <folder> [--format F]    the first lines to choose from, and what to watch for in each
@@ -118,8 +119,8 @@ def flat_file(args):
 
 
 def flat(args, out):
-    if args.cmd in ('package', 'script', 'openings', 'retention'):
-        return {'package': flat_package, 'script': cmd_script, 'openings': cmd_openings, 'retention': cmd_retention}[args.cmd](args, out) or 0
+    if args.cmd in ('package', 'script', 'openings', 'retention', 'page'):
+        return {'package': flat_package, 'script': cmd_script, 'openings': cmd_openings, 'retention': cmd_retention, 'page': flat_page}[args.cmd](args, out) or 0
     shape, file = flat_file(args)
     more = ['--quality', args.quality] if args.cmd == 'render' else []
     if args.cmd == 'still':
@@ -151,6 +152,29 @@ def flat_package(args, out):
     with open(file, encoding='utf-8') as fh:
         package.write(json.load(fh), out, args.called, args.format, chapters, thumbs)
     return 0
+
+
+def flat_page(args, out):
+    """The storyboard page for the flat look: pictures, words, times and beats. Its scenes hold no camera or sounds."""
+    import storypage
+    from PIL import Image
+    folder, made = os.path.join(out, 'page'), []
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(os.path.join(folder, 'img'))
+    kinds = [args.format] + (['short'] if args.format == 'long' and any(os.path.isfile(os.path.join(args.match, n + '.json')) for n in FLAT['short'][1] if n != 'match') else [])
+    for kind in kinds:
+        ask = argparse.Namespace(**{**vars(args), 'format': kind, 'cmd': 'still', 'out': os.path.join(out, 'page_stills')})
+
+        def draw(jobs):
+            ask.at = ','.join(str(t) for t, _ in jobs)
+            if flat(ask, out):
+                sys.exit('the pictures could not be drawn')
+            for t, path in jobs:
+                with Image.open(os.path.join(ask.out, f'{kind}_{t}.png')) as im:
+                    im.convert('RGB').resize(storypage.SIZE[kind], Image.LANCZOS).save(path, quality=90)
+        made.append(storypage.flat(times(ask, out), settings(ask), kind, folder, draw))
+        shutil.rmtree(ask.out)
+    print(storypage.write(settings(args), made[0], made[1] if len(made) > 1 else None, folder, None, None))
 
 
 def settings(args):
@@ -320,6 +344,37 @@ def cmd_storyboard(args, out):
     print(path, 'total', mmss(t))
 
 
+def cmd_page(args, out):
+    """The storyboard to approve, as a web page. With short.py in the folder, the Short is on it too."""
+    import storypage
+    from config import CFG
+    from film import parts
+    folder = os.path.join(out, 'page')
+    if not args.half:
+        shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(os.path.join(folder, 'img'), exist_ok=True)
+
+    def draw(jobs):
+        with pool(args.jobs) as po:
+            po.map(_still, jobs, chunksize=2)
+    data = storypage.stadium(args.format, folder, draw)
+    src = storypage.sound(parts(), folder, 'sound' + ('_short' if args.half else ''))
+    if args.half:   # the Short, made in a process of its own because the shape is set when the engine loads
+        with open(os.path.join(out, 'page_half.json'), 'w', encoding='utf-8') as fh:
+            json.dump(dict(data=data, src=src), fh)
+        return
+    short, short_src, half = None, None, os.path.join(out, 'page_half.json')
+    if args.format == 'long' and os.path.isfile(os.path.join(args.match, 'short.py')):
+        code = subprocess.run([sys.executable, os.path.abspath(__file__), 'page', '--match', args.match, '--format', 'short', '--jobs', str(args.jobs), '--half']).returncode
+        if code:
+            sys.exit('the Short could not be drawn')
+        with open(half, encoding='utf-8') as fh:
+            h = json.load(fh)
+        os.remove(half)
+        short, short_src = h['data'], h['src']
+    print(storypage.write(CFG, data, short, folder, src, short_src))
+
+
 def cmd_render(args, out):
     from film import parts
     import mix
@@ -360,18 +415,21 @@ def cmd_qc(args, out):
 
 
 def cmd_thumbnail(args, out):
+    """For every idea a 2D reference picture and, next to it, the prompt that turns it into the finished thumbnail."""
     import thumbnail
-    imgs, paths = thumbnail.make(args.format, out), []
-    for old in glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')):
+    made, paths = thumbnail.make(args.format, out), []
+    for old in glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')) + glob.glob(os.path.join(out, f'thumbnail_{args.format}*_prompt.txt')):
         os.remove(old)
-    for i, img in enumerate(imgs, 1):
-        path = os.path.join(out, f'thumbnail_{args.format}{"" if len(imgs) == 1 else f"_{i}"}.jpg')
+    for i, (img, prompt) in enumerate(made, 1):
+        base = os.path.join(out, f'thumbnail_{args.format}{"" if len(made) == 1 else f"_{i}"}')
         for q in (95, 90, 85, 75):
-            img.save(path, quality=q)
-            if os.path.getsize(path) < 2_000_000:  # the strictest upload limit
+            img.save(base + '.jpg', quality=q)
+            if os.path.getsize(base + '.jpg') < 2_000_000:  # the strictest upload limit
                 break
-        print(path)
-        paths.append(path)
+        with open(base + '_prompt.txt', 'w', encoding='utf-8') as fh:
+            fh.write(prompt + '\n')
+        print(base + '.jpg')
+        paths.append(base + '.jpg')
     return paths
 
 
@@ -458,7 +516,7 @@ def main():
     t.add_argument('--last', type=int, default=40, help='how many of the newest videos to read per channel')
     t.add_argument('--min', type=float, default=2.0, help='show videos with at least this many times the usual views')
     t.add_argument('--shorts', action='store_true', help='the Shorts of the channels in place of the long videos')
-    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'script', 'openings', 'retention', 'voice'):
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'script', 'openings', 'retention', 'voice', 'page'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
@@ -483,6 +541,8 @@ def main():
             p.add_argument('--names', action='store_true', help='after recording with --lines: put the normal spelling back into audio/*.words.json')
             p.add_argument('--pause', type=float, help='make the silence between sentences this many seconds, such as 0.6; the untouched takes stay in audio/takes/')
             p.add_argument('--lines', action='store_true', help='print the text for ElevenLabs, names in IPA; records nothing')
+        if name == 'page':
+            p.add_argument('--half', action='store_true', help=argparse.SUPPRESS)
         if name == 'qc':
             p.add_argument('--file', help='another video file than the one in out/')
         if name == 'render':

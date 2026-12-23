@@ -11,15 +11,16 @@ Two team names are enough. Work like a search engine: collect from everywhere fi
 
    It writes `research.md`: the videos about this match (an older meeting with the same score is left out), their transcripts in `transcripts/`, what is written under them, preview pictures to see the kits, and photos with a free licence and their credit.
 3. **Collect the facts** from the table below with web search: at least two match reports, one page of team stats, one of player stats, two tactical write-ups.
-4. **Compare.** Read every transcript and fill in the table at the end of `research.md`: which claims come back in several videos, where they disagree, and which report or stat settles it.
-5. **Write our own script** from that, as in [script.md](script.md).
+4. **Study at least five videos** as in [study.md](study.md): how they open, explain and draw.
+5. **Compare.** Read every transcript and fill in the table at the end of `research.md`: which claims come back in several videos, where they disagree, and which report or stat settles it.
+6. **Write our own script** from that, as in [script.md](script.md).
 
 ## Using other people's videos
 
 - A transcript tells you what others noticed: the free man, the turnover before the goal, the change at half-time. It is not a source. Automatic captions also get names and numbers wrong.
 - What five videos already say is the minimum. Look for what the stats show and nobody explains; that is our argument.
 - Never reuse sentences. It breaks copyright, and YouTube limits channels that repeat others. `script` and `check` name every run of eight words that is also in a transcript.
-- **In the cloud YouTube refuses transcripts** ("confirm you're not a bot"). Don't try to get around that. The list, descriptions and previews still work. Give the user the command from `research.md` to run on their own computer, or ask them to paste a transcript (under a video: "Show transcript") into `transcripts/` as .txt. Go on with the reports meanwhile.
+- **In the cloud YouTube refuses transcripts** ("confirm you're not a bot"). Don't try to get around that. The list, descriptions and previews still work. Give the user the command from `research.md` to run on their own computer, or ask them to paste a transcript (under a video: "Show transcript") into `transcripts/` as .txt. Go on with the reports meanwhile. If the user's own Chrome is connected, read the transcripts there instead ([study.md](study.md)).
 - Google Images shows pictures that belong to photographers and agencies. Use only the ones in `photos/`, after looking at them; otherwise the cartoon portraits.
 
 ## The facts

@@ -1,4 +1,6 @@
-"""Thumbnails and covers: the idea marked on the pitch, one big face, one to three words.
+"""Thumbnails and covers: the idea marked on the pitch, one big face, one to three words. Made last, when the video is finished.
+
+Each idea becomes two things: a quick 2D reference picture, and a prompt that turns it into the finished thumbnail in an image model such as Google Nano Banana.
 
 match.json (a list makes options 1, 2, 3 to test against each other; one object makes one):
   "thumbnail": {"long": [{"part": 7, "at": 10.5, "lines": ["1 v 2"], "player": "mazraoui", "mood": "worried"}, ...], "short": {...}}
@@ -6,6 +8,8 @@ match.json (a list makes options 1, 2, 3 to test against each other; one object 
   mood     shocked (default), worried, angry, happy
   rings    players to circle            arrows  [["rice", "tzolis"], [[88, 5], [99, 15]]]
   zone     corners in metres            photo   a cut-out PNG in the match folder instead of the drawn face
+  scene    one sentence for the prompt: what the picture says, in plain words
+  render   true makes the finished picture here, in 3D with Blender (about a minute each), instead of only the reference
   score    true shows the result        kicker  a small line above the words
 Without rings, arrows and zone it reuses what the scene marks at that moment. Without "thumbnail" it picks freeze-frames itself.
 """
@@ -385,7 +389,7 @@ def draw(p, s):
     d = ImageDraw.Draw(img)
     if s.get('kicker'):
         put_text(d, (W / 2 if VERT else 70, y - 34), s['kicker'], fit(BCB, 64, s['kicker'], 900), (255, 255, 255), 'mm' if VERT else 'lm', 6)
-    if not TOPIC:
+    if s.get('score') and not TOPIC:      # no badges: an image model turns them into club crests
         clubs(img, s)
     return img.convert('RGB')
 
@@ -405,20 +409,64 @@ def clubs(img, s):
     badge(d, cx, cy, r, 'home')
 
 
+FEELING = {'shocked': 'eyes wide open, eyebrows up, mouth open in disbelief', 'worried': 'brows drawn together, eyes turned to the side towards the action, lips pressed, a bead of sweat on the temple',
+           'angry': 'brows low, teeth clenched, eyes fixed on the action', 'happy': 'a confident half smile, chin up, eyes on the action'}
+SKIN = ('light', 'light tan', 'tan', 'brown', 'dark brown', 'light')
+HAIR = ('short', 'cropped very close to the head', 'long, down to the neck')
+COLOUR = {'white': (250, 250, 250), 'black': (20, 20, 24), 'grey': (130, 130, 135), 'red': (215, 25, 35), 'deep red': (165, 18, 45), 'royal blue': (20, 60, 185), 'navy': (18, 26, 70), 'sky blue': (110, 180, 230),
+          'green': (20, 130, 60), 'yellow': (245, 215, 30), 'orange': (240, 120, 30), 'purple': (100, 50, 170), 'pink': (240, 120, 170), 'claret': (110, 20, 50)}
+
+
+def called(c):
+    return min(COLOUR, key=lambda k: math.dist(COLOUR[k], c[:3])) + ' (#%02x%02x%02x)' % tuple(c[:3])
+
+
+def prompt(s, kind):
+    """What to paste into the image model together with the reference picture. The big player is described by kit, number and build, never by name: a picture of a real person's face needs that person's permission."""
+    team, num, _, skin, hair, style = PLAYERS[s['player']] if s.get('player') else (None,) * 6
+    shape = {'short': '9:16 vertical', 'feed': '4:5 vertical', 'square': '1:1 square'}.get(kind, '16:9 horizontal')
+    words, rings, arrows = s['lines'], s.get('rings', []), s.get('arrows', [])
+    out = [f'Create a premium YouTube thumbnail for a football tactics video, {shape}.',
+           'Image 1 is my layout sketch. Take from it only the composition: where the big player, the pitch, the small players, the marks and the words are. Do not copy its drawing style; everything must look like a polished 3D render with real materials and stadium light.']
+    if s.get('scene'):
+        out.append(f'The idea of the picture: {s["scene"]}')
+    if team:
+        k = TEAM[team]
+        strip = ' and trim in ' + called(k['trim']) if k['trim'] else ''
+        out.append(f'Main subject, {"in the lower half" if VERT else "at the right edge"}, chest up and nearly as tall as {"that half" if VERT else "the picture"}: an invented footballer who does not look like any real person, in a stylised, slightly exaggerated 3D look with detailed skin and fabric. '
+                   f'{SKIN[skin].capitalize()} skin, {HAIR[style]} hair, athletic build, {called(k["shirt"])} shirt{strip}, number "{num}" in {called(k["num"])} on the chest. '
+                   f'Expression: {FEELING[s.get("mood", "shocked")]}. He looks {"up at" if VERT else "to the left, at"} the action. A clean bright rim light separates him from the background.')
+    sides = {q.split('_')[0] for q in ([PLAYERS[p][0] for p in rings] + ([team] if team else []))} or {'home', 'away'}
+    small = ' and '.join(f'{called(TEAM[q]["shirt"])} shirts' for q in sorted(sides, reverse=True))
+    marks = [f'a glowing {"red" if p == s.get("player") else "yellow"} ring on the grass under number {PLAYERS[p][1]} in the {called(TEAM[PLAYERS[p][0]]["shirt"]).split(" (")[0]} shirt' for p in dict.fromkeys(([s['player']] if s.get('player') and rings else []) + rings)]
+    if arrows:
+        marks.append(f'{"one thick white arrow" if len(arrows) == 1 else f"{len(arrows)} thick white arrows"} lying on the grass, exactly where the sketch has {"it" if len(arrows) == 1 else "them"}')
+    if s.get('zone'):
+        marks.append('one glowing red area on the grass, where the sketch has it')
+    out.append(f'Behind him: a real-size football pitch at night seen from high in the stand, striped green grass, white lines, small 3D players in {small} at the same places as in the sketch, a full stand out of focus, floodlight haze.'
+               + (' Marks: ' + '; '.join(marks) + '.' if marks else ''))
+    look = ' on the first line in white on a near-black box, and '.join(f'"{w}"' for w in words) if len(words) == 2 else ' / '.join(f'"{w}"' for w in words)
+    out.append(f'Text: {look} in near-black (#12141c) on a bright yellow box (#ffda00), {"in the middle" if VERT else "bottom left"}, very large, heavy condensed sans-serif capitals like Anton, tilted up by about two degrees. Spell it exactly like this. No other text.')
+    out.append(f'Camera and light: 35 mm lens look, {"the subject in the lower half" if VERT else "shallow depth of field behind the subject"}, high contrast, saturated greens, deep shadows, nothing blown out. It must be clear at the size of a postage stamp, so keep few objects and strong shapes'
+               + ('.' if VERT else ', and keep the bottom right corner free of anything important, because the video length covers it.'))
+    out.append('No club crests, no sponsor names, no logos, no watermark, no broadcast graphics.')
+    return '\n\n'.join(out)
+
+
 def make(kind, out='.'):
-    """All pictures for one shape: in 3D where Blender can run, otherwise drawn flat."""
+    """[(picture, prompt)] for one shape. The picture is the 2D reference; with "render": true it is the finished one, made in Blender."""
     from film import parts
     ps, run = parts(), blender()
     todo = specs(kind, ps)
-    if not run and any(not s.get('flat') and not s.get('photo') for s in todo):
-        print('note: Blender is not here, so the thumbnails are flat drawings. For 3D ones: pip install bpy (Python 3.13), or install Blender from blender.org')
-    imgs = []
+    if not run and any(s.get('render') for s in todo):
+        print('note: Blender is not here, so these are only the reference pictures. To render them: pip install bpy (Python 3.13), or install Blender from blender.org')
+    made = []
     for i, s in enumerate(todo):
-        if not run or s.get('flat') or s.get('photo'):
-            imgs.append(draw(ps[s['part']], s))
-            continue
-        img = draw3d(ps[s['part']], s, run, os.path.join(out, f'.thumbnail3d_{kind}_{i}'))
-        if not TOPIC:
-            clubs(img, s)
-        imgs.append(img.convert('RGB'))
-    return imgs
+        if run and s.get('render') and not s.get('photo'):
+            img = draw3d(ps[s['part']], s, run, os.path.join(out, f'.thumbnail3d_{kind}_{i}'))
+            if not TOPIC:
+                clubs(img, s)
+            made.append((img.convert('RGB'), prompt(s, kind)))
+        else:
+            made.append((draw(ps[s['part']], s), prompt(s, kind)))
+    return made

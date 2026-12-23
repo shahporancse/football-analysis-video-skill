@@ -1,9 +1,19 @@
 # Voice and sound
 
-Two steps: a **free voice for the draft**, then a **paid voice for the final**. The user hears the whole video before anything costs money, and a changed sentence costs nothing.
+Two steps: a **free voice for the storyboard**, then a **paid voice for the final**. The user hears everything before it costs money, and a changed sentence costs nothing.
 
-1. Storyboard approved: `fav.py voice`, `check`, render, and send it as a draft. Say that the voice is a stand-in.
-2. The user says the draft is fine: count the characters, check the credit, get a yes for the cost, record all sections with ElevenLabs, render again.
+1. `fav.py voice`, `check`, then the [storyboard page](storyboard.md) with that voice. Say that it is a stand-in.
+2. The user okays the page: count the characters, check the credit, get a yes for the cost, record with ElevenLabs, render.
+
+## Spend few credits
+
+- **Script and storyboard are locked first.** Every word changed after recording is paid for twice.
+- **Test two or three lines** (one calm, one goal, one with the hardest names) before the rest. The user hears them if the voice is new.
+- **One scene at a time, one take each** (`generations_count: 1`). Never the whole script in one file: one wrong name would cost all of it.
+- **Redo only the clip that is wrong.** Move the old one to `audio/before/`, never delete it; the user may like it better.
+- **Names are settled in the free voice.** Put them in `say` (IPA) and hear them there.
+- Crowd, music, whistle and kicks are made once and used in every video.
+- Write down how many credits each video took, and say the number before asking.
 
 The demos were made with ElevenLabs for all of it: commentator voice, crowd, music and effects. Any other tool works if it gives word timings.
 
@@ -39,11 +49,11 @@ These drive the captions and every `cue()`. Speech tools that return timestamps 
 - Use an energetic commentator voice, the same one for the whole channel. For tactics it must do two things: explain calmly in the build-up and lift at the goal. In ElevenLabs, search the voice library with one word ("commentator", "football"); long searches find nothing.
   *Nathaniel - Live Football Commentator* did both in the demos. *Dexter - Dynamic British Presenter* is the calmer choice. Test one goal section before recording all.
 - Model: Eleven v4. It reads directions in brackets, `[excited]`, `[calm]`, `[pause]`, and IPA between slashes. `fav.py voice --match <folder> --lines` prints every section with the names of `say` already written like that, and the number of characters, which is about the number of credits.
-- One take per line. Check the remaining credit before starting: running out half-way leaves two halves that don't match.
+- Check the remaining credit before starting: running out half-way leaves two halves that don't match.
 - Bracketed directions such as `[excited]` are ignored by captions and cues.
 - Listen for names. `words.json` must have the normal spelling, because it is shown on screen: after recording, `fav.py voice --match <folder> --names` puts it back and stops if the recording says something else than the script.
 - Commentators race, and Eleven v4 has no speed setting. `fav.py voice --match <folder> --pause 0.7` makes the silence between sentences longer, moves the word times with it, and keeps the untouched takes. Run it after `--names`.
-- Delete the draft files of `audio/` first, so that no section keeps the stand-in voice.
+- When a final recording replaces a draft, take its name out of `audio/.draft-voice.json`; the storyboard page then shows it as recorded, and `voice` will not overwrite it.
 
 With no voice file, that section renders silent with estimated captions. That is right for storyboards, not for publishing.
 

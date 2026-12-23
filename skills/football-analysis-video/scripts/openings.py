@@ -10,6 +10,7 @@ import re, unicodedata
 PACE = 2.6      # words a second, as in references/script.md
 GREETING = ('welcome back', 'welcome to', 'hello', 'hi guys', 'hey guys', 'what\'s up', 'in this video', 'in today\'s video', 'today we', 'before we start', 'before we get',
             'subscribe', 'my name is', 'স্বাগত', 'আসসালামু', 'নমস্কার', 'হ্যালো', 'আজকের ভিডিও', 'এই ভিডিওতে', 'সাবস্ক্রাইব')
+TURN = (' how ', ' why ', ' কীভাবে ', ' কেন ')      # words that open a question
 NUMBERS = set('nil zero one two three four five six seven eight nine শূন্য এক দুই তিন চার পাঁচ ছয় সাত আট নয়'.split())
 
 
@@ -47,7 +48,7 @@ def names(cfg):
 def notes(text, cfg, line=True):
     """`line`: one opening line. Otherwise the first seconds of the voice-over, where the length says nothing."""
     out, said = [], words(text)
-    begin = ' '.join(said[:14])
+    begin, begin_long = ' '.join(said[:14]), f' {" ".join(said[:75])} '
     hit = next((g for g in GREETING if f' {plain(g)}' in ' ' + begin), None)
     if hit:
         out.append(f'"{hit}" says nothing about the match; start with the match')
@@ -57,7 +58,9 @@ def notes(text, cfg, line=True):
     if cfg.get('score') or cfg.get('result'):
         both = len(sides) == 2 and all(has(s, first) for s in sides)
         if re.search(r'\d\s*[-–]\s*\d', first) or both and sum(w in NUMBERS or w.isdigit() for w in words(first)) > 1:
-            out.append('it starts with the result, which people who watched already know; start with the reason')
+            # the result may come first, as on most of the big channels, but only as the way to a question
+            if not line and not re.search(r'[?\u061f]', ' '.join(plain(text).split()[:75])) and not any(f' {plain(w)} ' in begin_long for w in TURN):
+                out.append('it gives the result and then no question: say what is surprising about it, and ask how it happened')
     if (people or any(sides)) and not has(people.union(*sides), ' '.join(said[:20])):
         out.append('no team or player is named' + (' in the first 20 words' if len(said) > 20 else ''))
     seconds = len(said) / PACE
@@ -80,7 +83,7 @@ def problems(cfg, spoken, kind):
     return out
 
 
-def spoken(times, seconds=12):
+def spoken(times, seconds=22):
     """The words of the first seconds, up to the end of the sentence they stop in."""
     out = []
     for w in times['words']:
