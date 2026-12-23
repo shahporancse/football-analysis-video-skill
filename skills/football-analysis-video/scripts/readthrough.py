@@ -77,7 +77,7 @@ def claims(text):
     return out
 
 
-def page(film, name, long=True):
+def page(film, name, long=True, more=()):
     parts = split(film)
     n = len(film['words'])
     out = [f'# {name}: the voice-over', '', f"{clock(film['total'])}, {n} words. Read it aloud once from top to bottom before looking at the notes.", '']
@@ -85,7 +85,7 @@ def page(film, name, long=True):
         out += ['Goals at ' + ', '.join(clock(g) for g in film['goals']), '']
     for i, (s, ws) in enumerate(parts, 1):
         out += [f"## {i}. {s['title']}  ({clock(s['start'])} to {clock(s['end'])}, {s['name']})", '', ' '.join(w['text'] for w in ws) or '(no voice)', '']
-    notes = problems(film, long)
+    notes = problems(film, long) + list(more)
     out += ['## Look at twice', ''] + [f'- {x}' for x in notes or ['nothing found by the program; that says nothing about whether it is true']] + ['']
     out += ['## Claims to check', '', 'Against the sources, and against each other: does a later section say the opposite? After ← is a word that leaves no exception.', '']
     for s, ws in parts:

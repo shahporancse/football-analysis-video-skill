@@ -3,6 +3,7 @@
 
   fav.py new <folder> [--style stadium|flat]      start a match folder from the template of that look
   fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
+  fav.py research "Arsenal vs Man Utd" --out <match>/research   YouTube videos about one match, their transcripts, preview pictures and free photos (--date 2026-12-20, --photos "Name, Name")
   fav.py topics <channel links> --out <folder>    which videos of other channels beat their usual views (--min 2, --last 40, --shorts)
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
   fav.py list       --match <folder> [--format F]    sections with their start times and lengths
@@ -131,7 +132,7 @@ def flat(args, out):
     if args.cmd == 'check' and code in (0, 2):      # 2: the film is fine but a frame has a problem
         import openings, readthrough
         film = times(args, out)
-        for m in openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long'):
+        for m in openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long') + copied(args, film):
             print('  warning:', m)
     return code
 
@@ -184,10 +185,18 @@ def save_times(args, out):
         json.dump(times(args, out), fh, ensure_ascii=False)
 
 
+def copied(args, film):
+    """Sentences that are too close to a transcript in research/."""
+    import research
+    said = ' '.join(w['text'] for w in film['words'])
+    return [f'"{ours}" is word for word in {whose}; say it in our own words' for ours, whose in research.borrowed(said, os.path.join(args.match, 'research', 'transcripts'))]
+
+
 def cmd_script(args, out):
     import readthrough
     os.makedirs(out, exist_ok=True)
-    text = readthrough.page(times(args, out), os.path.basename(args.match), args.format == 'long')
+    film = times(args, out)
+    text = readthrough.page(film, os.path.basename(args.match), args.format == 'long', copied(args, film))
     path = os.path.join(out, f'script_{args.format}.md')
     with open(path, 'w', encoding='utf-8') as fh:
         fh.write(text)
@@ -399,7 +408,7 @@ def cmd_package(args, out):
 def cmd_check(args, out):
     import check, openings, readthrough
     film = times(args, out)
-    sys.exit(check.run(openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long')))
+    sys.exit(check.run(openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long') + copied(args, film)))
 
 
 def main():
@@ -412,6 +421,12 @@ def main():
     r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
     r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
     r.add_argument('--to', dest='end', type=float, help='seconds')
+    s = sub.add_parser('research')
+    s.add_argument('teams', help='"Arsenal vs Manchester United"; a score in the middle is fine')
+    s.add_argument('--out', required=True, help='usually <match>/research')
+    s.add_argument('--date', help='day of the match, 2026-12-20: keeps earlier meetings out')
+    s.add_argument('--videos', type=int, default=6, help='how many transcripts to get')
+    s.add_argument('--photos', default='', help='people and places to find free photos of, comma-separated')
     t = sub.add_parser('topics')
     t.add_argument('source', nargs='+', help='YouTube channel links or @names, or a JSON file with channel, title and views of each video')
     t.add_argument('--out', required=True)
@@ -444,6 +459,9 @@ def main():
     if args.cmd == 'reference':
         import reference
         return reference.run(args.source, args.out, args.every, args.start, args.end)
+    if args.cmd == 'research':
+        import research
+        return research.run(args.teams, args.out, args.date, None, args.videos, [n.strip() for n in args.photos.split(',') if n.strip()])
     if args.cmd == 'topics':
         import topics
         return topics.run(args.source, args.out, args.last, args.min, args.shorts)

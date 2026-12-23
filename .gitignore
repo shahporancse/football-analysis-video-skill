@@ -8,3 +8,5 @@ build_*/
 *.wav
 **/img/*.jpg
 **/img/*.png
+# other people's transcripts and pictures
+research/

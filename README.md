@@ -1,8 +1,8 @@
 # Football Analysis Video Skill for Claude
 
-Name two teams and a platform. Claude makes the tactical video, the thumbnail and the text to post with it.
+Name a match. Claude does the research, then makes the tactical video, the thumbnail and the text to post with it.
 
-It looks up the match and what analysts wrote about it, finds the reason it was won, writes the commentary, animates every goal and renders the MP4.
+It looks through YouTube videos, match reports and stats, finds the reason the match was won, writes the commentary, animates every goal and renders the MP4.
 The players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
 
 ## Demos and prompts
@@ -86,8 +86,21 @@ Every finished video comes with its own package. You don't have to ask for it:
 
 The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views: one big face, one moment on the pitch, one to three words. The notes are in the skill, so Claude doesn't have to search again. No thumbnail can promise views.
 
+## One match name is enough
+
+"Make a video about Arsenal vs Man United" starts all of this without another question:
+
+1. Finds the match, and the YouTube videos about it. An older meeting with the same score is left out
+2. Gets their transcripts, to see what others noticed and where they disagree
+3. Searches match reports, line-ups, team and player stats, and tactical write-ups
+4. Finds photos with a free licence, with the credit ready for the description
+5. Compares everything, then writes its own script. Sentences that are too close to another video are named
+
+Transcripts need your own computer, because YouTube refuses them to cloud servers. Without them Claude works from the reports and stats.
+
 ## Keep viewers, and learn from every video
 
+- **The whole script on one page**, with every number and every "never" or "nobody" listed to check, and a warning when the first goal comes too late
 - **Five opening lines** to choose from, printed in the storyboard. They start with the reason, not with the score everyone knows
 - **What to make next**: "Which videos work for @FootballMadeSimple and @TheAthleticFC right now?" Claude compares each video with what that channel usually gets, and proposes three ideas
 - **Where viewers leave**: download the audience retention file from YouTube Studio and give it to Claude. It names the section, the second and the words, such as "3:12, Head-to-head: lost 4.1"
@@ -136,36 +149,65 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 
 ### Then just ask
 
-Use the prompts above with your own match, or for example:
+The match name is enough. Claude finds the videos, reports, stats and photos, and writes the script:
+
+```text
+Arsenal vs Manchester United
+```
+
+**Say more when you want something special**
+
+```text
+Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.
+```
+
+```text
+Research Arsenal vs Manchester United first: YouTube videos and their transcripts, match reports, stats and photos.
+Show me what everybody says, what they disagree on, and what nobody has explained. Then write the script. No video yet.
+```
 
 ```text
 Show how the second goal could have been stopped, and a shot map of who deserved to win.
 ```
 
 ```text
-Manchester United vs Arsenal. Make it for YouTube and TikTok.
-```
-
-```text
-Make only a Short about why Barcelona's high line kept getting beaten yesterday.
-```
-
-```text
-Explain how a high press works, for Instagram Reels. Not about one match.
-```
-
-```text
 Make a Short about Bangladesh vs India in Bangla: voice, captions and all the text on screen.
 ```
+
+**Not about one match**
+
+```text
+Explain how a high press works, for Instagram Reels.
+```
+
+```text
+Why does Barcelona's high line keep getting beaten? Use real examples from this season.
+```
+
+**Follow a style you like**
 
 ```text
 Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.
 ```
 
+**Before and after the video**
+
+```text
+What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.
+```
+
+```text
+Read the whole script once more like an analyst. What is wrong, repeated or not proven?
+```
+
+```text
+Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?
+```
+
 ### What happens next
 
-1. Claude searches for the line-ups, kits, goals, stats and tactical write-ups, and checks each goal in two match reports.
-2. It writes the commentary around one tactical idea.
+1. Claude collects the YouTube videos, transcripts, reports, line-ups, kits, stats and photos, and checks each goal in two match reports.
+2. It compares them and writes its own commentary around one tactical idea.
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
 4. It adds the voice, renders the videos and checks them.
 5. The thumbnails, titles, description, hashtags and tags come out with the video. You upload.

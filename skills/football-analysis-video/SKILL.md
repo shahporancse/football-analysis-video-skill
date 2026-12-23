@@ -8,7 +8,7 @@ description: >-
   shares a YouTube link as the style to follow for one, or
   asks what football video to make next or where viewers stopped watching one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp for YouTube reference videos (on the user's own computer) and for `topics`.
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp for YouTube reference videos and transcripts (on the user's own computer), `research` and `topics`.
 ---
 
 # Football analysis video
@@ -51,6 +51,7 @@ Both renderers are finished and tested. Don't write a new one: the work for each
 ```bash
 python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun [--style flat]   # match folder from the template
 python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
+python SKILL/scripts/fav.py research "<team> vs <team>" --out <match>/research --date <day>   # videos about the match, transcripts, previews, free photos
 python SKILL/scripts/fav.py topics <channels> --out <folder>          # which videos beat their own channel's usual views
 python SKILL/scripts/fav.py check      --match <folder> [--format F]
 python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
@@ -82,8 +83,9 @@ When the user gives a video they like, read [references/reference-video.md](refe
 Take its ideas on order, pace, camera and graphics; make the pictures and words our own. No reference: skip this step.
 
 ### 1. Establish the facts
-Read [references/research.md](references/research.md). Find line-ups, shirt numbers, **the kit each side actually wore**, how every goal
-was built, team and player stats, and **what analysts wrote about the tactics**. Two team names are enough: search for all of this without being asked. Confirm each goal's build-up in two match reports before animating it: a confident animation of a move that
+**"Make a video about Arsenal vs Man United" is a complete order.** Read [references/research.md](references/research.md) and do all of it without asking: find the match, run `research` for the YouTube videos, transcripts and photos, search the web for reports and stats, compare them, then write the script.
+Find line-ups, shirt numbers, **the kit each side actually wore**, how every goal
+was built, team and player stats, and **what analysts wrote about the tactics**. Confirm each goal's build-up in two match reports before animating it: a confident animation of a move that
 never happened is the worst failure this skill can produce. Put every site used in `sources`, and every number you show in `facts` as `{"claim": "Shots 12-7", "url": "..."}`: `check` then warns about any stat on screen that no fact contains.
 
 ### 2. Find the argument
