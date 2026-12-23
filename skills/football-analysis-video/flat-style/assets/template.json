@@ -7,6 +7,11 @@
  "info": "Example Cup • Rivertown Park • Matchday 1",
  "boards": "MATCH ANALYSIS",
  "thumbnail": { "long": [{ "at": 12, "lines": ["TOO HIGH"], "player": "home.9", "mood": "happy" }] },
+ "openings": [
+  "One pass broke the whole defence. This is how Rivertown won it.",
+  "Watch the Lakeside line. It steps up, and nobody presses the ball.",
+  "Why was Kane-Ross all alone?"
+ ],
  "post": {
   "titles": ["How Rivertown Beat Lakeside's High Line", "Why Lakeside's Defence Stepped Up Too Soon", "Rivertown 2-1 Lakeside: The Goal Explained"],
   "summary": "Rivertown beat Lakeside 2-1 with one pass behind a high line. When the line stepped up, who ran, and what should have happened.",

@@ -26,7 +26,8 @@ Use this instead of searching again. Look afresh only when the user asks, or whe
 - 9 put one word in capitals ("How Carrick Has TRANSFORMED Man Utd"). One word, never the sentence.
 - They make a claim that the video then proves: "Why Nobody Can Stop Arteta's NEW Tactics".
 
-These are habits of successful videos, not a promise of views.
+These are habits of successful videos, not a promise of views. *How* and *Why* are just as common among the same channels' ordinary videos (158 videos of four channels, December 2026),
+so the word alone does nothing: the subject and the claim do. What gets far above a channel's usual views right now: `topics`, see [learn.md](learn.md).
 
 ## Thumbnail
 

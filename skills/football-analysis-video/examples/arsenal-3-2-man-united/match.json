@@ -54,6 +54,16 @@
    ],
    "credits": "Sound: ElevenLabs."
  },
+  "openings": {
+    "long": [
+      "Look at Mazraoui. He is watching the ball. Hincapié is already behind him, and Man United never fix it.",
+      "One full-back, two attackers, and nobody coming to help. That is how Arsenal took Man United apart.",
+      "Man United had the better chances. Two point five four expected goals, to Arsenal's one point zero nine. And they lost.",
+      "Why did nobody run with Hincapié? The answer explains more than one goal.",
+      "It looked like a wild game with five goals. For Man United's defence it was the same mistake, again and again."
+    ],
+    "short": ["Mazraoui never looked behind him.", "One Man United full-back. Two attackers. No help.", "United won the chances. Arsenal won the match."]
+  },
   "goals": [
     {"minute": "7'", "at": 7, "team": "home", "name": "TZOLIS"},
     {"minute": "32'", "at": 32, "team": "home", "name": "HINCAPIÉ"},

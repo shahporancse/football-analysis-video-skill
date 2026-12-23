@@ -94,8 +94,8 @@ def football(sc):
     return out
 
 
-def run():
-    errors, warnings = [], []
+def run(more=()):
+    errors, warnings = [], list(more)
     goals = CFG['goals']
     tally = [sum(g['team'] == t for g in goals) for t in ('home', 'away')]
     if TOPIC and goals:

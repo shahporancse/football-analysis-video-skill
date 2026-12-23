@@ -3,6 +3,7 @@
 
   fav.py new <folder> [--style stadium|flat]      start a match folder from the template of that look
   fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
+  fav.py topics <channel links> --out <folder>    which videos of other channels beat their usual views (--min 2, --last 40, --shorts)
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
   fav.py list       --match <folder> [--format F]    sections with their start times and lengths
   fav.py still      --match <folder> [--format F] --part 3 --at 4.5,9 [--out stills]
@@ -13,6 +14,8 @@
   fav.py qc         --match <folder> [--format F] [--file video.mp4]   measures the finished MP4: size, length, sound, black or stuck picture
   fav.py thumbnail  --match <folder> [--format F]    only the thumbnails or covers, from match.json "thumbnail" or picked automatically
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
+  fav.py openings   --match <folder> [--format F]    the first lines to choose from, and what to watch for in each
+  fav.py retention  --match <folder> [--format F] --file <export.zip>   where viewers left, by section, from YouTube Studio (--length 5:56 if it was cut after the render)
 
 --format is a shape or a platform:
   long   1920x1080  youtube, facebook-video            scenes.py LONG (the default)
@@ -106,11 +109,15 @@ def is_flat(match):
         sys.exit(f'{os.path.join(match, "match.json")} is not valid JSON: {e}')
 
 
-def flat(args, out):
-    if args.cmd == 'package':
-        return flat_package(args, out)
+def flat_file(args):
     shape, names = FLAT[args.format]
-    file = next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f) or f.endswith('match.json'))
+    return shape, next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f) or f.endswith('match.json'))
+
+
+def flat(args, out):
+    if args.cmd in ('package', 'openings', 'retention'):
+        return {'package': flat_package, 'openings': cmd_openings, 'retention': cmd_retention}[args.cmd](args, out) or 0
+    shape, file = flat_file(args)
     more = ['--quality', args.quality] if args.cmd == 'render' else []
     if args.cmd == 'still':
         stills = os.path.abspath(args.out or os.path.join(out, 'stills'))
@@ -118,7 +125,12 @@ def flat(args, out):
         more = ['--at', args.at, '--stills', stills]
     code = node(args.cmd, file, '--format', shape, '--name', args.format, '--out', out, *more)
     if args.cmd == 'render' and not code:
+        save_times(args, out)
         flat_package(args, out)
+    if args.cmd == 'check' and code in (0, 2):      # 2: the film is fine but a frame has a problem
+        import openings
+        for m in openings.problems(settings(args), openings.spoken(times(args, out)), args.format):
+            print('  warning:', m)
     return code
 
 
@@ -127,8 +139,7 @@ def flat_package(args, out):
     ask = argparse.Namespace(**{**vars(args), 'cmd': 'thumbnail'})
     flat(ask, out)
     thumbs = sorted(glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')))
-    shape, names = FLAT[args.format]
-    file = next(f for f in (os.path.join(args.match, n + '.json') for n in names) if os.path.exists(f))
+    shape, file = flat_file(args)
     chapters = []
     if args.format == 'long':
         r = subprocess.run([shutil.which('node'), os.path.join(HERE, '..', 'flat-style', 'scripts', 'football.mjs'), 'chapters', file, '--format', shape, '--name', args.format, '--out', out], capture_output=True, text=True, encoding='utf-8')
@@ -136,6 +147,70 @@ def flat_package(args, out):
     with open(file, encoding='utf-8') as fh:
         package.write(json.load(fh), out, args.called, args.format, chapters, thumbs)
     return 0
+
+
+def settings(args):
+    file = flat_file(args)[1] if is_flat(args.match) else os.path.join(args.match, 'match.json')
+    with open(file, encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def times(args, out):
+    """When each section starts and each word is said, in seconds of film."""
+    if is_flat(args.match):
+        shape, file = flat_file(args)
+        r = subprocess.run([shutil.which('node') or sys.exit('The flat look needs Node.js 22 or newer.'), os.path.join(HERE, '..', 'flat-style', 'scripts', 'football.mjs'), 'times', file,
+                            '--format', shape, '--name', args.format, '--out', out], capture_output=True, text=True, encoding='utf-8')
+        if r.returncode:
+            sys.exit(r.stderr or r.stdout)
+        return json.loads(r.stdout.splitlines()[-1])
+    from film import parts
+    import package
+    t, sections, words = 0.0, [], []
+    for p in parts():
+        sections.append({'name': p.name, 'title': package.proper(p.chip[0]) if p.chip else 'Intro' if not sections else p.name, 'start': round(t, 2), 'end': round(t + p.frames / 30, 2)})
+        words += [{'t': round(t + p.va + w['start'], 2), 'text': w['text']} for w in p.words if not w['text'].startswith('[')]
+        t += p.frames / 30
+    return {'total': round(t, 2), 'sections': sections, 'words': words}
+
+
+def save_times(args, out):
+    """Kept with the video, so that `retention` months later knows the film as it was uploaded, not as the match folder is by then."""
+    with open(os.path.join(out, f'times_{args.format}.json'), 'w', encoding='utf-8') as fh:
+        json.dump(times(args, out), fh, ensure_ascii=False)
+
+
+def cmd_openings(args, out):
+    import openings
+    try:
+        said = openings.spoken(times(args, out))
+    except (Exception, SystemExit) as e:    # the lines are written before the scenes are, so half-finished scenes are normal here
+        said = ''
+        print(f'note: the voice-over could not be read yet ({e})')
+    openings.report(settings(args), args.format, said)
+
+
+def cmd_retention(args, out):
+    import retention
+    kept = os.path.join(out, f'times_{args.format}.json')
+    if os.path.exists(kept):
+        with open(kept, encoding='utf-8') as fh:
+            film = json.load(fh)
+    else:
+        film = times(args, out)
+        print('note: no times from a render in out/, so this uses the match folder as it is now')
+    length = None
+    if args.length:
+        length = sum(float(x) * 60 ** i for i, x in enumerate(reversed(args.length.split(':'))))
+        if abs(length - film['total']) > 2:
+            print(f"warning: the film was {mmss(film['total'])}, the upload is {mmss(length)}. The sections are stretched to fit, so they are only right if nothing was cut out or added.")
+    curve, detail = retention.load(args.file)
+    text = retention.write(retention.read(curve, detail, film, length), os.path.basename(args.match))
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, f'retention_{args.format}.md')
+    with open(path, 'w', encoding='utf-8') as fh:
+        fh.write(text)
+    print(text + '\n' + path)
 
 
 def cmd_list(args, out):
@@ -187,6 +262,7 @@ def cmd_storyboard(args, out):
     from config import CFG
     from engine import ANTON, BCB, HOME_COL, font
     from film import parts
+    from openings import options
     ps = parts()
     fr = [0.1, 0.3, 0.5, 0.7, 0.9] if args.format != 'long' else [0.12, 0.42, 0.72, 0.93]
     fw, fh, cols = {'short': (300, 533, 5), 'feed': (300, 375, 5), 'long': (800, 450, 2)}[args.format]
@@ -200,6 +276,8 @@ def cmd_storyboard(args, out):
         wide = 95 if args.format != 'long' else 120
         plan = CFG.get('plan', {}).get(p.name)
         lines = (['WHY IT IS HERE:'] + textwrap.wrap(plan['why'], wide) if plan else []) + ['VOICE-OVER:'] + textwrap.wrap(p.text, wide)
+        if not i and options(CFG, args.format):
+            lines += ['OPENING LINES TO CHOOSE FROM:'] + [x for k, o in enumerate(options(CFG, args.format), 1) for x in textwrap.wrap(f'{k}. {o}', wide)]
         rows = -(-len(fr) // cols)
         pg = Image.new('RGB', (cols * fw + (cols + 1) * 24, 230 + rows * (fh + 24) + 34 * len(lines)), (14, 16, 24))
         dr = ImageDraw.Draw(pg)
@@ -211,7 +289,7 @@ def cmd_storyboard(args, out):
             pg.paste(Image.open(shots[i * len(fr) + k]), (24 + (k % cols) * (fw + 24), 150 + (k // cols) * (fh + 24)))
         y = 160 + rows * (fh + 24)
         for ln in lines:
-            dr.text((40, y), ln, font=font(BCB, 28), fill=(255, 214, 0) if ln in ('VOICE-OVER:', 'WHY IT IS HERE:') else (225, 228, 235)); y += 34
+            dr.text((40, y), ln, font=font(BCB, 28), fill=(255, 214, 0) if ln in ('VOICE-OVER:', 'WHY IT IS HERE:', 'OPENING LINES TO CHOOSE FROM:') else (225, 228, 235)); y += 34
         pages.append(pg); t += p.length
     path = os.path.join(out, f'storyboard_{args.format}.pdf')
     pages[0].save(path, save_all=True, append_images=pages[1:], resolution=100)
@@ -243,6 +321,7 @@ def cmd_render(args, out):
                     '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', final], check=True)
     import qc
     bad = qc.report(final, kind, sum(p.frames for p in ps) / 30)
+    save_times(args, out)
     cmd_package(args, out)
     return bad
 
@@ -304,8 +383,8 @@ def cmd_package(args, out):
 
 
 def cmd_check(args, out):
-    import check
-    sys.exit(check.run())
+    import check, openings
+    sys.exit(check.run(openings.problems(settings(args), openings.spoken(times(args, out)), args.format)))
 
 
 def main():
@@ -318,7 +397,13 @@ def main():
     r.add_argument('--every', type=float, help='seconds between frames; default gives about 120 frames')
     r.add_argument('--from', dest='start', type=float, default=0.0, help='seconds')
     r.add_argument('--to', dest='end', type=float, help='seconds')
-    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package'):
+    t = sub.add_parser('topics')
+    t.add_argument('source', nargs='+', help='YouTube channel links or @names, or a JSON file with channel, title and views of each video')
+    t.add_argument('--out', required=True)
+    t.add_argument('--last', type=int, default=40, help='how many of the newest videos to read per channel')
+    t.add_argument('--min', type=float, default=2.0, help='show videos with at least this many times the usual views')
+    t.add_argument('--shorts', action='store_true', help='the Shorts of the channels in place of the long videos')
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'openings', 'retention'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
@@ -333,6 +418,9 @@ def main():
             p.add_argument('--from', dest='start', type=float, required=True, help='seconds into the section')
             p.add_argument('--to', dest='end', type=float, required=True)
             p.add_argument('--every', type=float, default=0.2)
+        if name == 'retention':
+            p.add_argument('--file', required=True, help='the audience retention download: the zip, its folder, or All.csv')
+            p.add_argument('--length', help='length of the uploaded video, such as 9:58, if it differs from the render')
         if name == 'qc':
             p.add_argument('--file', help='another video file than the one in out/')
         if name == 'render':
@@ -341,6 +429,9 @@ def main():
     if args.cmd == 'reference':
         import reference
         return reference.run(args.source, args.out, args.every, args.start, args.end)
+    if args.cmd == 'topics':
+        import topics
+        return topics.run(args.source, args.out, args.last, args.min, args.shorts)
     if args.cmd == 'new':
         if os.path.exists(args.folder):
             sys.exit(f'{args.folder} already exists')

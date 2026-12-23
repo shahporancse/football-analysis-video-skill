@@ -27,6 +27,14 @@
     "hashtags": ["HomeCity", "AwayTown", "TacticalAnalysis"],
     "search": ["home city vs away town tactical analysis", "home city tactics"]
   },
+  "openings": {
+    "long": [
+      "One goal settled it. But the scoreline hides the real story: Home City found the same space all night.",
+      "Watch the holding midfielder of Home City. Nobody goes near him.",
+      "Why was the winger of Home City always free?"
+    ],
+    "short": ["One Home City pass beat an entire block.", "Nobody pressed him. Home City scored.", "Why was the winger free?"]
+  },
   "goals": [
     {"minute": "23'", "at": 23, "team": "home", "name": "WINGER"}
   ],
@@ -49,12 +57,12 @@
     "short_hook": {"short": true, "seconds": 5, "why": "A reason to stay in under eight words", "see": "Two big lines", "camera": "Whole stadium"}
   },
   "narration": {
-    "intro": "One goal settled it. But the scoreline hides the real story: the same space, open all night.",
+    "intro": "One goal settled it. But the scoreline hides the real story: Home City found the same space all night.",
     "lineups": "Home City set up in a four-two-three-one. Away Town drop into a four-four-two without the ball, two compact banks of four.",
     "goal1": "Watch the holding midfielder. Nobody presses him, so he has time to look up. The full-back steps in to help, and that leaves the winger free outside. One pass, one touch, and it is one-nil.",
     "stats": "The numbers agree. Home City had twelve shots to seven, and the better chances.",
     "verdict": "Until Away Town press the passer, teams will keep finding that space. Who was your man of the match?",
-    "short_hook": "One pass beat an entire block. Here is how."
+    "short_hook": "One Home City pass beat an entire block. Here is how."
   },
   "strips": {
     "goal1": {"t0": 9.0, "t1": 13.0, "pid": "h11", "tag": "SCORER", "stats": [["1", "GOAL"], ["3", "SHOTS"]], "extra": "ASSIST: HOLDER"}

@@ -2,7 +2,7 @@
 
 | # | Section | Seconds | Shows |
 |---|---|---|---|
-| 1 | Intro | 20 | Score card, then the argument in three big lines |
+| 1 | Intro | 20 | The opening line and its picture, then the score card and the argument in big lines. See [openings.md](openings.md) |
 | 2 | Context | 30 | Table positions, last five results, what was at stake |
 | 3 | Head-to-head and stadium | 30 | Record, last meeting, venue |
 | 4 | Line-ups and shapes | 35 | Players ringed line by line; the shape without the ball |

@@ -92,6 +92,7 @@ The captions sit at the bottom (y 940-1000) and the stat strip at y 746-900: kee
   yellow, so give the club's darker colour), `ui` (overrides the shade used for bars on dark cards). Crowd and boards follow the shirts automatically.
 - `strips`: scene name → the player stat strip: `t0`, `t1`, `pid`, `tag`, up to three `stats`, optional `extra`. Call `add_strip(sc)` in the scene.
 - `player_size`: how big the players are drawn, 1.0 by default. They are already drawn larger than life in wide shots so they stay visible on a phone; try 1.15 for bigger, 0.85 for more space in a crowded box.
+- `openings`: first lines to choose from, see [openings.md](openings.md).
 - `goals`: in order, with `at` in minutes for the Short's tracker. `sources`: every site used. `facts`: `{claim, url}` for the numbers shown; `check` compares them with the strips and stats tables. `narration`: the voice-over by section. `plan`: why each section is there, see [script.md](script.md). `shots`, `xg`, `shots_source`: the shot map, see [analysis.md](analysis.md).
 
 ## A goal, step by step

@@ -12,6 +12,10 @@ Answer these in one sentence each before writing the voice-over:
 The headline should be something the scoreline does not say. "United's full-backs were left one against two all night" is an argument.
 "Arsenal won a thriller" is not.
 
+## Write five openings
+
+Before anything else, write five first lines of different kinds and choose one: [openings.md](openings.md). The rest of the script has to deliver what that line promises.
+
 ## Plan the sections before writing them
 
 Write one entry per section into `match.json` → `plan`, before any voice-over or animation. A weak section is free to cut here and costs an hour later.

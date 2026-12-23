@@ -4,7 +4,7 @@ A Short is the full tactical story, not a highlights reel. Every goal keeps its 
 
 | Part | Seconds | Content |
 |---|---|---|
-| Hook | 5-10 | The surprise in under eight words, then the score card |
+| Hook | 5-10 | The surprise in under eight words, then the score card. See [openings.md](openings.md) |
 | Each goal | 20-28 | The long video's scene, same voice, reframed |
 | The pattern | 20 | If one weakness explains several goals |
 | Outro | 15-20 | Two or three stats, the key players, the table, follow |

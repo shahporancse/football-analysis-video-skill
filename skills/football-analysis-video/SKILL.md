@@ -6,8 +6,9 @@ description: >-
   player stats, shot maps with an xG timeline, formation changes, a rewind that shows how a goal could have been stopped, commentator voice-over and captions, in two looks: stadium (default) and flat. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
   goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
   shares a YouTube link as the style to follow for one, or
+  asks what football video to make next or where viewers stopped watching one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp, on the user's own computer, for YouTube reference videos.
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp for YouTube reference videos (on the user's own computer) and for `topics`.
 ---
 
 # Football analysis video
@@ -50,6 +51,7 @@ Both renderers are finished and tested. Don't write a new one: the work for each
 ```bash
 python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun [--style flat]   # match folder from the template
 python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
+python SKILL/scripts/fav.py topics <channels> --out <folder>          # which videos beat their own channel's usual views
 python SKILL/scripts/fav.py check      --match <folder> [--format F]
 python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
 python SKILL/scripts/fav.py storyboard --match <folder> [--format F]
@@ -58,6 +60,8 @@ python SKILL/scripts/fav.py render     --match <folder> [--format F]
 python SKILL/scripts/fav.py qc         --match <folder> [--format F]   # measures the finished MP4
 python SKILL/scripts/fav.py package    --match <folder> [--format F]   # thumbnails and posting text; render does this by itself
 python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]   # only the thumbnails
+python SKILL/scripts/fav.py openings   --match <folder> [--format F]   # the first lines to choose from
+python SKILL/scripts/fav.py retention  --match <folder> [--format F] --file <zip>   # where viewers left, from YouTube Studio
 ```
 
 In the stadium look, a match folder holds `match.json` (teams, kits, players, goals, stats, narration), `breakdown.py` (goal scenes both videos share),
@@ -71,7 +75,8 @@ Read its `breakdown.py` before writing your first goal scene; it is the quality 
 
 Work in this order. Each step is cheap to redo; the ones after it are not.
 
-### 0. Study the reference video, if there is one
+### 0. Start from what is known
+If there is a `channel.md` next to the match folders, read it: it holds what earlier videos taught. If the user doesn't know what to make, or asks what works right now, use `topics` as in [references/learn.md](references/learn.md) and propose three ideas.
 When the user gives a video they like, read [references/reference-video.md](references/reference-video.md), turn it into frame sheets and look at every sheet.
 Take its ideas on order, pace, camera and graphics; make the pictures and words our own. No reference: skip this step.
 
@@ -82,7 +87,7 @@ never happened is the worst failure this skill can produce. Put every site used 
 
 ### 2. Find the argument
 Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result. Then write the shot plan into `match.json` → `plan`: one line per section on why it is there,
-what we see and the camera. Cut any section without a reason. Then write the voice-over into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
+what we see and the camera. Cut any section without a reason. Write five opening lines into `openings`, best first, as in [references/openings.md](references/openings.md): start with the reason, not with the result or a greeting. Then write the voice-over into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
 
 ### 3. Animate
 Read [references/scenes.md](references/scenes.md). Fill in `match.json`, then write the scenes.
@@ -112,6 +117,10 @@ Look at each thumbnail, large and at 200 pixels wide. After a change, `package` 
 
 Deliver the MP4s, the thumbnails and `post_<format>.md`. The description lists the sources and says that player positions are reconstructed from match reports,
 and an honest note on anything you could not verify.
+
+### 8. After the upload
+Tell the user that after two days or more they can download the audience retention file from YouTube Studio and give it to you. `retention` then names the sections and words where people left:
+read [references/learn.md](references/learn.md), suggest the one change that matters most, and note it in `channel.md` for the next video.
 
 ## Rules that come from real mistakes
 

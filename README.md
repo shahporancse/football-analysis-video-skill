@@ -86,6 +86,13 @@ Every finished video comes with its own package. You don't have to ask for it:
 
 The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views: one big face, one moment on the pitch, one to three words. The notes are in the skill, so Claude doesn't have to search again. No thumbnail can promise views.
 
+## Keep viewers, and learn from every video
+
+- **Five opening lines** to choose from, printed in the storyboard. They start with the reason, not with the score everyone knows
+- **What to make next**: "Which videos work for @FootballMadeSimple and @TheAthleticFC right now?" Claude compares each video with what that channel usually gets, and proposes three ideas
+- **Where viewers leave**: download the audience retention file from YouTube Studio and give it to Claude. It names the section, the second and the words, such as "3:12, Head-to-head: lost 4.1"
+- **A channel notebook**: what each video taught, read again before the next one
+
 ## What else you get
 
 - **Tactics, not highlights**: freeze-frames, passing lanes, open space, defensive lines, runs nobody tracked
@@ -210,7 +217,7 @@ The examples have no voice or sound files, so they render silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, rewinds and shot maps, audio, review checklist
+├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, openings, rewinds and shot maps, learning from results, audio, review checklist
 ├── scripts/         the stadium renderer, and fav.py, the one command for both looks
 ├── flat-style/      the flat renderer
 ├── assets/          fonts and the starter match
