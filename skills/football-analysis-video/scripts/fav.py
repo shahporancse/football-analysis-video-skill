@@ -17,6 +17,7 @@
   fav.py chapters   --match <folder>              chapter lines for the YouTube description
   fav.py script     --match <folder> [--format F]    the whole voice-over on one page, with late goals, repeats and the claims to check
   fav.py openings   --match <folder> [--format F]    the first lines to choose from, and what to watch for in each
+  fav.py voice      --match <folder>              a free draft voice for every section (--voice bm_george, --only goal1,goal2); --lines prints the text for ElevenLabs
   fav.py retention  --match <folder> [--format F] --file <export.zip>   where viewers left, by section, from YouTube Studio (--length 5:56 if it was cut after the render)
 
 --format is a shape or a platform:
@@ -360,7 +361,7 @@ def cmd_qc(args, out):
 
 def cmd_thumbnail(args, out):
     import thumbnail
-    imgs, paths = thumbnail.make(args.format), []
+    imgs, paths = thumbnail.make(args.format, out), []
     for old in glob.glob(os.path.join(out, f'thumbnail_{args.format}*.jpg')):
         os.remove(old)
     for i, img in enumerate(imgs, 1):
@@ -405,6 +406,17 @@ def cmd_package(args, out):
     package.write(CFG, out, args.called, args.format, chapter_lines() if args.format == 'long' else [], thumbs)
 
 
+def cmd_voice(args, out):
+    import voice
+    from config import AUDIO, CFG
+    if args.lines:
+        text = voice.lines(CFG)
+        for name, line in text:
+            print(f'## {name}\n{line}\n')
+        return print(f'{sum(len(line) for _, line in text):,} characters')
+    voice.run(CFG, AUDIO, args.voice, args.speed, [n for n in args.only.split(',') if n])
+
+
 def cmd_check(args, out):
     import check, openings, readthrough
     film = times(args, out)
@@ -433,7 +445,7 @@ def main():
     t.add_argument('--last', type=int, default=40, help='how many of the newest videos to read per channel')
     t.add_argument('--min', type=float, default=2.0, help='show videos with at least this many times the usual views')
     t.add_argument('--shorts', action='store_true', help='the Shorts of the channels in place of the long videos')
-    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'script', 'openings', 'retention'):
+    for name in ('check', 'list', 'still', 'motion', 'storyboard', 'render', 'qc', 'thumbnail', 'chapters', 'package', 'script', 'openings', 'retention', 'voice'):
         p = sub.add_parser(name)
         p.add_argument('--match', required=True)
         p.add_argument('--format', choices=sorted(FORMATS), default='long', metavar='F')
@@ -451,6 +463,11 @@ def main():
         if name == 'retention':
             p.add_argument('--file', required=True, help='the audience retention download: the zip, its folder, or All.csv')
             p.add_argument('--length', help='length of the uploaded video, such as 9:58, if it differs from the render')
+        if name == 'voice':
+            p.add_argument('--voice', help='another Kokoro voice, such as bm_fable or am_michael')
+            p.add_argument('--speed', type=float, default=1.0)
+            p.add_argument('--only', default='', help='sections to record, comma-separated')
+            p.add_argument('--lines', action='store_true', help='print the text for ElevenLabs, names in IPA; records nothing')
         if name == 'qc':
             p.add_argument('--file', help='another video file than the one in out/')
         if name == 'render':

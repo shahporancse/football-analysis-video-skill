@@ -9,7 +9,7 @@ match.json (a list makes options 1, 2, 3 to test against each other; one object 
   score    true shows the result        kicker  a small line above the words
 Without rings, arrows and zone it reuses what the scene marks at that moment. Without "thumbnail" it picks freeze-frames itself.
 """
-import copy, math, os
+import copy, importlib.util, json, math, os, shutil, subprocess, sys
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 from config import CFG, FEED, MATCH_DIR, TOPIC, VERT, say
 from engine import *
@@ -108,8 +108,8 @@ def aim(points, box):
     return cam
 
 
-def pitch(p, s, box):
-    from film import renderer
+def moment(p, s):
+    """The scene at that second and what to mark in it."""
     st, sc = s['at'], copy.copy(p.sc)
     t = sc.play_t(st)
     P = lambda q: tuple(sc.ppos(q, t)) if isinstance(q, str) else tuple(q)
@@ -132,6 +132,13 @@ def pitch(p, s, box):
         zones = zones if 'zone' not in s and not rings else []
     if 'zone' in s:
         zones = [dict(type='zone', poly=s['zone'])] if s['zone'] else []
+    return sc, t, P, rings, arrows, zones, big
+
+
+def pitch(p, s, box):
+    from film import renderer
+    st = s['at']
+    sc, t, P, rings, arrows, zones, big = moment(p, s)
     star = s.get('player')
     sc.ov = [{**z, 'fill': 120, 'col': RED, 'pulse': False, **{k: big[k] for k in ('t0', 't1')}} for z in zones]
     sc.ov += [dict(type='ring', p=q, r=1.9, fill=215, col=RED if q == star else YEL, t0=big['t0'], t1=big['t1']) for q in rings]
@@ -283,6 +290,69 @@ def label(lines, width, size):
     return base.rotate(2.2, resample=Image.BICUBIC, expand=True)
 
 
+# ------------------------------------------------------------------ the 3D picture
+def blender():
+    """How to run thumbnail3d.py here, or None: the bpy package first, then an installed Blender."""
+    if importlib.util.find_spec('bpy'):
+        return [sys.executable]
+    exe = os.environ.get('BLENDER') or shutil.which('blender')
+    return [exe, '-b', '--factory-startup', '-P'] if exe else None
+
+
+def draw3d(p, s, run, job):
+    """The same idea with 3D players in a 3D stadium."""
+    sc, t, P, rings, arrows, zones, _ = moment(p, s)
+    star, n = s.get('player'), len(s['lines'])
+    def look(pid):
+        team, num, name, skin, hair, style = PLAYERS[pid]
+        k = TEAM[team]
+        return dict(name=pid, number=num, skin=SKINS[skin], hair=HAIRS[hair], style=style, **{q: k[q] for q in ('shirt', 'sleeve', 'shorts', 'socks', 'num', 'trim')})
+    people = []
+    for pid in sc.tracks:
+        (x, y), (x1, y1) = P(pid), sc.ppos(pid, t + 0.25)
+        fast = math.dist((x, y), (x1, y1)) > 0.25
+        # half turned to the camera, so that faces and numbers can be seen
+        turn = math.atan2(y1 - y, x1 - x) if fast else 0
+        turn = 0.75 * math.cos(turn) if fast else (0.45 if PLAYERS[pid][0].startswith('home') else -0.45)
+        people.append(dict(look(pid), x=x, y=y, turn=turn, pose='run' if fast else 'stand', star=pid == star))
+    lines = []
+    for a in arrows:
+        pts = [tuple(q) for q in a['pts']] if a.get('pts') else [P(a['a']), P(a['b'])]
+        lines.append(dict(pts=pts, col=WHITE))
+    points = [P(q) for q in rings] + [q for a in lines for q in (a['pts'][0], a['pts'][-1])] + ([tuple(q) for q in zones[0]['poly']] if zones else [])
+    if VERT:
+        mid = 700 if FEED else 1010
+        tall = 230 + 150 * (n - 1)
+        box, text = (150, 260 if FEED else 520, W - 150, mid - tall - 40), (110, mid - tall, W - 110, mid)
+        hero = dict(x=W * 0.5, y_top=mid + 50, height=(H - mid - 40) * 1.02)
+    else:
+        tall = 300 if n == 1 else 450
+        box, text = (110, 215, 1000 if s.get('mood', 'shocked') == 'shocked' else 1130, H - tall - 120), (70, H - tall - 80, 1040, H - 80)
+        hero = dict(x=1530, y_top=70, height=1010)
+    col = team_col(PLAYERS[star][0]) if star else HOME_COL
+    path = os.path.abspath(job)
+    spec = dict(out=path + '.png', size=[W, H], font=os.path.abspath(font(ANTON, 20).path), home=HOME_COL, away=AWAY_COL, players=people, lines=[say(q) for q in s['lines']],
+                rings=[dict(x=P(q)[0], y=P(q)[1], col=RED if q == star else YEL) for q in rings], arrows=lines, zones=[dict(poly=z['poly'], col=RED) for z in zones],
+                points=points or [sc.ball_pos(t)[:2]], box=box, text_box=text, ball=sc.ball_pos(t)[:2], rim=_towards(col, (255, 255, 255), 0.35),
+                hero=dict(look(star), mood=s.get('mood', 'shocked'), **hero) if star else None, samples=s.get('samples', 24))
+    for k in ('tilt', 'yaw', 'player_scale'):
+        if k in s:
+            spec[k] = s[k]
+    with open(path + '.json', 'w', encoding='utf-8') as fh:
+        json.dump(spec, fh)
+    done = subprocess.run(run + [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'thumbnail3d.py')] + (['--'] if len(run) > 1 else []) + [path + '.json'], capture_output=True, text=True)
+    if not os.path.isfile(spec['out']):
+        raise SystemExit('the 3D thumbnail failed:\n' + (done.stderr or done.stdout)[-1500:])
+    with Image.open(spec['out']) as im:
+        img = im.convert('RGB').resize((W, H), Image.LANCZOS)
+    os.remove(spec['out']); os.remove(path + '.json')
+    # light spills over from bright things, as in a real camera
+    small = img.resize((W // 4, H // 4), Image.BILINEAR)
+    glow = small.point(lambda v: max(0, v - 225) * 6).filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR)
+    img = ImageChops.screen(img, glow.point(lambda v: int(v * 0.35)))
+    return ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(1.12)).enhance(1.06).convert('RGBA')
+
+
 def draw(p, s):
     words = label(s['lines'], 940 if VERT else 1120, 250 if len(s['lines']) == 1 else 190)
     if VERT:   # profile grids cut a 9:16 cover to its middle 3:4, so everything that matters stays inside it
@@ -316,20 +386,39 @@ def draw(p, s):
     if s.get('kicker'):
         put_text(d, (W / 2 if VERT else 70, y - 34), s['kicker'], fit(BCB, 64, s['kicker'], 900), (255, 255, 255), 'mm' if VERT else 'lm', 6)
     if not TOPIC:
-        r, cy = 66, (110 if FEED else 330) if VERT else 100
-        cx = (W / 2 - 80) if VERT else 110
-        if s.get('score'):
-            cx = W / 2 - 170 if VERT else 110
-            d.rounded_rectangle([cx, cy - 58, cx + 340, cy + 58], radius=20, fill=INK)
-            put_text(d, (cx + 170, cy), '{} - {}'.format(*CFG['score']), font(ANTON, 88), (255, 255, 255), 'mm')
-            badge(d, cx + 340, cy, r, 'away')
-        else:
-            badge(d, cx + 124, cy, r, 'away')
-        badge(d, cx, cy, r, 'home')
+        clubs(img, s)
     return img.convert('RGB')
 
 
-def make(kind):
+def clubs(img, s):
+    """The two club badges, or the result with "score": true."""
+    d = ImageDraw.Draw(img)
+    r, cy = 66, (110 if FEED else 330) if VERT else 100
+    cx = (W / 2 - 80) if VERT else 110
+    if s.get('score'):
+        cx = W / 2 - 170 if VERT else 110
+        d.rounded_rectangle([cx, cy - 58, cx + 340, cy + 58], radius=20, fill=INK)
+        put_text(d, (cx + 170, cy), '{} - {}'.format(*CFG['score']), font(ANTON, 88), (255, 255, 255), 'mm')
+        badge(d, cx + 340, cy, r, 'away')
+    else:
+        badge(d, cx + 124, cy, r, 'away')
+    badge(d, cx, cy, r, 'home')
+
+
+def make(kind, out='.'):
+    """All pictures for one shape: in 3D where Blender can run, otherwise drawn flat."""
     from film import parts
-    ps = parts()
-    return [draw(ps[s['part']], s) for s in specs(kind, ps)]
+    ps, run = parts(), blender()
+    todo = specs(kind, ps)
+    if not run and any(not s.get('flat') and not s.get('photo') for s in todo):
+        print('note: Blender is not here, so the thumbnails are flat drawings. For 3D ones: pip install bpy (Python 3.13), or install Blender from blender.org')
+    imgs = []
+    for i, s in enumerate(todo):
+        if not run or s.get('flat') or s.get('photo'):
+            imgs.append(draw(ps[s['part']], s))
+            continue
+        img = draw3d(ps[s['part']], s, run, os.path.join(out, f'.thumbnail3d_{kind}_{i}'))
+        if not TOPIC:
+            clubs(img, s)
+        imgs.append(img.convert('RGB'))
+    return imgs

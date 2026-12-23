@@ -8,7 +8,7 @@ description: >-
   shares a YouTube link as the style to follow for one, or
   asks what football video to make next or where viewers stopped watching one, or
   wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. A text-to-speech tool (e.g. ElevenLabs) for the voice. yt-dlp for YouTube reference videos and transcripts (on the user's own computer), `research` and `topics`.
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. bpy (Blender) for 3D thumbnails and kokoro-onnx for the free draft voice, both from pip. A text-to-speech tool (e.g. ElevenLabs) for the final voice. yt-dlp for YouTube reference videos and transcripts (on the user's own computer), `research` and `topics`.
 ---
 
 # Football analysis video
@@ -61,6 +61,7 @@ python SKILL/scripts/fav.py render     --match <folder> [--format F]
 python SKILL/scripts/fav.py qc         --match <folder> [--format F]   # measures the finished MP4
 python SKILL/scripts/fav.py package    --match <folder> [--format F]   # thumbnails and posting text; render does this by itself
 python SKILL/scripts/fav.py thumbnail  --match <folder> [--format F]   # only the thumbnails
+python SKILL/scripts/fav.py voice      --match <folder>                # free draft voice with word timings; --lines prints the text for ElevenLabs
 python SKILL/scripts/fav.py script     --match <folder> [--format F]   # the whole voice-over on one page, with what to check
 python SKILL/scripts/fav.py openings   --match <folder> [--format F]   # the first lines to choose from
 python SKILL/scripts/fav.py retention  --match <folder> [--format F] --file <zip>   # where viewers left, from YouTube Studio
@@ -106,8 +107,8 @@ anything that looks wrong and then against [references/review.md](references/rev
 paying for a voice or starting a full render. Changing a frame now takes seconds; changing it later means a new render.
 
 ### 5. Voice and sound
-Read [references/audio.md](references/audio.md). Generate one file per section with word timestamps, then rerun `check` and the storyboard:
-real timings differ from the estimate.
+Read [references/audio.md](references/audio.md). First record everything with the free draft voice (`voice`), rerun `check`, render and send that as a draft: real timings differ from the estimate.
+Only when the user is happy with the draft, and has agreed to the cost, record the final voice with ElevenLabs and render again.
 
 ### 6. Render and check the result
 Render every format you chose. On 4 CPU cores expect roughly twice the running time of the video or more. An interrupted render resumes where it stopped.
@@ -117,7 +118,7 @@ Then look at the output itself: a frame every few seconds, and close-together fr
 ### 7. Thumbnail and posting text
 Read [references/publishing.md](references/publishing.md) while you write the script, and fill in `thumbnail` and `post` in `match.json`: three thumbnail ideas, three titles, the summary, hashtags and search words.
 It holds what works on YouTube, so there is no need to search for that again. `render` then writes the thumbnails and `out/post_<format>.md` for every platform without being asked.
-Look at each thumbnail, large and at 200 pixels wide. After a change, `package` makes them again in seconds.
+Thumbnails are 3D, made with Blender: `pip install bpy` before you start. Look at each one, large and at 200 pixels wide. After a change, `thumbnail` makes them again, about a minute each.
 
 Deliver the MP4s, the thumbnails and `post_<format>.md`. The description lists the sources and says that player positions are reconstructed from match reports,
 and an honest note on anything you could not verify.

@@ -77,7 +77,7 @@ Say "in the flat look" or "in the stadium look" in your prompt. Without that, Cl
 
 Every finished video comes with its own package. You don't have to ask for it:
 
-- **Thumbnails**: up to three ideas to choose from, or to test against each other on YouTube
+- **3D thumbnails**: up to three ideas to choose from, or to test against each other on YouTube
 - **Three titles**, built around the tactical idea
 - **A description or caption** with chapters, goals and sources, plus hashtags, YouTube tags and a pinned comment
 - **The right length and number of hashtags** for YouTube, Shorts, Instagram, TikTok or Facebook
@@ -209,8 +209,9 @@ Here is the audience retention file from YouTube Studio. Where did viewers leave
 1. Claude collects the YouTube videos, transcripts, reports, line-ups, kits, stats and photos, and checks each goal in two match reports.
 2. It compares them and writes its own commentary around one tactical idea.
 3. It sends you a storyboard PDF. **You say okay or ask for changes.**
-4. It adds the voice, renders the videos and checks them.
-5. The thumbnails, titles, description, hashtags and tags come out with the video. You upload.
+4. It makes a draft with a free voice, so you can watch the whole video before you pay for anything.
+5. You say okay. It records the final voice with ElevenLabs, renders the videos and checks them.
+6. The thumbnails, titles, description, hashtags and tags come out with the video. You upload.
 
 ## Choose the language
 
@@ -239,7 +240,9 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
 - For the flat look: [Node.js](https://nodejs.org) 22 or newer and Google Chrome. The first run downloads its fonts and video tools through npm
 - For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
-- For the voice and sound: the ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
+- For 3D thumbnails: `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13), or an installed Blender. Without it the thumbnails are flat drawings. The flat look makes 2D thumbnails
+- For the free draft voice: `pip install kokoro-onnx`. It runs on your computer in English, Spanish, French, Italian, Portuguese and Hindi
+- For the final voice and sound: the ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
 
 ## Try it without Claude
 

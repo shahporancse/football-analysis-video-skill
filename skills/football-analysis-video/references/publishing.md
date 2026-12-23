@@ -31,6 +31,11 @@ so the word alone does nothing: the subject and the claim do. What gets far abov
 
 ## Thumbnail
 
+In the stadium look the thumbnails are **3D**: Blender builds the pitch, the stands, all the players where they stand in the scene, the marks, the words and one big face.
+It needs `pip install bpy` (Blender as a Python package; each version of it fits one Python version, now 3.13) or an installed Blender, found on the PATH or through `BLENDER=/path/to/blender`.
+Install it before the first thumbnail. Without it you get the flat drawing and a note that says so: don't deliver that without telling the user. One picture takes about a minute on 4 cores, so work out the idea with a small `"samples": 6` first.
+The flat look has its own 2D thumbnails.
+
 ```json
 "thumbnail": {
   "long": [
@@ -50,8 +55,10 @@ Make three for YouTube, each with a **different idea**, not the same one in othe
 | `player` | The one the words are about, not always the scorer. Circled in red |
 | `mood` | `shocked`, `worried`, `angry` or `happy`. The one who made the mistake is worried, the one who used it is happy |
 | `rings`, `arrows`, `zone` | Players to circle; from-to pairs of players or `[x, y]` in metres; corners of an area. Left out, the scene's own marks are used. The camera moves in on them by itself |
-| `photo` | A cut-out PNG in the match folder, in place of the drawn face. Only if the user has the rights |
-| `score`, `kicker` | `true` shows the result; a small line above the words. Leave both out unless asked |
+| `photo` | A cut-out PNG in the match folder, in place of the drawn face; makes the thumbnail flat. Only if the user has the rights |
+| `tilt`, `yaw`, `player_scale` | 3D camera, only if the automatic view hides something: degrees down, degrees sideways, size of the players on the pitch |
+| `flat` | `true` draws this one in 2D |
+| `score`, `kicker` | `true` shows the result; a small line above the words (flat drawing only). Leave both out unless asked |
 
 In the flat look there is no `part`: `at` is seconds of film, players are written `home.9`, and the film's own marks are used.
 
