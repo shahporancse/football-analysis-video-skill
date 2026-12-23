@@ -7,7 +7,7 @@ The players, pitch and graphics are drawn in code, so there is no AI video gener
 
 ## Demos and prompts
 
-**Click a preview to watch with sound.** Under each is a prompt for that kind of video. Voice, crowd, music and effects were made with [ElevenLabs](https://elevenlabs.io).
+**Click a preview to watch with sound.** Under each is a prompt for that kind of video. Voice, crowd, music and effects were made with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) (referral link).
 
 ### 1. YouTube video, in English
 
@@ -239,7 +239,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 - `pip install -r skills/football-analysis-video/scripts/requirements.txt`
 - For the flat look: [Node.js](https://nodejs.org) 22 or newer and Google Chrome. The first run downloads its fonts and video tools through npm
 - For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
-- For the voice and sound: the [ElevenLabs](https://elevenlabs.io) connector in Claude, with credits on your account. Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
+- For the voice and sound: the ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
 
 ## Try it without Claude
 
@@ -278,7 +278,7 @@ tests/               node --test tests/flat-style.test.mjs, and python -m unitte
 
 The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
 The flat look downloads Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0) and [GSAP](https://gsap.com/standard-license) (its own free licence). They are not part of this repo.
-The demo voice and sounds were generated with [ElevenLabs](https://elevenlabs.io) and are not covered by the MIT license.
+The demo voice and sounds were generated with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) and are not covered by the MIT license.
 
 This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images and audio you have the right to publish.
 Match facts for the Bangla clips: Arseblog News and realmadrid.com. Example stats: FootballFanCast, ESPN, FotMob. Ratings: Sportsdunia. Quotes: Sky Sports interview, via Arseblog and beIN Sports.
