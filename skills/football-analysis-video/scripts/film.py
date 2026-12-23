@@ -21,7 +21,8 @@ class Part:
             import vertical
             self.seg, self.sc = src, vertical.build(src)
             self.name, self.va, self.length = src['name'], src['va'], src['va'] + src['end']
-            self.words, self.chip = self.sc.vwords, src.get('headline')
+            self.words = [w for w in self.sc.vwords if w['start'] < src['end']]   # a hook may stop in the middle of the scene's text
+            self.chip = src.get('headline')
             if callable(self.chip):
                 self.chip = self.chip(self.length)
             self.sfx = [(vertical.inv(src, t), n, g) for t, n, g in self.sc.sfx]

@@ -46,6 +46,7 @@ Type the shots into `match.json` by hand from **one** provider and name it. ESPN
 
 - `side`: -1 is the shooter's far left, 0 straight in front, 1 far right. If you know the exact spot, give `"at": [x, y]` in metres, with home shooting at x = 105 and away at x = 0. When angles come from reports, say so in `shots_source`.
 - `result`: `goal`, `saved`, `off`, `blocked`. A shot against the post is `off`. A penalty is 12 yards, side 0. An own goal is not a shot: mark it `"own": true` in `goals`.
+- `"rebound": true` on a second shot from the same attack (a tap-in after the post). Both together can only be one goal, so providers count them as one chance and their total is lower than the sum of the dots.
 - `xg` is the provider's own total for each side. Rounded shots can add up a few hundredths out. `check` complains if the difference is bigger, or if the goals don't match the score.
 - Every other xG figure in the video must come from the same provider. Two totals for one match look like a mistake.
 
@@ -55,7 +56,7 @@ shot_map(sc, 0, sc.duration, clock=[(cue(sc, 'Follow'), 0), (cue(sc, 'the penalt
          focus=[(t0, t1, 15, 'PENALTY')])
 ```
 
-`clock` ties the match minute to the voice; give the same minute twice to pause there. `focus` names one shot by its place in the list, counted from 0 in time order.
+`clock` ties the match minute to the voice; give the same minute twice to pause there. `marks=[(60, 'RED CARD', RED)]` draws a line at the minute that changed the match. `focus` names one shot by its place in the list, counted from 0 in time order.
 xG says how good the chances were, not who deserved what. Three goals from 1.09 is good finishing, good luck, or both.
 
 ## Shape changes

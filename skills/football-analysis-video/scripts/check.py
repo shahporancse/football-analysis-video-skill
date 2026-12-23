@@ -1,5 +1,6 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
 import json, math, os, re, unicodedata
+import analysis
 from config import AUDIO, CFG, MATCH_DIR, TOPIC, VERT
 from engine import ANTON, PLAYERS, TEAM, font, team_of
 from film import parts
@@ -55,8 +56,8 @@ def shots_problems():
             scored, goals = minutes(s for s in mine if s['result'] == 'goal'), minutes(g for g in CFG['goals'] if g['team'] == t and not g.get('own'))
             if scored != goals:
                 out.append(f"shots: {t} goals at {', '.join(scored) or 'none'}, but the goals list says {', '.join(goals) or 'none'} (mark an own goal with \"own\": true)")
-            if 'xg' in CFG and abs(sum(s['xg'] for s in mine) - CFG['xg'][i]) > 0.1:
-                out.append(f"shots: the {t} xG adds up to {sum(s['xg'] for s in mine):.2f}, not {CFG['xg'][i]}: a shot is missing or from another provider")
+            if 'xg' in CFG and abs(analysis.xg_total(t) - CFG['xg'][i]) > 0.1:
+                out.append(f"shots: the {t} xG adds up to {analysis.xg_total(t):.2f}, not {CFG['xg'][i]}: a shot is missing or from another provider, or a second shot from the same attack needs \"rebound\": true")
     return out
 
 

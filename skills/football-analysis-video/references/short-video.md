@@ -17,7 +17,7 @@ With one or two goals, aim for 60-90 seconds. YouTube stops treating a video as 
 
 - **Fixed headline.** Each segment carries one line at the top for its whole length: the lesson, not the scorer. "NOBODY PRESSES RICE" beats "TZOLIS 7'".
 - **Tactics board on freeze-frames.** In 9:16 a wide 3D shot makes players tiny. `boards=[(t0, t1, y_left, y_right, x_top)]` swaps the frozen moment for a top-down board
-  using the same players and arrows. Show y from about -4 to 72 for a whole block, 45-60 m for one side. `x_top` is 108.5 for the right-hand goal, -3.5 for the left-hand one.
+  using the same players and arrows. Show y from about -4 to 72 for a whole block, 45-60 m for one side. `x_top` is the pitch x at the upper edge: 108.5 for the right-hand goal, -3.5 for the left-hand one, about 72 for play in midfield.
 - **Its own camera** where the ball and the block don't fit together: pass `cam=[...]` and pan between them.
 - **Large captions**, three words at a time, already handled.
 - Phone apps cover the bottom fifth and the right edge (see [platforms.md](platforms.md)). Nothing important goes there.

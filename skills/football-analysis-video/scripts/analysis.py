@@ -36,8 +36,21 @@ def shots():
     return sorted(out, key=lambda s: s['t'])
 
 
+def xg_climb(team, minute=999):
+    """[(minute, total after this shot, result), ...] for one side."""
+    """Expected goals so far. Shots marked "rebound" belong to the attack of the shot before: together they can only be one goal."""
+    out, total, missed = [], 0, 1
+    for s in shots():
+        if s['team'] == team and s['t'] <= minute:
+            if not s.get('rebound'):
+                total, missed = total + 1 - missed, 1
+            missed *= 1 - s['xg']
+            out.append((s['t'], total + 1 - missed, s['result']))
+    return out
+
+
 def xg_total(team, minute=999):
-    return sum(s['xg'] for s in shots() if s['team'] == team and s['t'] <= minute)
+    return ([0] + [v for _, v, _ in xg_climb(team, minute)])[-1]
 
 
 END, CUT = 42.0, 7.0   # metres shown at each end; metres left out along each touchline
@@ -90,11 +103,12 @@ def _minute(clock, st):
     return clock[-1][1]
 
 
-def shot_map(sc, t0, t1, clock, focus=(), note=None):
+def shot_map(sc, t0, t1, clock, focus=(), note=None, marks=()):
     """Shots appear on the pitch, minute by minute, while each side's expected-goals line climbs next to them.
 
     clock  [(scene time, match minute), ...]: tie it to the voice with cue(); hold a minute by giving it twice
     focus  [(from, to, index in shots(), text), ...]: names one shot; text is optional
+    marks  [(match minute, 'RED CARD', colour), ...]: a line across the timeline once that minute is reached
     note   source line; defaults to match.json "shots_source"
     """
     data = shots()
@@ -156,15 +170,18 @@ def shot_map(sc, t0, t1, clock, focus=(), note=None):
         d.line([(X(45), y0), (X(45), y1)], fill=(255, 255, 255, 60), width=2)
         for m in (0, 45, 90, 120)[:4 if last > 90 else 3]:
             put_text(d, (X(m), y0 + 18), f"{m}'", font(BCB, 24), (170, 176, 190, 255), 'mm')
+        for m, txt, col in marks:
+            if now >= m:
+                d.line([(X(m), y0), (X(m), y1)], fill=tuple(col[:3]) + (255,), width=5)
+                put_text(d, (X(m) - 10, y1 + 16), txt, font(ANTON, 30 if VERT else 34), tuple(col[:3]) + (255,), 'rm', 3)
         ends = {}
         for team in ('home', 'away'):
             v, pts, balls = 0.0, [(X(0), Y(0))], []
-            for s in data:
-                if s['team'] == team and s['t'] <= now:
-                    pts += [(X(s['t']), Y(v)), (X(s['t']), Y(v + s['xg']))]
-                    v += s['xg']
-                    if s['result'] == 'goal':
-                        balls.append(pts[-1])
+            for m, after, result in xg_climb(team, now):
+                pts += [(X(m), Y(v)), (X(m), Y(after))]
+                v = after
+                if result == 'goal':
+                    balls.append(pts[-1])
             pts.append((X(min(now, end)), Y(v)))
             d.line(pts, fill=SIDE[team] + (255,), width=6 if VERT else 8, joint='curve')
             for bx, by in balls:

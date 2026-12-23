@@ -15,25 +15,26 @@ TOP = 108.5               # pitch x at the top edge of the board
 
 
 @functools.lru_cache(maxsize=8)
-def pitch(ya, yb):
-    """Attacking half seen from above, goal at the top."""
+def pitch(ya, yb, top=TOP):
+    """The pitch seen from above, attacking goal at the top; `top` is the pitch x at the upper edge, lower it for play in midfield."""
     k = BW / (yb - ya)
     im = Image.new('RGBA', (BW, BH), (18, 74, 48, 255))
     d = ImageDraw.Draw(im)
-    P = lambda x, y: ((y - ya) * k, (TOP - x) * k)
-    for i in range(0, 22, 2):
+    P = lambda x, y: ((y - ya) * k, (top - x) * k)
+    for i in range(-2, 22, 2):
         a, b = P(i * 5.25 + 5.25, -20), P(i * 5.25, 90)
         d.rectangle([0, a[1], BW, b[1]], fill=(21, 82, 54, 255))
     ln = dict(fill=(225, 240, 230, 210), width=4)
     def rect(x0, y0, x1, y1):
         a, b = P(x1, y0), P(x0, y1)
         d.rectangle([a[0], a[1], b[0], b[1]], outline=ln['fill'], width=4)
-    rect(0, 0, 105, 68); rect(88.5, 13.85, 105, 54.15); rect(99.5, 24.85, 105, 43.15)
+    rect(0, 0, 105, 68); rect(88.5, 13.85, 105, 54.15); rect(99.5, 24.85, 105, 43.15); rect(0, 13.85, 16.5, 54.15); rect(0, 24.85, 5.5, 43.15)
     a, b = P(107, 30.34), P(105, 37.66); d.rectangle([a[0], a[1], b[0], b[1]], outline=(255, 255, 255, 255), width=5)
     d.line([P(52.5, 0), P(52.5, 68)], **ln)
     c = P(52.5, 34); r = 9.15 * k; d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=ln['fill'], width=4)
-    c = P(94, 34); d.ellipse([c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5], fill=ln['fill'])
-    d.arc([c[0] - r, c[1] - r, c[0] + r, c[1] + r], 37, 143, **ln)
+    for x, a0 in ((94, 37), (11, 217)):
+        c = P(x, 34); d.ellipse([c[0] - 5, c[1] - 5, c[0] + 5, c[1] + 5], fill=ln['fill'])
+        d.arc([c[0] - r, c[1] - r, c[0] + r, c[1] + r], a0, a0 + 106, **ln)
     return im
 
 
@@ -55,7 +56,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
     a = fade(L, dict(t0=t0, t1=t1), 0.25, 0.2)
     t = sc.play_t(L); left = x_top < 52.5
     cam = FlatCam(ya, yb, x_top, left); k = cam.k
-    lay = (pitch(68 - yb, 68 - ya) if left else pitch(ya, yb)).copy()
+    lay = (pitch(68 - yb, 68 - ya, 105 - x_top) if left else pitch(ya, yb, x_top)).copy()
     ov = Image.new('RGBA', (int((GX1 - GX0) * GS), int((GY1 - GY0) * GS)), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     for o in sc.ov:
