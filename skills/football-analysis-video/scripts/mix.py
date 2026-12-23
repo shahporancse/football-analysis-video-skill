@@ -53,6 +53,10 @@ def build(parts, out):
         v = load(p.name, missing)
         if v is not None and len(v) and rms(v) > 1e-5:   # turning up an empty recording would only make noise
             v *= db(-16 if VERT else -17) / rms(v)
+            stop = int((p.length - p.va - sum(g for _, g in p.gaps)) * SR)   # a hook may stop in the middle of the recording
+            if len(v) > stop:
+                v = v[:stop]
+                v[-SR // 20:] *= np.linspace(1, 0, SR // 20, dtype=np.float32)[:, None]
             pos = shift = 0.0
             for cut, gap in sorted(p.gaps) + [(len(v) / SR, 0)]:
                 put(voice, v[int(pos * SR):int(cut * SR)], s0 + pos + shift, 1.0)
