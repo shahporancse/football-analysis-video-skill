@@ -41,7 +41,8 @@ These drive the captions and every `cue()`. Speech tools that return timestamps 
 - Model: Eleven v4. It reads directions in brackets, `[excited]`, `[calm]`, `[pause]`, and IPA between slashes. `fav.py voice --match <folder> --lines` prints every section with the names of `say` already written like that, and the number of characters, which is about the number of credits.
 - One take per line. Check the remaining credit before starting: running out half-way leaves two halves that don't match.
 - Bracketed directions such as `[excited]` are ignored by captions and cues.
-- Listen for names. `words.json` must have the normal spelling, because it is shown on screen.
+- Listen for names. `words.json` must have the normal spelling, because it is shown on screen: after recording, `fav.py voice --match <folder> --names` puts it back and stops if the recording says something else than the script.
+- Commentators race, and Eleven v4 has no speed setting. `fav.py voice --match <folder> --pause 0.7` makes the silence between sentences longer, moves the word times with it, and keeps the untouched takes. Run it after `--names`.
 - Delete the draft files of `audio/` first, so that no section keeps the stand-in voice.
 
 With no voice file, that section renders silent with estimated captions. That is right for storyboards, not for publishing.

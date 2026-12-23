@@ -3,7 +3,7 @@
 Kokoro (open model, Apache 2.0, https://huggingface.co/hexgrad/Kokoro-82M) runs on this computer; the first run downloads about 350 MB.
 match.json "say" spells foreign names in IPA, stress mark before the vowel: {"Caicedo": "kaɪsˈeɪdəʊ"}. `lines` prints the same names for ElevenLabs.
 """
-import hashlib, json, os, re, subprocess, sys, urllib.request
+import hashlib, json, os, re, shutil, subprocess, urllib.request
 
 MODEL = {'kokoro.onnx': 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped/resolve/main/onnx/model.onnx',
          'voices.bin': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin'}
@@ -107,14 +107,83 @@ def fetch():
     return [os.path.join(HOME, n) for n in MODEL]
 
 
+def ipa(s):
+    """With the stress marks in their usual place, before the syllable."""
+    return re.sub(r'([^\s\Waeiouyɑɒæɐəɛɜɪɔʊʌøœɯɨʉɤː]+)([ˈˌ])', r'\2\1', s)
+
+
 def lines(cfg):
     """The text for ElevenLabs v3 or v4, which read IPA between slashes. The captions keep the normal spelling."""
     say, out = cfg.get('say', {}), []
     find = names(say)
-    ipa = lambda s: re.sub(r'([^\s\Waeiouyɑɒæɐəɛɜɪɔʊʌøœɯɨʉɤ]+)([ˈˌ])', r'\2\1', s)   # the usual place: before the syllable
     for name, text in cfg['narration'].items():
         out.append((name, find.sub(lambda m: f'/{ipa(say[m[1]])}/', text) if find else text))
     return out
+
+
+def as_written(words, text, say):
+    """The word times that came back for such a text, with the spelling of the narration: names for IPA, no capitals for stress, no directions."""
+    bare = lambda s: re.sub(r'\W', '', s).lower()
+    want = clean(text).split()
+    said = [w for w in words if not re.fullmatch(r'\[.*\]\W*', w['text'])]
+    long = {ipa(v): len(k.split()) for k, v in say.items()}
+    out, j = [], 0
+    for i, w in enumerate(said):
+        n, sounds = 1, re.match(r'/(.+)/', w['text'])
+        if sounds:
+            n = long.get(sounds[1], 1)
+        if j + n > len(want) or not sounds and bare(w['text']) != bare(want[j]):
+            raise SystemExit(f'the recording says "{w["text"]}" where the narration has "{" ".join(want[j:j + 3])}"')
+        out += spread(want[j:j + n], w['start'], w['end'], [len(x) for x in want[j:j + n]])
+        j += n
+    if j < len(want):
+        raise SystemExit(f'the recording stops before "{" ".join(want[j:j + 5])}"')
+    return out
+
+
+def breathe(audio, name, pause):
+    """Longer silence between sentences, so that the viewer can follow the picture. Always starts from the untouched take in audio/takes/."""
+    import numpy as np
+    rate, takes = 44100, os.path.join(audio, 'takes')
+    os.makedirs(takes, exist_ok=True)
+    def stamp():
+        with open(os.path.join(audio, name + '.mp3'), 'rb') as fh:
+            return hashlib.md5(fh.read()).hexdigest()
+    made = os.path.join(takes, name + '.made')   # says which file came from here; any other one is a new recording
+    if not os.path.isfile(made) or open(made).read() != stamp():
+        for ext in ('.mp3', '.words.json'):
+            shutil.copy(os.path.join(audio, name + ext), takes)
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(takes, name + '.mp3'), '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-'], capture_output=True, check=True).stdout
+    wav = np.frombuffer(raw, np.float32)
+    with open(os.path.join(takes, name + '.words.json'), encoding='utf-8') as fh:
+        words = json.load(fh)
+    step = rate // 100
+    level = np.sqrt((wav[:len(wav) // step * step].reshape(-1, step) ** 2).mean(1))
+    quiet = level < 0.06 * np.percentile(level, 95)
+    out, last, shift, moved = [], 0, 0.0, []
+    for i, w in enumerate(words):
+        moved.append(dict(w, start=round(w['start'] + shift, 3), end=round(w['end'] + shift, 3)))
+        if i + 1 == len(words) or not re.search(r'[.!?।…]\W*$', w['text']):
+            continue
+        a, b = int(max(w['start'], w['end'] - 0.45) * 100), int(words[i + 1]['start'] * 100) + 8
+        spots = np.flatnonzero(quiet[a:b])
+        k = a + (int(spots[len(spots) // 2]) if len(spots) else int(level[a:b].argmin()))   # the middle of the silence, or the softest point
+        more = pause - len(spots) / 100
+        if more > 0.02:
+            cut = k * step + step // 2
+            piece = wav[last:cut].copy()
+            n = min(rate // 100, len(piece))
+            piece[-n:] *= np.linspace(1, 0, n, dtype=np.float32)
+            out += [piece, np.zeros(int(more * rate), np.float32)]
+            last, shift = cut, shift + int(more * rate) / rate
+    out.append(wav[last:])
+    wav = np.concatenate(out)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(rate), '-ac', '1', '-i', '-', '-b:a', '192k', os.path.join(audio, name + '.mp3')], input=wav.tobytes(), check=True)
+    with open(os.path.join(audio, name + '.words.json'), 'w', encoding='utf-8') as fh:
+        json.dump(moved, fh, ensure_ascii=False)
+    with open(made, 'w') as fh:
+        fh.write(stamp())
+    return len(wav) / rate
 
 
 def run(cfg, audio, voice=None, speed=1.0, only=()):

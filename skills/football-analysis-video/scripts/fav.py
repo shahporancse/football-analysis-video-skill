@@ -414,6 +414,19 @@ def cmd_voice(args, out):
         for name, line in text:
             print(f'## {name}\n{line}\n')
         return print(f'{sum(len(line) for _, line in text):,} characters')
+    if args.names:
+        for name, text in CFG['narration'].items():
+            path = os.path.join(AUDIO, name + '.words.json')
+            if os.path.isfile(path):
+                with open(path, encoding='utf-8') as fh:
+                    words = voice.as_written(json.load(fh), text, CFG.get('say', {}))
+                with open(path, 'w', encoding='utf-8') as fh:
+                    json.dump(words, fh, ensure_ascii=False)
+                print(f'{name}: {len(words)} words, {words[-1]["end"]:.1f}s')
+        return
+    if args.pause:
+        done = [(name, voice.breathe(AUDIO, name, args.pause)) for name in CFG['narration'] if os.path.isfile(os.path.join(AUDIO, name + '.words.json'))]
+        return print('\n'.join(f'{name}: {s:.1f}s' for name, s in done) + f'\n{sum(s for _, s in done) / 60:.1f} min')
     voice.run(CFG, AUDIO, args.voice, args.speed, [n for n in args.only.split(',') if n])
 
 
@@ -467,6 +480,8 @@ def main():
             p.add_argument('--voice', help='another Kokoro voice, such as bm_fable or am_michael')
             p.add_argument('--speed', type=float, default=1.0)
             p.add_argument('--only', default='', help='sections to record, comma-separated')
+            p.add_argument('--names', action='store_true', help='after recording with --lines: put the normal spelling back into audio/*.words.json')
+            p.add_argument('--pause', type=float, help='make the silence between sentences this many seconds, such as 0.6; the untouched takes stay in audio/takes/')
             p.add_argument('--lines', action='store_true', help='print the text for ElevenLabs, names in IPA; records nothing')
         if name == 'qc':
             p.add_argument('--file', help='another video file than the one in out/')

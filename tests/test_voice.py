@@ -33,6 +33,29 @@ class Voice(unittest.TestCase):
     def test_elevenlabs_gets_names_between_slashes(self):
         cfg = {'say': SAY, 'narration': {'goal1': 'Caicedo scores.'}}
         self.assertEqual(voice.lines(cfg), [('goal1', '/kaɪˈseɪdəʊ/ scores.')])
+        cfg = {'say': {'Martínez': 'mɑːtˈiːnɛz'}, 'narration': {'goal1': 'Martínez saves.'}}
+        self.assertEqual(voice.lines(cfg), [('goal1', '/mɑːˈtiːnɛz/ saves.')])
+
+    def test_captions_get_the_names_back(self):
+        said = [dict(text=x, type='word', start=i, end=i + 1) for i, x in enumerate(['[intense]', '/van ˈdaɪk/', 'has', 'TWO', 'jobs...', '/kaɪˈseɪdəʊ/.'])]
+        words = voice.as_written(said, 'Van Dijk has two jobs, Caicedo.', SAY)
+        self.assertEqual([w['text'] for w in words], ['Van', 'Dijk', 'has', 'two', 'jobs,', 'Caicedo.'])
+        self.assertEqual((words[0]['start'], words[1]['end'], words[2]['start']), (1, 2, 2))
+        with self.assertRaises(SystemExit):
+            voice.as_written(said, 'Van Dijk has three jobs, Caicedo.', SAY)
+
+    def test_pauses_move_the_words_and_never_add_up(self):
+        import json, subprocess
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'goal1')
+            tone = np.sin(np.arange(44100) / 20).astype(np.float32)
+            wav = np.concatenate([tone, np.zeros(4410, np.float32), tone])
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', '-', path + '.mp3'], input=wav.tobytes(), check=True)
+            json.dump([dict(text='One.', start=0, end=1), dict(text='Two.', start=1.1, end=2.1)], open(path + '.words.json', 'w'))
+            first = voice.breathe(d, 'goal1', 0.6)
+            self.assertAlmostEqual(first, 2.6, delta=0.15)
+            self.assertAlmostEqual(json.load(open(path + '.words.json'))[1]['start'], 1.6, delta=0.08)
+            self.assertAlmostEqual(voice.breathe(d, 'goal1', 0.6), first, delta=0.02)
 
     def test_a_paid_recording_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(sys.modules, {'kokoro_onnx': T(Kokoro=None)}):
