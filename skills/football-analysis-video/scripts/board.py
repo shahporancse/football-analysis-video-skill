@@ -69,7 +69,8 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
     lay.alpha_composite(ov.crop((int(x0), int(y0), int(x1), int(y1))).transpose(turn).resize((BW, BH), Image.BILINEAR))
     d = ImageDraw.Draw(lay)
     hl = {p for q0, q1, p in sc.highlights if q0 <= L <= q1}
-    r = 25 if k < 19 else 31
+    printed = NAMES == 'shirt'      # number and name inside the disc, like on the shirts
+    r = (25 if k < 19 else 31) * (1.24 if printed else 1)
     discs = {}
     for pid in sorted(sc.tracks, key=lambda p: p in hl):
         x, y = sc.ppos(pid, t); px, py, _ = cam.project(x, y)
@@ -77,11 +78,14 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
             continue
         tm = TEAM[PLAYERS[pid][0]]; h = pid in hl
         d.ellipse([px - r, py - r, px + r, py + r], fill=tm['shirt'], outline=(255, 214, 0) if h else (255, 255, 255), width=6 if h else 3)
-        d.text((px, py + 1), str(PLAYERS[pid][1]), font=font(ANTON, r * 1.1), fill=tm['num'], anchor='mm')
+        d.text((px, py + (r * 0.3 if printed else 1)), str(PLAYERS[pid][1]), font=font(ANTON, r * (0.86 if printed else 1.1)), fill=tm['num'], anchor='mm')
+        if printed:
+            pic = figure.surname(PLAYERS[pid][2], tm['num'], int(r * 0.62), int(r * 1.66), 1, 0)
+            put(lay, pic, (int(px - pic.width / 2), int(py - r * 0.36 - pic.height / 2)))
         discs[pid] = (px - r * 0.8, py - r * 0.8, px + r * 0.8, py + r * 0.8)
     # names below the disc, or above it when there is no room; where both are taken the number on the disc is enough
     taken = []
-    for pid in sorted(discs, key=lambda p: p not in hl):
+    for pid in sorted(discs, key=lambda p: p not in hl) if not printed else ():
         h = pid in hl
         lb = label_img(pid, 27 if h else 22, h)
         x0, y0, x1, y1 = discs[pid]

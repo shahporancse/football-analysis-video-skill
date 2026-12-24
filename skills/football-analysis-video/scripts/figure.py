@@ -60,7 +60,22 @@ def number(text, col, edge, size, squash, turned):
     return im.rotate(turned, resample=Image.BILINEAR, expand=True) if turned else im
 
 
-def draw(player, kit, skin, hair, style, v, height, shift=(0.0, 0.0), night=0.0, fine=3):
+@functools.lru_cache(maxsize=6000)
+def surname(text, col, size, room, squash, turned):
+    """The name as it is printed on the shirt: condensed to fit between the shoulders, long ones a little smaller too."""
+    from engine import BCB, font
+    f = font(BCB, size)
+    w = f.getlength(text)
+    if w > room * 1.25:
+        f = font(BCB, max(4, int(size * max(0.72, room * 1.25 / w))))
+        w = f.getlength(text)
+    im = Image.new('RGBA', (int(w) + 4, int(size * 1.4)), col + (0,))
+    ImageDraw.Draw(im).text((im.width / 2, im.height / 2), text, font=f, fill=col, anchor='mm')
+    im = im.resize((max(1, int(min(w, room) * squash)), im.height), Image.LANCZOS)
+    return im.rotate(turned, resample=Image.BICUBIC, expand=True) if turned else im
+
+
+def draw(player, kit, skin, hair, style, v, height, shift=(0.0, 0.0), night=0.0, fine=3, name=None):
     """RGBA picture of shirt number `player`, `height` pixels tall and the pixel in it where the feet stand. `shift`: the fraction of a pixel left over by the caller."""
     hip_a, knee_a, hip_b, knee_b, arm_a, elbow_a, arm_b, elbow_b, lean, bob, rot, _, turn = v
     x0, x1, y0, y1 = WIDE if abs(rot) > 6 else BOX
@@ -122,20 +137,23 @@ def draw(player, kit, skin, hair, style, v, height, shift=(0.0, 0.0), night=0.0,
         return x * c - y * s, x * s + y * c
 
     edge = max(1, round(4 * k))
-    arm(on_chest(-40, 98), arm_b, elbow_b)
-    leg(-14, hip_b, knee_b, 0.84)
-    leg(14, hip_a, knee_a, 1)
-    d.polygon([at(*p) for p in ((-48, 34), (48, 34), (54, -30), (46, -40), (4, -38), (0, -22), (-4, -38), (-46, -40), (-54, -30))], fill=C['shorts'], outline=line, width=edge)
-    arm(on_chest(42, 98), arm_a, elbow_a)
+    arm(on_chest(-55, 100), arm_b, elbow_b)
+    leg(-19, hip_b, knee_b, 0.84)
+    leg(19, hip_a, knee_a, 1)
+    d.polygon([at(*p) for p in ((-57, 34), (57, 34), (62, -30), (54, -40), (4, -38), (0, -22), (-4, -38), (-54, -40), (-62, -30))], fill=C['shorts'], outline=line, width=edge)
+    arm(on_chest(57, 100), arm_a, elbow_a)
     capsule(chest(-3, 112), chest(-1, 134), 26, 26, skin, False)
-    d.polygon([chest(*p) for p in ((-44, 126), (44, 126), (57, 112), (50, 16), (-50, 16), (-57, 112))], fill=C['shirt'], outline=line, width=max(1, round(5 * k)))
+    d.polygon([chest(*p) for p in ((-56, 128), (56, 128), (72, 114), (62, 16), (-62, 16), (-72, 114))], fill=C['shirt'], outline=line, width=max(1, round(5 * k)))
     if kit['trim']:
         for s in (-1, 1):
-            d.line([chest(s * 50, 113), chest(s * 20, 119)], fill=towards(kit['trim'], night), width=max(1, round(8 * k)))
+            d.line([chest(s * 66, 117), chest(s * 26, 123)], fill=towards(kit['trim'], night), width=max(1, round(8 * k)))
     turned = 2 * round(math.degrees((-lean) * side + r0 * side) / 2)
-    pic = number(str(player), C['num'], tuple(int(c * 0.5) for c in C['shirt']), max(4, round(74 * k)), round(thin * 12) / 12, turned)
-    cx, cy = chest(0, 66)
-    im.alpha_composite(pic, (max(0, int(cx - pic.width / 2)), max(0, int(cy - pic.height / 2))))
+    pic = number(str(player), C['num'], tuple(int(c * 0.5) for c in C['shirt']), max(4, round((62 if name else 74) * k)), round(thin * 12) / 12, turned)
+    prints = [(pic, chest(0, 50 if name else 66))]
+    if name:
+        prints.append((surname(name, C['num'], max(4, round(35 * k)), round(126 * k), round(thin * 12) / 12, turned), chest(0, 96)))
+    for pic, (cx, cy) in prints:
+        im.alpha_composite(pic, (max(0, int(cx - pic.width / 2)), max(0, int(cy - pic.height / 2))))
     # head
     ha = -0.4 * lean
     nx, ny = on_chest(0, 122)

@@ -115,7 +115,7 @@ Transcripts need your own computer or your own Chrome (with the Claude in Chrome
 - **Rewind and fix**: the goal runs backwards to the mistake, then plays again with the right decision
 - **Shot map and expected goals**: every shot on the pitch, and a line showing who had the better chances
 - **Shape changes**: a team sliding from one formation to the next, with the ball, without it and after substitutions
-- **Every player with name and number**, in the kit colours they really wore. Names stay short and never cover each other, also at a crowded corner
+- **Every player with name and number on the shirt**, in the kit colours they really wore. No labels floating over the picture; a small arrow marks the player the voice talks about
 - **Players that move like players**: bending knees, jumps, turns, shadows on the grass and a ball that rolls. When play stops, the pitch goes darker and the player in question stays bright
 - **Player and match stats**, with the source named
 - **A storyboard page to approve** before anything slow or paid happens: every shot with pictures, voice line, sound, music mood, camera, animation, captions and timing, plus a character sheet

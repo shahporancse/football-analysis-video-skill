@@ -1,4 +1,4 @@
-"""The players on the pitch: how they move, and names that never pile up."""
+"""The players on the pitch: how they move, names on the shirts, and labels that never pile up."""
 import os, sys, unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video')
@@ -44,7 +44,29 @@ class Movement(unittest.TestCase):
         self.assertTrue(x0 < ox < x1)
 
 
+class Shirts(unittest.TestCase):
+    def test_a_long_name_stays_between_the_shoulders(self):
+        for text in ('ISAK', 'OXLADE-CHAMBERLAIN'):
+            self.assertLessEqual(figure.surname(text, (255, 255, 255), 35, 126, 1, 0).width, 126)
+
+    def test_no_text_floats_over_the_pitch(self):
+        pid = ALL[0]
+        sc = scene({p: (50 + 5 * i, 34) for i, p in enumerate(ALL[:4])})
+        sc.cam = [(0, 60, 34, 40, 26, 38, 0)]
+        r = timeline.Renderer()
+        r.frame(sc, 2.0)
+        self.assertEqual(r.names, [])
+        sc.highlights = [(0, 6, pid)]
+        r.frame(sc, 2.0)
+        self.assertEqual(len(r.names), 1)     # the arrow over the one who is talked about
+
+
 class Names(unittest.TestCase):
+    """The other way, "names": "above" in match.json."""
+    def setUp(self):
+        self.addCleanup(setattr, timeline, 'NAMES', timeline.NAMES)
+        timeline.NAMES = 'above'
+
     def placed(self, spots, lit=()):
         sc = scene(spots)
         sc.highlights = [(0, 6, p) for p in lit]

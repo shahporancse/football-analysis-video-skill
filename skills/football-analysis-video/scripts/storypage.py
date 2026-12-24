@@ -187,7 +187,7 @@ def moves(sc, a, b, film):
             marks.append(f'faded copy of {p} where he stood before')
     lit = [who(p) for t0, t1, p in sc.highlights if inside(t0) or t0 < 0 and a <= 0]
     if lit:
-        marks.append('yellow name on ' + ', '.join(dict.fromkeys(lit)))
+        marks.append('small yellow arrow over ' + ', '.join(dict.fromkeys(lit)))
     if marks:
         s = '; '.join(dict.fromkeys(marks))
         notes.append('Marks: ' + s + '.')

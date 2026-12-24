@@ -212,7 +212,7 @@ class Scene:
         return [sum(a * b for a, b in zip(w, q)) / total for q in zip(*(self._posture(pid, n) for n in near))]
 
     def key_players(self, st):
-        """Who is being talked about: yellow names and players named in a mark on the grass."""
+        """Who is being talked about: the highlighted players and those named in a mark on the grass."""
         out = {p for a, b, p in self.highlights if a <= st <= b}
         for o in self.ov:
             if o['t0'] <= st <= o['t1']:
@@ -343,7 +343,7 @@ def rounded_panel(w, h, col=(12, 14, 22, 225), r=14):
 def player_scale(cam):
     """How much larger than life to draw the players: a lot in wide shots, where they would be specks, a little up close."""
     real = cam.F * 2.1 / np.linalg.norm(cam.target - cam.pos)     # a player's height in pixels at the middle of the shot
-    return max(1.0, (62 + 0.86 * real) / real) * CFG.get('player_size', 1.0)
+    return max(1.0, ((138 if VERT else 108) + 0.84 * real) / real) * CFG.get('player_size', 1.0)
 
 
 SHADE = [v * 95 // 255 for v in range(256)]
@@ -447,8 +447,10 @@ class Renderer:
                     trail = []
                 draw_ball(img, cam, *rise((bx, by, bz)), trail, cam.k)
         self.names = []
-        if sc.show_players and sc.labels != 'none':
+        if sc.show_players and NAMES == 'above' and sc.labels != 'none':
             self.draw_names(img, sc, st, people, key, night)
+        elif sc.show_players:
+            self.pointers(img, sc, st, people)
         # screen-space world overlays
         for o in sc.ov:
             if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
@@ -468,7 +470,8 @@ class Renderer:
         if x < -30:
             return None
         sx, sy, far = cam.project(x, y)
-        tall = (sy - cam.project(x, y, 2.2)[1]) * cam.k
+        # seen from straight above a player would shrink to a dot, so near the camera the height of the middle of the shot counts
+        tall = max(sy - cam.project(x, y, 2.2)[1], 2.2 * cam.F / max(far, 0.6) * math.sqrt(max(0.05, 1 - cam.f[2] ** 2))) * cam.k
         if far < 0.6 or tall < 6 or not (-tall < sx < W + tall and -tall < sy < H + 1.6 * tall):
             return None
         v = sc.posture(pid, t)
@@ -516,6 +519,29 @@ class Renderer:
         box = (max(0, edge[0]), max(0, edge[1]), min(W, edge[2]), min(H, edge[3]))
         if box[2] > box[0] and box[3] > box[1]:
             img.paste((0, 0, 0, 255), box, mask.crop(box))
+
+    def pointers(self, img, sc, st, people):
+        """The names are on the shirts, so the player who is being talked about only gets a small yellow arrow over the head."""
+        for p in people:
+            a = max([fade(st, dict(t0=t0, t1=t1), 0.2, 0.2) for t0, t1, q in sc.highlights if q == p['pid'] and t0 <= st <= t1] or [0])
+            if a < 0.05:
+                continue
+            w = max(11, 0.095 * p['tall'])
+            head = p['sy'] - p['up'] - p['tall'] * (0.62 if abs(p['v'][10]) >= 40 else 0.94) - p['v'][9] * p['tall'] / figure.TALL
+            tip = head - w * (0.45 + 0.2 * math.sin(st * 5))
+            m = 3       # drawn three times as large, for smooth edges
+            pic = Image.new('RGBA', (int(w * 2.6) * m, int(w * 2.2) * m), (10, 14, 22, 0))
+            cx, y1 = pic.width / 2, pic.height - w * 0.3 * m
+            pts = [(cx - w * m, y1 - w * 1.3 * m), (cx + w * m, y1 - w * 1.3 * m), (cx, y1)]
+            d = ImageDraw.Draw(pic)
+            d.line([*pts, pts[0], pts[1]], fill=(10, 14, 22, 255), width=int(w * 0.42 * m), joint='curve')
+            d.polygon(pts, fill=(255, 214, 0, 255))
+            pic = pic.reduce(m)
+            if a < 1:
+                pic.putalpha(pic.getchannel('A').point(lambda v: int(v * a)))
+            at = (int(p['sx'] - pic.width / 2), int(tip + w * 0.3 - pic.height))
+            put(img, pic, at)
+            self.names.append((at[0], at[1], at[0] + pic.width, at[1] + pic.height))
 
     def draw_names(self, img, sc, st, people, key, night):
         """A name stands above its own player, or below the feet when there is no room above. Where both places are taken it fades out: the number is on the shirt.
@@ -640,13 +666,16 @@ class Renderer:
             size = o.get('size', 30)
             if typ == 'pulse_tag':
                 size = int(size * (1 + 0.05 * math.sin(st * 8)))
-            if isinstance(o['p'], str) and hasattr(cam, 'k'):   # a note about a player sits above the names, not on them
+            if isinstance(o['p'], str) and hasattr(cam, 'F'):   # a note about a player sits above the names, not on them
                 half = font(BCB, size).getlength(say(o['text'])) / 2
                 for x0, y0, x1, y1 in sorted(self.names, key=lambda r: -r[3]):
                     beside = min(sx + half, x1) - max(sx - half, x0)
                     if beside > 0 and y0 < sy and y1 > sy - size * 1.6:
                         sy -= (sy - y0 + 4) * min(1, beside / 40)
                 sy = max(sy, min(100 + size * 1.6, cam.project(x, y, z)[1]))
+            top = (345 if VERT else 14) + size * 1.7
+            if hasattr(cam, 'F') and cam.project(x, y)[1] > top:      # never cut off by the edge of the picture or the headline
+                sy = max(sy, top)
             text_tag(img, sx, sy, o['text'], bg, fg, size, a, pointer=o.get('pointer', True))
         elif typ == 'ghost':  # where a player really was, `back` seconds of match time ago
             x, y = sc.ppos(o['p'], t - o['back'])

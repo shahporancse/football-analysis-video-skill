@@ -74,9 +74,11 @@ def team_col(side):
     return HOME_COL if side.startswith('home') else AWAY_COL
 
 # ---------------------------------------------------------------- cartoon sprite
+NAMES = CFG.get('names', 'shirt')   # 'shirt': printed above the number; 'above': on a small label over the head
+
 def figure_of(pid, v, height, shift=(0.0, 0.0), night=0.0, fine=3):
-    tkey, num, _, sk, hr, style = PLAYERS[pid]
-    return figure.draw(num, TEAM[tkey], SKINS[sk], HAIRS[hr], style, v, height, shift, night, fine)
+    tkey, num, name, sk, hr, style = PLAYERS[pid]
+    return figure.draw(num, TEAM[tkey], SKINS[sk], HAIRS[hr], style, v, height, shift, night, fine, name if NAMES == 'shirt' else None)
 
 @functools.lru_cache(maxsize=4096)
 def sprite_hi(pid, pose, frame, flip=False):

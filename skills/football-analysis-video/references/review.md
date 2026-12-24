@@ -36,7 +36,7 @@ Starting from a checklist makes you see what it asks about and miss the rest.
 
 **Does it read on a phone?**
 - Are the players big enough? In a Short, if they are tiny, move the camera closer and pan.
-- Can you read every name that matters? In a corner or a free kick, only the players the voice names have to be readable.
+- Can you read the name on the shirt of every player the voice names? If not, bring the camera closer for that moment.
 - Is anything covering anything: a tag over a face, a callout over the captions, the stat strip over the ball?
 - Is the whole unit in frame when the voice talks about a back four?
 - Can you tell the two kits, and the two goalkeepers, apart at a glance?

@@ -73,9 +73,9 @@ Aim at the space being discussed rather than at the ball.
 | `eye` | `p` | Ball-watching: draws his line of sight |
 | `xmark` | `p` | Not done, not tracked |
 
-`sc.highlights.append((t0, t1, pid))` turns a name label yellow and keeps that player bright when a freeze darkens the rest. Players named in an arrow, ring, circle or line stay bright too.
+`sc.highlights.append((t0, t1, pid))` puts a small yellow arrow over the head of the player the voice talks about, and keeps that player bright when a freeze darkens the rest. Players named in an arrow, ring, circle or line stay bright too.
 
-**Names look after themselves.** Surname only, because the number is on the shirt; above the player, below when there is no room, and gone while two players stand on top of each other. The yellow name always stays. So in a crowd, highlight the one player the voice talks about. Use the short name fans use (`VAN DIJK`, not `VIRGIL VAN DIJK`), and `sc.labels = {ids}` when only a few names matter.
+**Names are on the shirts**, above the number, and no text floats over the players: labels over the heads get in the way, most of all at a crowded corner. So highlight the one player the voice names, and use the short name fans use (`VAN DIJK`, not `VIRGIL VAN DIJK`). `"names": "above"` in `match.json` brings the labels over the heads back; they then make room for each other, and `sc.labels = {ids}` limits them.
 
 On the Short's top-down board, add `board_at=(x, y)` or `board_off=(dx, dy)` to a tag that would cover a player.
 
