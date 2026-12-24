@@ -43,7 +43,7 @@ def strip(img, st, o):
     d.rectangle([int(100 * s), 0, int(118 * s), Hp], fill=col + (int(255 * a),))
     put_text(d, (59 * s, Hp / 2 + 2), str(num), font(ANTON, int(70 * s)), WHITE + (int(255 * a),), 'mm')
     # head sprite
-    sp = sprite_hi(pid, 'idle', 0).crop((60, 0, 240, 170))
+    sp = sprite_hi(pid, 'idle', 0).crop((56, 50, 246, 230))
     sp = sp.resize((int(96 * s), int(91 * s)), Image.LANCZOS)
     m = Image.new('L', sp.size, 0); ImageDraw.Draw(m).ellipse([0, 0, sp.width - 1, sp.height - 1], fill=255)
     bg = Image.new('RGBA', sp.size, (40, 44, 60, 255)); bg.alpha_composite(sp)

@@ -70,6 +70,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
     d = ImageDraw.Draw(lay)
     hl = {p for q0, q1, p in sc.highlights if q0 <= L <= q1}
     r = 25 if k < 19 else 31
+    discs = {}
     for pid in sorted(sc.tracks, key=lambda p: p in hl):
         x, y = sc.ppos(pid, t); px, py, _ = cam.project(x, y)
         if not (-r < px < BW + r and -r < py < BH + r):
@@ -77,8 +78,25 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
         tm = TEAM[PLAYERS[pid][0]]; h = pid in hl
         d.ellipse([px - r, py - r, px + r, py + r], fill=tm['shirt'], outline=(255, 214, 0) if h else (255, 255, 255), width=6 if h else 3)
         d.text((px, py + 1), str(PLAYERS[pid][1]), font=font(ANTON, r * 1.1), fill=tm['num'], anchor='mm')
-        f = font(BCB, 28 if h else 23); nm = PLAYERS[pid][2]; w = f.getlength(nm) / 2 + 6
-        d.text((max(w, min(BW - w, px)), py + r + 15), nm, font=f, fill=(255, 214, 0) if h else (255, 255, 255), anchor='mm', stroke_width=3, stroke_fill=(8, 24, 16))
+        discs[pid] = (px - r * 0.8, py - r * 0.8, px + r * 0.8, py + r * 0.8)
+    # names below the disc, or above it when there is no room; where both are taken the number on the disc is enough
+    taken = []
+    for pid in sorted(discs, key=lambda p: p not in hl):
+        h = pid in hl
+        lb = label_img(pid, 27 if h else 22, h)
+        x0, y0, x1, y1 = discs[pid]
+        cx = max(lb.width / 2 + 4, min(BW - lb.width / 2 - 4, (x0 + x1) / 2))
+        near = taken + [(q, 1.0) for p, q in discs.items() if p != pid]
+        left_over = 1.0
+        for top in (y1 + r * 0.2 + 5, y0 - r * 0.2 - 5 - lb.height):
+            q = (cx - lb.width / 2, top, cx + lb.width / 2, top + lb.height)
+            show = left_over * (1.0 if h else room(q, near))
+            if show > 0.03:
+                put(lay, label_img(pid, 27 if h else 22, h, round(16 * show)), (int(q[0]), int(q[1])))
+                taken.append((q, show))
+            left_over -= show
+            if left_over < 0.03:
+                break
     bx, by, _ = sc.ball_pos(t); px, py, _ = cam.project(bx, by)
     if isinstance(px, float) and any(b['k'] == 'hold' and b['t0'] <= t <= b['t1'] for b in sc.ball):
         px, py = px + r * 0.9, py - r * 0.9

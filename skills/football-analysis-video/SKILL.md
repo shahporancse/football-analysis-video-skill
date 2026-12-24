@@ -139,7 +139,7 @@ read [references/learn.md](references/learn.md), suggest the one change that mat
 
 - **Never invent a number, quote or rating.** If a stat can't be sourced, leave it off the screen.
 - **Name and shirt number on every player.** Viewers follow names, not dots.
-- **Cartoon players.** The drawn ones with a big number are the look of this skill; 3D-modelled footballers were tried and are harder to read.
+- **Cartoon players.** The drawn ones with a big number are the look of this skill; 3D-modelled footballers were tried and are harder to read. Names stay short and never cover each other: see scenes.md.
 - **The picture shows what the voice says, at that moment.** No words on screen that nobody says, and no line that only makes sense after the next one.
 - **Tactics first, stats as support.** A player stat strip during each goal; the full tables near the end.
 - **No club crests, broadcast footage or press photos** unless the user has the rights. The engine draws coloured badges and cartoon portraits instead.

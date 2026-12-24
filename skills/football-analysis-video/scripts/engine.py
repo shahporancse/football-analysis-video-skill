@@ -3,6 +3,7 @@ import math, random, functools
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
+import figure
 from config import CFG, FEED, FONT, FONT_DIR, HOME, AWAY, VERT
 W, H = (1080, 1350 if FEED else 1920) if VERT else (1920, 1080)
 FPS = 30
@@ -73,109 +74,15 @@ def team_col(side):
     return HOME_COL if side.startswith('home') else AWAY_COL
 
 # ---------------------------------------------------------------- cartoon sprite
-SPR_H = 420  # supersampled sprite height (player ~1.85 m)
-
-def _rot(pts, ang, cx, cy):
-    c, s = math.cos(ang), math.sin(ang)
-    return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
-
-def _limb(d, x0, y0, length, width, ang, col, outline=(25, 25, 30), cap=True):
-    # ang 0 = straight down
-    dx, dy = math.sin(ang) * length, math.cos(ang) * length
-    x1, y1 = x0 + dx, y0 + dy
-    nx, ny = math.cos(ang) * width / 2, -math.sin(ang) * width / 2
-    poly = [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
-    d.polygon(poly, fill=col, outline=outline, width=4)
-    r = width / 2
-    d.ellipse([x1 - r, y1 - r, x1 + r, y1 + r], fill=col, outline=outline, width=4)
-    d.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=col)
-    return x1, y1
+def figure_of(pid, v, height, shift=(0.0, 0.0), night=0.0, fine=3):
+    tkey, num, _, sk, hr, style = PLAYERS[pid]
+    return figure.draw(num, TEAM[tkey], SKINS[sk], HAIRS[hr], style, v, height, shift, night, fine)
 
 @functools.lru_cache(maxsize=4096)
 def sprite_hi(pid, pose, frame, flip=False):
-    """Return RGBA supersampled sprite (width 300, height 480) facing right-ish (3/4 view)."""
-    tkey, num, name, sk, hr, hstyle = PLAYERS[pid]
-    k = TEAM[tkey]
-    skin, hair = SKINS[sk], HAIRS[hr]
-    Wd, Hd = 300, 480
-    im = Image.new('RGBA', (Wd, Hd), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    ol = (25, 25, 30)
-    cx = Wd / 2
-    foot_y = 460
-    hip_y = 300
-    sh_y = 175
-    ph = frame / 8.0 * 2 * math.pi
-    if pose == 'run':
-        la, ra = 0.55 * math.sin(ph), -0.55 * math.sin(ph)
-        aa, ab = -0.7 * math.sin(ph), 0.7 * math.sin(ph)
-        bob = -6 * abs(math.cos(ph))
-        lean = 0.10
-    elif pose == 'jump' or pose == 'celebrate':
-        la, ra = 0.12, -0.12
-        aa, ab = 2.8, -2.8
-        bob = 0
-        lean = 0
-    elif pose == 'kick':
-        la, ra = -0.2, 0.95
-        aa, ab = -0.6, 0.8
-        bob = 0
-        lean = -0.05
-    else:  # idle
-        la, ra = 0.08, -0.08
-        aa, ab = 0.18, -0.18
-        bob = 0
-        lean = 0
-    # back arm
-    _limb(d, cx - 30, sh_y + 18 + bob, 95, 30, ab, k['sleeve'])
-    # legs (back leg darker)
-    sock_dark = tuple(int(c * 0.8) for c in k['socks'])
-    for ang, col in ((ra, sock_dark), (la, k['socks'])):
-        kx, ky = cx + (12 if col == k['socks'] else -12), hip_y + bob
-        x1, y1 = _limb(d, kx, ky, 80, 40, ang, skin)
-        x2, y2 = _limb(d, x1, y1, 78, 36, ang * 0.6, col)
-        # boot
-        bx = x2 + 14
-        d.rounded_rectangle([x2 - 18, y2 - 4, bx + 18, y2 + 20], radius=9, fill=(30, 30, 30), outline=ol, width=4)
-    # shorts
-    d.rounded_rectangle([cx - 52, hip_y - 40 + bob, cx + 52, hip_y + 38 + bob], radius=16, fill=k['shorts'], outline=ol, width=4)
-    # torso
-    tor = [(cx - 58, sh_y + bob), (cx + 58, sh_y + bob), (cx + 50, hip_y - 20 + bob), (cx - 50, hip_y - 20 + bob)]
-    tor = _rot(tor, lean, cx, hip_y)
-    d.polygon(tor, fill=k['shirt'], outline=ol, width=5)
-    if k['trim']:  # shoulder stripe
-        for sx in (-1, 1):
-            d.line(_rot([(cx + sx * 54, sh_y + 5 + bob), (cx + sx * 22, sh_y + 5 + bob)], lean, cx, hip_y), fill=k['trim'], width=9)
-    numpos = (cx, sh_y + 22 + bob)
-    # front arm
-    _limb(d, cx + 34, sh_y + 18 + bob, 95, 30, aa, k['sleeve'])
-    # neck + head
-    hx, hy = cx + 6, sh_y - 52 + bob
-    d.rectangle([cx - 12, sh_y - 22 + bob, cx + 16, sh_y + 6 + bob], fill=skin)
-    R = 52
-    d.ellipse([hx - R, hy - R, hx + R, hy + R], fill=skin, outline=ol, width=5)
-    # hair styles
-    if hstyle == 0:
-        d.chord([hx - R - 2, hy - R - 6, hx + R + 2, hy + R - 18], 180, 360, fill=hair, outline=ol, width=4)
-    elif hstyle == 1:
-        d.chord([hx - R, hy - R - 2, hx + R, hy + R - 30], 180, 360, fill=hair)
-    else:
-        d.chord([hx - R - 4, hy - R - 10, hx + R + 4, hy + R - 10], 170, 370, fill=hair, outline=ol, width=4)
-        d.ellipse([hx + R - 30, hy - 10, hx + R + 2, hy + 30], fill=hair)
-    # face: eyes + smile
-    for ex in (hx + 6, hx + 30):
-        d.ellipse([ex - 7, hy - 4, ex + 7, hy + 12], fill=(255, 255, 255))
-        d.ellipse([ex - 3, hy, ex + 5, hy + 10], fill=(20, 20, 20))
-    d.arc([hx + 4, hy + 10, hx + 36, hy + 34], 20, 160, fill=(120, 40, 40), width=4)
-    if flip:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-        d = ImageDraw.Draw(im)
-    f = font(ANTON, 74)
-    txt = str(num)
-    tw = d.textlength(txt, font=f)
-    nx = Wd - numpos[0] if flip else numpos[0]
-    d.text((nx - tw / 2, numpos[1]), txt, font=f, fill=k['num'], stroke_width=3, stroke_fill=tuple(int(c * 0.5) for c in k['shirt']))
-    return im
+    """A still picture of a player, 300x480, for cards and lists. `frame`: 0 to 7, the stride of a run."""
+    v = figure.posture(pose, 0.8 if pose == 'kick' else 0.5, 6.0, frame / 8 * 2 * math.pi + 0.7, 0.2, 0, turn=-1 if flip else 1)
+    return figure_of(pid, v, figure.TALL, fine=2)[0].crop((30, 0, 330, 480))
 
 @functools.lru_cache(maxsize=20000)
 def sprite(pid, pose, frame, flip, hpx, rot=0):
@@ -187,27 +94,22 @@ def sprite(pid, pose, frame, flip, hpx, rot=0):
     return im.resize((w2, h2), Image.LANCZOS)
 
 @functools.lru_cache(maxsize=4096)
-def label_img(pid, size, hl):
+def label_img(pid, size, hl, alpha=16):
+    """The surname on a pill in the team's colour, yellow for the player who is being talked about. The number is on the shirt. `alpha`: 0 to 16."""
     tkey, num, name, *_ = PLAYERS[pid]
-    k = TEAM[tkey]
-    fn = font(BCB, size)
-    fnum = font(ANTON, size * 0.95)
-    pad = size * 0.35
-    nw = fnum.getlength(str(num)) + pad * 2
-    tw = fn.getlength(name) + pad * 2
-    h = int(size * 1.35)
-    w = int(nw + tw)
-    sc = 3
-    im = Image.new('RGBA', (w * sc + 12, h * sc + 12), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    bg = (255, 214, 0, 245) if hl else (12, 14, 20, 215)
-    fg = (10, 10, 10) if hl else (255, 255, 255)
-    d.rounded_rectangle([6, 6, w * sc + 6, h * sc + 6], radius=h * sc // 2, fill=bg)
-    d.rounded_rectangle([6, 6, int(nw * sc) + 6, h * sc + 6], radius=h * sc // 2, fill=k['tag'] + (255,))
-    im = im.resize((w + 4, h + 4), Image.LANCZOS)
-    d = ImageDraw.Draw(im)
-    d.text((2 + pad, 2 + h / 2), str(num), font=fnum, fill=(255, 255, 255), anchor='lm')
-    d.text((2 + nw + pad * 0.8, 2 + h / 2 + 1), name, font=fn, fill=fg, anchor='lm')
+    f = font(BCB, size)
+    pad = size * 0.36
+    most = size * 5.4
+    if f.getlength(name) > most:     # a long surname is set a little smaller instead of reaching over the next player
+        f = font(BCB, max(size * 0.78, size * most / f.getlength(name)))
+    w, h, sc = int(f.getlength(name) + 2 * pad), int(size * 1.22), 3
+    im = Image.new('RGBA', (w * sc, h * sc), (0, 0, 0, 0))
+    col = (255, 214, 0) if hl else TEAM[tkey]['tag']
+    ImageDraw.Draw(im).rounded_rectangle([0, 0, w * sc - 1, h * sc - 1], radius=h * sc * 0.32, fill=col + (250 if hl else 225,))
+    im = im.resize((w, h), Image.LANCZOS)
+    ImageDraw.Draw(im).text((w / 2, h / 2 + size * 0.03), name, font=f, fill=(10, 10, 10) if hl else (255, 255, 255), anchor='mm')
+    if alpha < 16:
+        im.putalpha(im.getchannel('A').point(lambda v: v * alpha // 16))
     return im
 
 # ---------------------------------------------------------------- camera
@@ -267,26 +169,32 @@ def warp_plane(canvas, tex, tex_pts, world_pts, cam, clip=None):
     dst = [(sx - x0, sy - y0) for sx, sy in scr]
     co = homography(tex_pts, dst)
     out = tex.transform((x1 - x0, y1 - y0), Image.PERSPECTIVE, tuple(co), resample=Image.BILINEAR)
-    canvas.alpha_composite(out, (int(x0), int(y0)))
+    if tex.mode == 'RGB':       # nothing to see through: only the shape of the plane counts
+        mask = Image.new('L', out.size, 0)
+        ImageDraw.Draw(mask).polygon(dst, fill=255)
+        canvas.paste(out, (int(x0), int(y0)), None if mask.getextrema()[0] else mask)
+        return
+    canvas.alpha_composite(out.convert('RGBA'), (int(x0), int(y0)))
 
 # ---------------------------------------------------------------- textures
-GX0, GX1, GY0, GY1, GS = -22.0, 127.0, -8.0, 76.0, 14  # ground texture extents (m) and px/m
+GX0, GX1, GY0, GY1, GS = -22.0, 127.0, -8.0, 76.0, 14  # ground extents (m) and px/m of the marks drawn on it
+FINE = 28   # px/m of the grass and the white lines
 
 def g2t(x, y):
     return ((x - GX0) * GS, (y - GY0) * GS)
 
-def build_ground():
-    w, h = int((GX1 - GX0) * GS), int((GY1 - GY0) * GS)
+def build_ground(res=FINE):
+    w, h = int((GX1 - GX0) * res), int((GY1 - GY0) * res)
     rng = np.random.default_rng(3)
     base = np.zeros((h, w, 3), np.float32)
-    xs = (np.arange(w) / GS + GX0)
-    ys = (np.arange(h) / GS + GY0)
+    xs = (np.arange(w) / res + GX0)
+    ys = (np.arange(h) / res + GY0)
     X, Y = np.meshgrid(xs, ys)
     stripe = (np.floor((X) / 5.25) % 2 == 0)
     g1 = np.array([46, 128, 52], np.float32); g2 = np.array([58, 146, 62], np.float32)
     base[:] = g1
     base[stripe] = g2
-    noise = rng.normal(0, 6, (h // 8 + 1, w // 8 + 1)).astype(np.float32)
+    noise = rng.normal(0, 6, (h * 14 // (res * 8) + 1, w * 14 // (res * 8) + 1)).astype(np.float32)
     noise = np.asarray(Image.fromarray(noise).resize((w, h), Image.BICUBIC))
     fine = rng.normal(0, 2.5, (h, w)).astype(np.float32)
     base += (noise + fine)[..., None] * np.array([0.5, 1.0, 0.5], np.float32)
@@ -298,9 +206,12 @@ def build_ground():
         dd = np.sqrt((X - gx) ** 2 + (Y - 34) ** 2)
         base -= (np.clip(1 - dd / 9, 0, 1) * 14)[..., None] * np.array([0.2, 1, 0.3])
     img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).convert('RGBA')
-    d = ImageDraw.Draw(img)
-    lw = 3
-    L = (245, 245, 240, 255)
+    # the lines are drawn at twice the size, so that the curves are smooth
+    lines = Image.new('L', (w * 2, h * 2), 0)
+    d = ImageDraw.Draw(lines)
+    lw = round(res * 0.3)
+    L = 255
+    g2t = lambda x, y: ((x - GX0) * res * 2, (y - GY0) * res * 2)
     def ln(a, b):
         d.line([g2t(*a), g2t(*b)], fill=L, width=lw)
     ln((0, 0), (105, 0)); ln((105, 0), (105, 68)); ln((105, 68), (0, 68)); ln((0, 68), (0, 0))
@@ -325,7 +236,7 @@ def build_ground():
     d.ellipse([x0, y0, x1, y1], fill=L)
     for cx, cy in ((0, 0), (105, 0), (0, 68), (105, 68)):
         circ(cx, cy, 1, 0, 360)
-    # blur slightly so lines aren't hard aliased
+    img.paste((245, 245, 240, 255), (0, 0), lines.reduce(2))
     img = img.filter(ImageFilter.GaussianBlur(0.8))
     return img
 
@@ -399,28 +310,90 @@ def build_sky():
     arr[int(H * 0.85):] = (38, 105, 43)   # what shows below the near touchline in a tall picture is grass, not sky
     return Image.fromarray(arr.astype(np.uint8)).convert('RGBA')
 
-def draw_ground(img, A, cam, ty, dist, overlay=None):
-    gw, gh = A.ground.size
+def draw_ground(img, A, cam, ty, dist):
     ycut = min(GY1, ty + dist * (0.8 if VERT else 0.55))
-    tex = A.ground
-    if overlay is not None:
-        tex = A.ground.copy(); tex.alpha_composite(overlay)
-    if ycut < GY1:
-        tex = tex.crop((0, 0, gw, int((ycut - GY0) * GS)))
-    th = tex.height
-    yb = GY0 + th / GS
     x0, x1 = GX0, GX1
     tx = cam.target[0]
-    while x1 > tx + 5 and min(cam.project(x1, yb)[2], cam.project(x1, GY0)[2]) < 1.0:
+    while x1 > tx + 5 and min(cam.project(x1, ycut)[2], cam.project(x1, GY0)[2]) < 1.0:
         x1 -= 3
-    while x0 < tx - 5 and min(cam.project(x0, yb)[2], cam.project(x0, GY0)[2]) < 1.0:
+    while x0 < tx - 5 and min(cam.project(x0, ycut)[2], cam.project(x0, GY0)[2]) < 1.0:
         x0 += 3
-    px0, px1 = int((x0 - GX0) * GS), int((x1 - GX0) * GS)
-    if px0 > 0 or px1 < gw:
-        tex = tex.crop((px0, 0, px1, th))
-        x0, x1 = GX0 + px0 / GS, GX0 + px1 / GS
-    tw = tex.width
-    warp_plane(img, tex, [(0, 0), (tw, 0), (tw, th), (0, th)], [(x0, GY0, 0), (x1, GY0, 0), (x1, yb, 0), (x0, yb, 0)], cam)
+    # from far away the half-size picture is enough: cleaner lines and quicker
+    k = 1 if cam.F / cam.project(cam.target[0], ty)[2] > FINE * 0.8 else 2
+    res = FINE / k
+    a, b, c, d = (x0 - GX0) * res, (x1 - GX0) * res, 0, (ycut - GY0) * res
+    warp_plane(img, A.ground if k == 1 else A.ground_far, [(a, c), (b, c), (b, d), (a, d)], [(x0, GY0, 0), (x1, GY0, 0), (x1, ycut, 0), (x0, ycut, 0)], cam)
+
+
+class Marks:
+    """Takes the drawing calls for the marks on the grass, in the pixels of g2t, and draws them on the screen in perspective: sharp at any distance."""
+    def __init__(self):
+        self.shapes = []
+
+    def _add(self, pts, col):
+        if len(pts) > 2 and col:
+            self.shapes.append((np.array([(x / GS + GX0, y / GS + GY0, 0) for x, y in pts], float), tuple(col) + (255,) * (4 - len(col))))
+
+    def line(self, pts, fill=None, width=1, joint=None):
+        p = np.asarray(pts, float).reshape(-1, 2)
+        p = p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > 0.01]] if len(p) > 1 else p
+        if len(p) < 2:
+            return
+        closed = len(p) > 3 and np.allclose(p[0], p[-1])
+        if closed:
+            before, after = np.r_[p[-2:-1], p[:-1]], np.r_[p[1:], p[1:2]]
+        else:
+            before, after = np.r_[p[:1], p[:-1]], np.r_[p[1:], p[-1:]]
+        t = after - before
+        n = np.stack([-t[:, 1], t[:, 0]], 1) / np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-6)[:, None] * width / 2
+        self._add([*(p + n), *(p - n)[::-1]], fill)
+
+    def polygon(self, pts, fill=None, outline=None, width=1):
+        self._add(pts, fill)
+        if outline:
+            pts = [tuple(q) for q in pts]
+            for a, b in zip(pts, pts[1:] + pts[:1]):
+                self.line([a, b], outline, width)
+
+    def ellipse(self, box, fill=None, outline=None, width=1):
+        x0, y0, x1, y1 = box
+        a = np.linspace(0, 2 * math.pi, 73)
+        ring = lambda less: np.stack([(x0 + x1) / 2 + ((x1 - x0) / 2 - less) * np.cos(a), (y0 + y1) / 2 + ((y1 - y0) / 2 - less) * np.sin(a)], 1)
+        if x1 - x0 > 0.1:
+            self._add(ring(0), fill)
+            if outline:
+                self._add([*ring(0), *ring(min(width, (x1 - x0) / 2))[::-1]], outline)
+
+    def show(self, img, cam):
+        out = []
+        for p, col in self.shapes:
+            q = np.stack([p[:, 0], 68 - p[:, 1], p[:, 2]], 1) - cam.pos
+            z = q @ cam.f
+            if (z < 0.6).any():     # cut off what lies behind the camera
+                r, zr = [], []
+                for i in range(len(q)):
+                    j = (i + 1) % len(q)
+                    if z[i] >= 0.6:
+                        r.append(q[i])
+                    if (z[i] >= 0.6) != (z[j] >= 0.6):
+                        r.append(q[i] + (q[j] - q[i]) * (0.6 - z[i]) / (z[j] - z[i]))
+                if len(r) < 3:
+                    continue
+                q = np.array(r); z = q @ cam.f
+            out.append((np.stack([W / 2 + cam.F * (q @ cam.r) / z, H / 2 - cam.F * (q @ cam.u) / z], 1), col))
+        if not out:
+            return
+        everything = np.concatenate([p for p, _ in out])
+        x0, y0 = np.maximum(np.floor(everything.min(0)) - 2, 0).astype(int)
+        x1, y1 = np.minimum(np.ceil(everything.max(0)) + 2, (W, H)).astype(int)
+        if x1 - x0 < 2 or y1 - y0 < 2:
+            return
+        lay = Image.new('RGBA', (int(x1 - x0) * 2, int(y1 - y0) * 2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        for p, col in out:
+            d.polygon([tuple(q) for q in ((p - (x0, y0)) * 2).tolist()], fill=col)
+        img.alpha_composite(lay.reduce(2), (int(x0), int(y0)))
+
 
 def build_vignette():
     yy, xx = np.mgrid[0:H, 0:W]
@@ -432,10 +405,12 @@ def build_vignette():
 
 class Assets:
     def __init__(self):
-        self.ground = build_ground()
-        self.crowd = [build_crowd(i) for i in range(3)]
-        self.boards = build_boards(130)
-        self.boards_end = build_boards(80)
+        warp = lambda im: im.convert('RGBA').convert('RGBa')     # what `transform` works in; otherwise it converts the whole picture for every frame
+        self.ground = build_ground().convert('RGB')
+        self.ground_far = self.ground.reduce(2)
+        self.crowd = [warp(build_crowd(i)) for i in range(3)]
+        self.boards = warp(build_boards(130))
+        self.boards_end = warp(build_boards(80))
         self.sky = build_sky()
         self.vignette = build_vignette()
 
@@ -448,50 +423,74 @@ def draw_floodlights(img, cam, t):
             for rr, a in ((60, 25), (30, 60), (12, 200)):
                 d.ellipse([sx - rr, sy - rr * 0.6, sx + rr, sy + rr * 0.6], fill=(255, 250, 220, a))
 
-def draw_goal(d, cam, gx, ripple=0.0, toward=1):
+def draw_goal(d, cam, gx, ripple=0.0, toward=1, night=0.0):
     """gx 0 or 105. toward=-1 net extends to negative x."""
-    depth = 2.0
-    ys = (30.34, 37.66)
-    hgt = 2.44
-    bx = gx - depth * toward
-    netc = (235, 235, 235, 120)
-    # back net grid
-    def P(x, y, z):
-        sx, sy, _ = cam.project(x, y, z); return (sx, sy)
-    for i in range(9):
-        y = ys[0] + (ys[1] - ys[0]) * i / 8
-        bulge = ripple * math.sin(math.pi * i / 8) * 0.9
-        d.line([P(gx, y, hgt), P(bx - bulge * toward, y, hgt * 0.6), P(bx - bulge * toward, y, 0)], fill=netc, width=1)
-    for j in range(6):
-        z = hgt * j / 5
-        pts = []
-        for i in range(9):
-            y = ys[0] + (ys[1] - ys[0]) * i / 8
-            bulge = ripple * math.sin(math.pi * i / 8) * 0.9
-            xx = gx + (bx - bulge * toward - gx) * (1 if z <= hgt * 0.6 else (hgt - z) / (hgt * 0.4))
-            pts.append(P(xx, y, z))
-        d.line(pts, fill=netc, width=1)
-    for y in ys:
-        d.line([P(gx, y, hgt), P(bx, y, hgt * 0.6), P(bx, y, 0)], fill=netc, width=1)
-    w = max(2, int(cam.scale_at(gx, 34) * 0.12))
-    d.line([P(gx, ys[0], 0), P(gx, ys[0], hgt), P(gx, ys[1], hgt), P(gx, ys[1], 0)], fill=(250, 250, 250, 255), width=w, joint='curve')
+    a, b, top, back = 30.34, 37.66, 2.44, 1.46
+    if not -400 < cam.project(gx, 34)[0] < W + 400:
+        return
+    net = figure.towards((240, 240, 240), night) + (105,)
+    n, k = 22, 11
+    u = np.linspace(0, 1, n + 1)[:, None] * np.ones(k + 1)
+    s = np.ones(n + 1)[:, None] * np.linspace(0, 1, k + 1)
+    deep = 2 * np.minimum(1, s / 0.4) + ripple * np.sin(math.pi * u) * np.sin(math.pi * np.minimum(1, s * 1.15)) * 1.1
+    z = np.where(s < 0.4, top - (top - back) * s / 0.4, back * (1 - (s - 0.4) / 0.6))
+    grid, zc = cam.project_many(np.stack([(gx - toward * deep).ravel(), (a + (b - a) * u).ravel(), z.ravel()], 1))
+    if (zc < 0.6).any():
+        return
+    grid = grid.reshape(n + 1, k + 1, 2)
+    P = lambda *q: cam.project(*q)[:2]
+    for row in [*grid, *grid.transpose(1, 0, 2)]:
+        d.line([tuple(q) for q in row.tolist()], fill=net, width=1)
+    for y in (a, b):    # the two sides
+        for j in range(6):
+            h = top * j / 5; far = 2 if h <= back else 2 * (top - h) / (top - back)
+            d.line([P(gx, y, h), P(gx - toward * far, y, h)], fill=net, width=1)
+            x = gx - toward * 0.4 * j
+            d.line([P(x, y, 0), P(x, y, top - (top - back) * j / 5)], fill=net, width=1)
+    w = max(2, int(cam.scale_at(gx, 34) * 0.13))
+    col = figure.towards((250, 250, 250), night)
+    frame = [P(gx, a, 0), P(gx, a, top), P(gx, b, top), P(gx, b, 0)]
+    d.line(frame, fill=col, width=w, joint='curve')
+    for x, y in frame:
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=col)
+
+_g = (1 + 5 ** 0.5) / 2
+SPOTS = np.array([(0, a, b * _g) for a in (-1, 1) for b in (-1, 1)] + [(a, b * _g, 0) for a in (-1, 1) for b in (-1, 1)] + [(b * _g, 0, a) for a in (-1, 1) for b in (-1, 1)]) / math.hypot(1, _g)
+
+def ball_size(cam, x, y, k=1.0):
+    return max(3.5, cam.F * 0.21 * k ** 0.7 / cam.project(x, y)[2])
 
 def draw_ball(img, cam, x, y, z, trail, k=1.0):
-    d = ImageDraw.Draw(img)
-    # trail
+    """`trail`: earlier places, oldest first."""
     if len(trail) > 1:
-        pts = [cam.project(*p)[:2] for p in trail]
-        n = len(pts)
-        for i in range(1, n):
-            a = int(200 * i / n)
-            w = max(1, int(5 * i / n))
-            d.line([pts[i - 1], pts[i]], fill=(255, 230, 120, a), width=w)
-    sx, sy, zc = cam.project(x, y, 0)
-    r = max(3.0, cam.F * 0.22 * k ** 0.7 / zc)
-    d.ellipse([sx - r * 1.1, sy - r * 0.45, sx + r * 1.1, sy + r * 0.45], fill=(0, 0, 0, 90))
+        r = ball_size(cam, x, y, k)
+        p = np.array([cam.project(a, b, c + 0.11)[:2] for a, b, c in trail])
+        t = np.gradient(p, axis=0)
+        n = np.stack([-t[:, 1], t[:, 0]], 1) / np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-6)[:, None] * (r * 0.8 * np.linspace(0, 1, len(p)))[:, None]
+        x0, y0 = np.maximum(p.min(0) - r - 1, 0).astype(int); x1, y1 = np.minimum(p.max(0) + r + 1, (W, H)).astype(int)
+        if x1 - x0 > 1 and y1 - y0 > 1:
+            lay = Image.new('RGBA', (int(x1 - x0), int(y1 - y0)), (255, 230, 120, 0))
+            d = ImageDraw.Draw(lay)
+            for i in range(1, len(p)):
+                d.polygon([tuple(q) for q in (np.array([p[i - 1] + n[i - 1], p[i] + n[i], p[i] - n[i], p[i - 1] - n[i - 1]]) - (x0, y0)).tolist()], fill=(255, 230, 120, 165 * i // len(p)))
+            img.alpha_composite(lay, (int(x0), int(y0)))
+    r = ball_size(cam, x, y, k)
     bx, by, _ = cam.project(x, y, z + 0.11)
-    d.ellipse([bx - r, by - r, bx + r, by + r], fill=(250, 250, 250, 255), outline=(40, 40, 40, 255), width=max(1, int(r / 4)))
-    if r > 4:
-        q = r * 0.38
-        d.ellipse([bx - q, by - q, bx + q, by + q], fill=(30, 30, 30, 255))
-        d.ellipse([bx - r * 0.6, by - r * 0.7, bx - r * 0.1, by - r * 0.25], fill=(255, 255, 255, 200))
+    if not (-50 < bx < W + 50 and -50 < by < H + 50):
+        return
+    S, R = 4, r * 4
+    side = 2 * math.ceil(r + 2)
+    im = Image.new('RGBA', (side * S, side * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = (side / 2 + bx % 1) * S, (side / 2 + by % 1) * S
+    oval = lambda a, b, q: [a - q, b - q, a + q, b + q]
+    d.ellipse(oval(*c, R * 1.1), fill=(32, 34, 42))
+    d.ellipse(oval(*c, R), fill=(250, 250, 250))
+    a, b = x * 2.6, -y * 2.6     # it rolls the way it moves
+    m = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]) @ np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
+    for sx, sy, sz in SPOTS @ m.T:
+        if sz > 0.12:
+            turn, far = math.atan2(sy, sx), math.hypot(sx, sy)
+            pts = [(math.cos(q) * 0.3 * sz, math.sin(q) * 0.3) for q in np.linspace(0, 2 * math.pi, 7)[:-1]]
+            d.polygon([(c[0] + R * ((far + u) * math.cos(turn) - v * math.sin(turn)) * 0.97, c[1] - R * ((far + u) * math.sin(turn) + v * math.cos(turn)) * 0.97) for u, v in pts], fill=(28, 28, 34))
+    img.alpha_composite(im.reduce(S), (max(0, int(bx // 1) - side // 2), max(0, int(by // 1) - side // 2))) if bx > side / 2 and by > side / 2 else None

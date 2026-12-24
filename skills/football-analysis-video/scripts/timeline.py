@@ -1,7 +1,7 @@
 """Scene runtime: tracks, ball, time-warp, overlays, HUD, frame rendering."""
 import os, math, json, functools
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageDraw, ImageChops
 from config import say
 from engine import *
 
@@ -50,6 +50,30 @@ class Track:
         a = self.pos(t - h); b = self.pos(t + h)
         return (b[0] - a[0]) / (2 * h), (b[1] - a[1]) / (2 * h)
 
+    def way(self, t):
+        """Metres run since the first key, cuts left out: the stride follows it."""
+        if not hasattr(self, '_way'):
+            a, b = self.k[0][0], self.k[-1][0]
+            ts = np.linspace(a, b, max(2, int((b - a) * 10) + 1)) if b > a else np.array([a, a + 1])
+            p = np.array([self.pos(q) for q in ts])
+            step = np.hypot(*np.diff(p, axis=0).T)
+            step[step > 1.3] = 0
+            self._way = ts, np.r_[0, np.cumsum(step)]
+        return float(np.interp(t, *self._way))
+
+    def around(self, t):
+        """The stretch between two cuts that holds t."""
+        a, b = -1e9, 1e9
+        for (t0, *_), (t1, *_) in zip(self.k, self.k[1:]):
+            if t1 - t0 < 0.05:
+                if t >= t1:
+                    a = t1
+                else:
+                    b = min(b, t0)
+        return a, b
+
+GRID = 0.025   # seconds between the postures that a movement is blended from
+
 class Scene:
     def __init__(self, name, duration, voice, voice_at=0.5):
         self.name, self.duration, self.voice, self.voice_at = name, duration, voice, voice_at
@@ -72,6 +96,7 @@ class Scene:
         self.words = []
         self.show_players = True
         self.dim = []        # (t0,t1,alpha) scene time dark overlay
+        self._postures = {}
 
     # --- authoring helpers
     def P(self, pid, *keys):
@@ -161,6 +186,39 @@ class Scene:
         sp = math.hypot(vx, vy)
         return ('run' if sp > 0.6 else 'idle'), 0, 0.0
 
+    def _posture(self, pid, n):
+        key = pid, n
+        if key not in self._postures:
+            t, tr, u, length = n * GRID, self.tracks[pid], 0.5, 1
+            pose, rot, lift = self.pose_at(pid, t)
+            for a, b, p, *_ in self.poses:
+                if p == pid and a <= t <= b:
+                    u, length = (t - a) / max(1e-6, b - a), b - a
+                    break
+            seed = PLAYERS[pid][1]
+            if pose == 'jump' and length > 1.2:     # stays up, such as a wall that jumps in a freeze
+                u = min(0.5, u * length)
+            self._postures[key] = figure.posture(pose, u, min(11, math.hypot(*tr.vel(t))), 5.5 * t + 1.25 * tr.way(t) + seed, t, seed % 7, rot, lift, -1 if self.facing(pid, t) else 1)
+        return self._postures[key]
+
+    def posture(self, pid, t):
+        """The joints at match time t, blended over a sixth of a second so that nothing snaps."""
+        lo, hi = self.tracks[pid].around(t)
+        near = [n for n in range(math.ceil((t - 0.08) / GRID), math.floor((t + 0.08) / GRID) + 1) if lo <= n * GRID <= hi]
+        if not near:
+            return self._posture(pid, math.ceil(lo / GRID) if t - lo < hi - t else math.floor(hi / GRID))
+        w = [1.001 + math.cos(math.pi * (n * GRID - t) / 0.08) for n in near]
+        total = sum(w)
+        return [sum(a * b for a, b in zip(w, q)) / total for q in zip(*(self._posture(pid, n) for n in near))]
+
+    def key_players(self, st):
+        """Who is being talked about: yellow names and players named in a mark on the grass."""
+        out = {p for a, b, p in self.highlights if a <= st <= b}
+        for o in self.ov:
+            if o['t0'] <= st <= o['t1']:
+                out |= {o[q] for q in ('p', 'a', 'b') if isinstance(o.get(q), str)} | {q for q in o.get('pts') or () if isinstance(q, str)}
+        return out & set(self.tracks)
+
     def camera(self, st):
         c = self.cam
         if len(c) == 1:
@@ -198,7 +256,7 @@ class Scene:
 def tp(x, y):
     return g2t(x, y)
 
-def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, glow=True, big=1.0):
+def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, glow=True, big=1.0, flow=0.0):
     """pts: list of world (x,y) polyline (already curved)."""
     if prog <= 0 or len(pts) < 2:
         return
@@ -219,21 +277,13 @@ def ground_arrow(d, pts, col, width_m=0.45, dashed=False, head=True, prog=1.0, g
     if glow:
         d.line(tpts, fill=col[:3] + (70,), width=wpx * 3, joint='curve')
     if dashed:
-        dash = 1.4; gap = 0.9
-        pos = 0; on = True
-        for i in range(len(out) - 1):
-            a, b = out[i], out[i + 1]
-            sl = math.dist(a, b)
-            s = 0
-            while s < sl:
-                step = min((dash if on else gap) - pos, sl - s)
-                if on:
-                    p0 = (lerp(a[0], b[0], s / sl), lerp(a[1], b[1], s / sl))
-                    p1 = (lerp(a[0], b[0], (s + step) / sl), lerp(a[1], b[1], (s + step) / sl))
-                    d.line([tp(*p0), tp(*p1)], fill=col, width=wpx)
-                s += step; pos += step
-                if pos >= (dash if on else gap) - 1e-6:
-                    pos = 0; on = not on
+        dash, gap = 1.4, 0.9
+        at = np.cumsum([0] + [math.dist(p, q) for p, q in zip(out, out[1:])])
+        px, py = zip(*out)
+        for start in np.arange(flow % (dash + gap) - dash - gap, at[-1], dash + gap):
+            a, b = max(0, start), min(at[-1], start + dash)
+            if b - a > 0.05:
+                d.line([tp(np.interp(q, at, px), np.interp(q, at, py)) for q in np.linspace(a, b, 5)], fill=col, width=wpx)
     else:
         d.line(tpts, fill=col, width=wpx, joint='curve')
     if head and len(out) >= 2:
@@ -296,6 +346,32 @@ def player_scale(cam):
     return max(1.0, (62 + 0.86 * real) / real) * CFG.get('player_size', 1.0)
 
 
+SHADE = [v * 95 // 255 for v in range(256)]
+
+def put(img, pic, at):
+    """Pastes a picture that may stick out of the frame."""
+    x, y = at
+    box = (max(0, -x), max(0, -y), min(pic.width, img.width - x), min(pic.height, img.height - y))
+    if box[2] > box[0] and box[3] > box[1]:
+        img.alpha_composite(pic if box == (0, 0, *pic.size) else pic.crop(box), (x + box[0], y + box[1]))
+
+def room(r, taken):
+    """1 when a name can stand in rectangle r, 0 when it would cover something, and in between while things move."""
+    area, over = (r[2] - r[0]) * (r[3] - r[1]), 0.0
+    for q, much in taken:
+        w, h = min(r[2], q[2]) - max(r[0], q[0]), min(r[3], q[3]) - max(r[1], q[1])
+        if w > 0 and h > 0:
+            over += much * w * h / area
+    return min(1.0, max(0.0, (0.13 - over) / 0.07))
+
+def busy(sc, st):
+    """Where the score, the headline and the captions are: no names there."""
+    if VERT:
+        y = 1150 if FEED else int(H * 0.73)
+        return [(0, 0, W, 330), (90, y - 75, W - 90, y + 20)]
+    return [(0, -200, W, 0), (30, 20, 470, 100), (W - 450, 20, W, 100), (430, 925, W - 430, 1005)]
+
+
 class Renderer:
     def __init__(self):
         self.A = Assets()
@@ -322,36 +398,35 @@ class Renderer:
             for _ in range(10):
                 sx, sy, _ = cam.project(rng.uniform(-30, 135), rng.uniform(-35, -10), rng.uniform(3, 25))
                 d.ellipse([sx - 3, sy - 3, sx + 3, sy + 3], fill=(255, 255, 255, 230))
-        # ground overlays
-        gov = [o for o in sc.ov if o['t0'] <= st <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band')]
-        overlay = None
-        if gov:
-            gw, gh = A.ground.size
-            overlay = Image.new('RGBA', (gw, gh), (0, 0, 0, 0))
-            d = ImageDraw.Draw(overlay)
-            for o in gov:
-                self.ground_ov(d, sc, o, st, t)
-        draw_ground(img, A, cam, cam._ty, cam._d, overlay)
+        draw_ground(img, A, cam, cam._ty, cam._d)
         bw, bh = A.boards.size
         warp_plane(img, A.boards, [(0, 0), (bw, 0), (bw, bh), (0, bh)], [(-12, -4, 1.0), (118, -4, 1.0), (118, -4, 0), (-12, -4, 0)], cam)
         ew, eh = A.boards_end.size
         warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(-5, -6, 1.0), (-5, 74, 1.0), (-5, 74, 0), (-5, -6, 0)], cam)
         warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(110, 74, 1.0), (110, -6, 1.0), (110, -6, 0), (110, 74, 0)], cam)
+        # a freeze darkens everything except the marks and the players it is about
+        night = max([fade(st, o, 0.2, 0.2) for o in sc.hud if o['type'] == 'freeze' and o['t0'] <= st <= o['t1']] or [0]) * 0.42
+        key = sc.key_players(st)
+        if night:
+            img.alpha_composite(Image.new('RGBA', (W, H), figure.NIGHT + (int(255 * night),)))
+        marks = Marks()
+        for o in sc.ov:
+            if o['t0'] <= st <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band'):
+                self.ground_ov(marks, sc, o, st, t)
+        marks.show(img, cam)
         # objects sorted by depth
         d = ImageDraw.Draw(img)
-        objs = []
+        objs, people = [], []
         for gx, tw in ((0, 1), (105, -1)):
             objs.append((cam.project(gx - tw, 34)[2], 'goal', gx, tw))
-        pinfo = {}
         if sc.show_players:
             for pid in sc.tracks:
-                x, y = sc.ppos(pid, t)
-                if x < -30:
-                    continue
-                zc = cam.project(x, y)[2]
-                objs.append((zc, 'p', pid))
-                pinfo[pid] = (x, y, zc)
+                p = self.person(sc, pid, t, cam, night if key and pid not in key else 0.0)
+                if p:
+                    people.append(p)
+                    objs.append((p['far'], 'p', p))
         bx, by, bz = sc.ball_pos(t)
+        self.shadows(img, cam, people, (bx, by, bz))
         objs.append((cam.project(bx, by)[2] - 0.3, 'ball'))
         objs.sort(key=lambda o: -o[0])
         for o in objs:
@@ -360,56 +435,24 @@ class Renderer:
                 if o[2] in sc.ripple:
                     dtg = t - sc.ripple[o[2]]
                     if 0 <= dtg < 1.6:
-                        rip = math.sin(dtg * 9) * math.exp(-dtg * 2.2) * 1.0 + (0.6 if dtg < 0.25 else 0)
-                draw_goal(d, cam, o[2], rip, o[3])
+                        rip = math.sin(dtg * 9) * math.exp(-dtg * 2.2) + (0.6 * dtg / 0.06 if dtg < 0.06 else 0.6 * max(0, 1 - (dtg - 0.06) / 0.25))
+                draw_goal(d, cam, o[2], rip, o[3], night)
             elif o[1] == 'p':
-                self.draw_player(img, d, sc, o[2], t, cam)
+                put(img, o[2]['pic'], o[2]['at'])
             else:
-                trail = []
                 rate = max(0.05, sc.rate(st))
-                for k in range(1, 9):
-                    trail.append(sc.ball_pos(t - k * 0.035 * min(1.0, rate * 1.0)))
-                trail = trail[::-1]
-                if math.dist(trail[0][:2], (bx, by)) < 0.4:
+                rise = lambda q: (q[0], q[1], q[2] + min(q[2], 2.2) * (cam.k - 1))   # a header still meets the head
+                trail = [rise(sc.ball_pos(t - k * 0.035 * min(1.0, rate))) for k in range(8, -1, -1)]
+                if math.dist(trail[0][:2], (bx, by)) < 0.4 or any(math.dist(p[:2], q[:2]) > 4 for p, q in zip(trail, trail[1:])):
                     trail = []
-                draw_ball(img, cam, bx, by, bz + min(bz, 2.2) * (cam.k - 1), trail, cam.k)   # a header still meets the head
-        # labels
+                draw_ball(img, cam, *rise((bx, by, bz)), trail, cam.k)
         self.names = []
         if sc.show_players and sc.labels != 'none':
-            placed, names = [], []
-            for pid, (x, y, zc) in sorted(pinfo.items(), key=lambda kv: kv[1][2]):   # nearest first: names further back make room
-                hl = any(a <= st <= b and p == pid for a, b, p in sc.highlights)
-                if sc.labels != 'all' and pid not in sc.labels and not hl:
-                    continue
-                pose, rot, lift = sc.pose_at(pid, t)
-                hx, hy, _ = cam.project(x, y, 2.5 * cam.k + lift)
-                if rot and abs(rot) >= 60:
-                    hx, hy, _ = cam.project(x, y, 1.2 * cam.k + lift)
-                size = max(16, min(32, cam.F / zc * 0.42 * cam.k))
-                if hl:
-                    size = min(38, size * 1.25)
-                lb = label_img(pid, int(size), hl)
-                if -200 < hx < W + 200 and -100 < hy < H + 100:
-                    x0, y1 = hx - lb.width / 2, hy
-                    for px0, py0, px1, py1 in sorted(placed, key=lambda r: -r[3]):
-                        beside = min(x0 + lb.width, px1) - max(x0, px0)
-                        if beside > 0 and y1 > py0 and y1 - lb.height < py1:
-                            y1 -= (y1 - py0) * min(1, beside / 40)   # eased in, so a name slides instead of jumping
-                    placed.append((x0, y1 - lb.height, x0 + lb.width, y1))
-                    names.append((lb, (int(x0), int(y1 - lb.height))))
-            self.names = placed
-            for lb, at in reversed(names):
-                img.alpha_composite(lb, at)
+            self.draw_names(img, sc, st, people, key, night)
         # screen-space world overlays
         for o in sc.ov:
             if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
                 self.screen_ov(img, sc, o, st, t, cam)
-        # freeze tint
-        frz = [o for o in sc.hud if o['type'] == 'freeze' and o['t0'] <= st <= o['t1']]
-        if frz:
-            a = fade(st, frz[0], 0.2, 0.2)
-            gray = ImageEnhance.Color(img).enhance(1 - 0.45 * a)
-            img = Image.blend(img, gray, 1.0)
         img.alpha_composite(A.vignette)
         # dim
         for t0, t1, al in sc.dim:
@@ -419,32 +462,108 @@ class Renderer:
         return img, cam, t
 
     # ---------------------------------------------------------- players
-    def draw_player(self, img, d, sc, pid, t, cam):
+    def person(self, sc, pid, t, cam, night=0.0):
+        """A player's picture and place on the screen, or None when out of the shot."""
         x, y = sc.ppos(pid, t)
-        pose, rot, lift = sc.pose_at(pid, t)
-        sx, sy, zc = cam.project(x, y, 0)
-        hx, hy, _ = cam.project(x, y, 2.2)
-        hp = max(8, int(round((sy - hy) * cam.k / 2) * 2))
-        if sx < -200 or sx > W + 200:
-            return
-        flip = sc.facing(pid, t)
-        fr = 0
-        if pose == 'run':
-            # phase from time & speed
-            vx, vy = sc.tracks[pid].vel(t)
-            sp = math.hypot(vx, vy)
-            fr = int((t * (1.2 + sp * 0.35) * 8)) % 8
-        sh = hp * 0.26
-        d.ellipse([sx - sh, sy - sh * 0.25, sx + sh, sy + sh * 0.25], fill=(0, 0, 0, 85))
-        r = -rot if not flip else rot
-        sp_ = sprite(pid, pose, fr, flip, hp, r)
-        ly = 0
-        if lift:
-            ly = (sy - cam.project(x, y, lift)[1])
-        if rot and abs(rot) >= 60:
-            img.alpha_composite(sp_, (int(sx - sp_.width / 2), int(sy - sp_.height * 0.75 - ly)))
-        else:
-            img.alpha_composite(sp_, (int(sx - sp_.width / 2), int(sy - sp_.height + hp * 0.035 - ly)))
+        if x < -30:
+            return None
+        sx, sy, far = cam.project(x, y)
+        tall = (sy - cam.project(x, y, 2.2)[1]) * cam.k
+        if far < 0.6 or tall < 6 or not (-tall < sx < W + tall and -tall < sy < H + 1.6 * tall):
+            return None
+        v = sc.posture(pid, t)
+        v[11] = max(0.0, v[11])
+        up = sy - cam.project(x, y, v[11])[1]
+        fx, fy = math.floor(sx), math.floor(sy - up)
+        pic, (ox, oy) = figure_of(pid, v, tall, (sx - fx, sy - up - fy), night, 3 if tall < 260 else 2)
+        return dict(pid=pid, x=x, y=y, sx=sx, sy=sy, up=up, far=far, tall=tall, v=v, pic=pic, at=(fx - int(ox), fy - int(oy)), foot=(ox, oy))
+
+    def shadows(self, img, cam, people, ball):
+        """Floodlight shadows: each player's outline laid down on the grass, and a soft spot under the feet and the ball."""
+        mask = Image.new('L', (W, H), 0)
+        d = ImageDraw.Draw(mask)
+        edge = [W, H, 0, 0]
+        def grown(x0, y0, x1, y1):
+            edge[0], edge[1], edge[2], edge[3] = min(edge[0], x0), min(edge[1], y0), max(edge[2], x1), max(edge[3], y1)
+        for p in people:
+            m = p['tall'] * p['far'] / cam.F / figure.TALL / math.sqrt(max(0.05, 1 - cam.f[2] ** 2))     # metres per unit of the figure
+            u = p['tall'] / figure.TALL
+            low = p['v'][11] / m
+            def ground(i, j):   # from a pixel of the picture to the screen
+                a, b = (i - p['foot'][0]) / u * m, ((p['foot'][1] - j) / u + low) * m
+                return cam.project(p['x'] + a * cam.r[0] + 0.6 * b, p['y'] - a * cam.r[1] - 0.6 * b)[:2]
+            w, h = p['pic'].size
+            o, e, f = np.array(ground(0, h)), np.array(ground(w, h)), np.array(ground(0, 0))
+            ax = np.array([(e - o) / w, (o - f) / h]).T     # a step right and a step down in the picture
+            corners = np.array([o, e, f, e + f - o])
+            x0, y0 = np.floor(corners.min(0)).astype(int); x1, y1 = np.ceil(corners.max(0)).astype(int)
+            x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(W, int(x1)), min(H, int(y1))
+            if x1 - x0 > 1 and y1 - y0 > 1 and abs(np.linalg.det(ax)) > 1e-4:
+                inv = np.linalg.inv(ax)
+                c = inv @ (np.array([x0, y0]) - f)
+                lay = p['pic'].getchannel('A').transform((x1 - x0, y1 - y0), Image.AFFINE, (inv[0, 0], inv[0, 1], c[0], inv[1, 0], inv[1, 1], c[1]), Image.BILINEAR)
+                box = (x0, y0, x1, y1)
+                mask.paste(ImageChops.lighter(mask.crop(box), lay.point(SHADE)), box)
+                grown(*box)
+            r = p['tall'] * 0.2 * (1 - min(0.5, p['v'][11] * 0.5))
+            if abs(p['v'][10]) < 40:
+                box = (int(p['sx'] - r), int(p['sy'] - r * 0.3), int(p['sx'] + r) + 1, int(p['sy'] + r * 0.3) + 1)
+                d.ellipse(box, fill=100); grown(*box)
+        bx, by, _ = cam.project(ball[0], ball[1]); r = ball_size(cam, ball[0], ball[1], cam.k) * 1.15
+        if -50 < bx < W + 50 and -50 < by < H + 50:
+            box = (int(bx - r), int(by - r * 0.42), int(bx + r) + 1, int(by + r * 0.42) + 1)
+            d.ellipse(box, fill=105); grown(*box)
+        box = (max(0, edge[0]), max(0, edge[1]), min(W, edge[2]), min(H, edge[3]))
+        if box[2] > box[0] and box[3] > box[1]:
+            img.paste((0, 0, 0, 255), box, mask.crop(box))
+
+    def draw_names(self, img, sc, st, people, key, night):
+        """A name stands above its own player, or below the feet when there is no room above. Where both places are taken it fades out: the number is on the shirt.
+        Everything is a fade, so nothing jumps or drifts to another player."""
+        lit = {p for a, b, p in sc.highlights if a <= st <= b}
+        rank = getattr(sc, '_rank', None)
+        if rank is None:
+            told = [p for _, _, p in sc.highlights] + [o['p'] for o in sc.ov if isinstance(o.get('p'), str)]
+            rank = sc._rank = {p: (-told.count(p), i) for i, p in enumerate(sc.tracks)}
+        faces = {}
+        for p in people:
+            if abs(p['v'][10]) < 40:
+                c, top, tall = p['sx'], p['sy'] - p['up'], p['tall']
+                faces[p['pid']] = (c - 0.13 * tall, top - 0.93 * tall, c + 0.13 * tall, top - 0.42 * tall)
+        taken = [(r, 1.0) for r in busy(sc, st)]
+        out = []
+        for p in sorted(people, key=lambda q: (q['pid'] not in lit, q['pid'] not in key, rank[q['pid']])):
+            pid = p['pid']; hl = pid in lit
+            if sc.labels != 'all' and pid not in sc.labels and not hl:
+                continue
+            size = int(max(16, min(25, p['tall'] * 0.155)) * (1.2 if hl else 1) * (1.15 if VERT else 1))
+            lb = label_img(pid, size, hl)
+            w, h = lb.size
+            head = p['sy'] - p['up'] - p['tall'] * (0.62 if abs(p['v'][10]) >= 40 else 0.93) - p['v'][9] * p['tall'] / figure.TALL
+            above = (p['sx'] - w / 2, head - h - 3, p['sx'] + w / 2, head - 3)
+            below = (p['sx'] - w / 2, p['sy'] + p['tall'] * 0.05 + 2, p['sx'] + w / 2, p['sy'] + p['tall'] * 0.05 + 2 + h)
+            if above[2] < 0 or above[0] > W:
+                continue
+            if hl:      # always there; two of them side by side make room for each other
+                x0, y1 = above[0], above[3]
+                for (a0, b0, a1, b1), _ in taken:
+                    beside = min(x0 + w, a1) - max(x0, a0)
+                    if (a0, b0, a1, b1) in [q for q, _ in out] and beside > 0 and y1 > b0 and y1 - h < b1:
+                        y1 -= (y1 - b0 + 2) * min(1, beside / 40)
+                places = [((x0, y1 - h, x0 + w, y1), 1.0)]
+            else:
+                others = [(r, 0.8) for q, r in faces.items() if q != pid]
+                a = room(above, taken + others)
+                b = room(below, taken + others) * (1 - a)
+                places = [(above, a), (below, b)]
+            for r, a in places:
+                if a > 0.03:
+                    taken.append(((r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3), a))
+                    out.append((taken[-1][0], None))
+                    pic = label_img(pid, size, hl, round(16 * a * (1 if hl or pid in key else 1 - night)))
+                    put(img, pic, (int(r[0]), int(r[1])))
+                    if a > 0.3:
+                        self.names.append(r)
 
     # ---------------------------------------------------------- overlays
     def ground_ov(self, d, sc, o, st, t):
@@ -460,7 +579,7 @@ class Renderer:
                 pts = curve(P(o['a']), P(o['b']), o.get('bend', 0))
             grow = o.get('grow', 0.6)
             prog = min(1, (st - o['t0']) / grow) if grow else 1
-            ground_arrow(d, pts, col, o.get('w', 0.42), o.get('dashed', False), True, prog, o.get('glow', True), o.get('head', 1.0))
+            ground_arrow(d, pts, col, o.get('w', 0.42), o.get('dashed', False), True, prog, o.get('glow', True), o.get('head', 1.0), st * 1.6)
         elif typ == 'zone':
             poly = [tp(*P(p)) for p in o['poly']]
             fa = o.get('fill', 70)
@@ -535,9 +654,11 @@ class Renderer:
                 return
             sx, sy, _ = cam.project(x, y)
             if hasattr(cam, 'F'):
-                sp = sprite(o['p'], 'idle', 0, sc.facing(o['p'], t), max(8, int((sy - cam.project(x, y, 2.2)[1]) * cam.k / 2) * 2), 0).copy()
+                tall = (sy - cam.project(x, y, 2.2)[1]) * cam.k
+                sp, (ox, oy) = figure_of(o['p'], figure.posture('idle', seed=3, turn=-1 if sc.facing(o['p'], t) else 1), tall)
+                sp = sp.copy()
                 sp.putalpha(sp.getchannel('A').point(lambda v: int(v * 0.42 * a)))
-                img.alpha_composite(sp, (int(sx - sp.width / 2), int(sy - sp.height)))
+                put(img, sp, (int(sx - ox), int(sy - oy)))
                 sy += 30
             else:
                 ImageDraw.Draw(img).ellipse([sx - 25, sy - 25, sx + 25, sy + 25], outline=(255, 255, 255, int(170 * a)), width=4)

@@ -35,6 +35,8 @@ All times are narration seconds; 0 is when the voice starts.
 | `idle_team(sc, {pid: (x, y)}, t0, t1, amp=0.5, seed=0)` | Everyone shuffles around a position. Good for shapes and backgrounds |
 | `sc.move(pid, (t, x, y), ...)` | Add keys to an existing track |
 | `sc.pose(t0, t1, pid, 'kick')` | `kick`, `jump`, `celebrate`, `idle`; then rotation in degrees (70 = a dive) and lift in metres |
+
+The run, the turn of the body, bending knees and elbows, the lean at speed and the shadows come from the track by themselves. Give a kick about 0.5 s, with the ball leaving in the second half of it. A `jump` with a lift needs about 0.7 s; a longer one stays in the air, which is right for a wall during a freeze.
 | `sc.hold(t0, t1, pid)` | Ball at his feet |
 | `sc.kick(t0, t1, a, b, peak, za, zb)` | Pass or shot between players or points; `peak` is the height of the arc, `za`/`zb` the height at each end |
 | `sc.ripple[105] = t` | Net bulges on the goal at that x |
@@ -71,7 +73,11 @@ Aim at the space being discussed rather than at the ball.
 | `eye` | `p` | Ball-watching: draws his line of sight |
 | `xmark` | `p` | Not done, not tracked |
 
-`sc.highlights.append((t0, t1, pid))` turns a name label yellow. On the Short's top-down board, add `board_at=(x, y)` or `board_off=(dx, dy)` to a tag that would cover a player.
+`sc.highlights.append((t0, t1, pid))` turns a name label yellow and keeps that player bright when a freeze darkens the rest. Players named in an arrow, ring, circle or line stay bright too.
+
+**Names look after themselves.** Surname only, because the number is on the shirt; above the player, below when there is no room, and gone while two players stand on top of each other. The yellow name always stays. So in a crowd, highlight the one player the voice talks about. Use the short name fans use (`VAN DIJK`, not `VIRGIL VAN DIJK`), and `sc.labels = {ids}` when only a few names matter.
+
+On the Short's top-down board, add `board_at=(x, y)` or `board_off=(dx, dy)` to a tag that would cover a player.
 
 ## Graphics on the screen
 
