@@ -660,7 +660,9 @@ class Renderer:
         typ = o['type']
         if typ in ('tag', 'pulse_tag'):
             x, y = P(o['p'])
-            z = o.get('z', 3.4) * (getattr(cam, 'k', 1) if isinstance(o['p'], str) else 1)
+            z = o.get('z', 3.4)
+            if isinstance(o['p'], str):     # close above the head; a name label needs more room
+                z *= getattr(cam, 'k', 1) * (0.76 if NAMES == 'shirt' and hasattr(cam, 'F') else 1)
             sx, sy, zc = cam.project(x + o.get('dx', 0), y + o.get('dy', 0), z)
             bg = o.get('bg', (255, 214, 0)); fg = o.get('fg', (10, 10, 10))
             size = o.get('size', 30)
@@ -675,7 +677,11 @@ class Renderer:
                 sy = max(sy, min(100 + size * 1.6, cam.project(x, y, z)[1]))
             top = (345 if VERT else 14) + size * 1.7
             if hasattr(cam, 'F') and cam.project(x, y)[1] > top:      # never cut off by the edge of the picture or the headline
-                sy = max(sy, top)
+                half = font(BCB, size).getlength(say(o['text'])) / 2 + size
+                if not VERT:       # nor behind the score or the channel name
+                    top += 90 * min(1, max(0, 530 - sx + half, sx + half - W + 510) / 60)
+                if cam.project(x, y)[1] > top:
+                    sy = max(sy, top)
             text_tag(img, sx, sy, o['text'], bg, fg, size, a, pointer=o.get('pointer', True))
         elif typ == 'ghost':  # where a player really was, `back` seconds of match time ago
             x, y = sc.ppos(o['p'], t - o['back'])
