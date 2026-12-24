@@ -680,6 +680,8 @@ class Renderer:
                 half = font(BCB, size).getlength(say(o['text'])) / 2 + size
                 if not VERT:       # nor behind the score or the channel name
                     top += 90 * min(1, max(0, 530 - sx + half, sx + half - W + 510) / 60)
+                right = sx + half - W + 350      # nor behind the PAUSED badge
+                top += (92 if VERT else 62) * min(1, max(0, right) / 60)
                 if cam.project(x, y)[1] > top:
                     sy = max(sy, top)
             text_tag(img, sx, sy, o['text'], bg, fg, size, a, pointer=o.get('pointer', True))
