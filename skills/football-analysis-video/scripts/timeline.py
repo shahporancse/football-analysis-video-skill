@@ -82,6 +82,7 @@ class Scene:
         self.ball = []       # segments in play time
         self.warp = [(0, 0), (1000, 1000)]
         self.cam = []        # (t, tx, ty, dist, h, fov, yaw) scene time
+        self.eyes = []       # dicts, see recipe.eyes(): the picture as one player sees it
         self.cam_follow = []  # (t, weight) scene time
         self.ov = []         # overlays dicts with t0,t1 scene time
         self.hud = []        # hud dicts
@@ -220,6 +221,9 @@ class Scene:
         return out & set(self.tracks)
 
     def camera(self, st):
+        for v in self.eyes:
+            if v['t0'] <= st <= v['t1']:
+                return self._eyes(v, st)
         c = self.cam
         if len(c) == 1:
             v = c[0][1:]
@@ -251,6 +255,20 @@ class Scene:
         cam = Camera(tx, ty, dist, hgt, fov, yaw)
         cam._ty, cam._d = ty, dist
         return cam
+
+    def _eyes(self, v, st):
+        """From the head of player v['p'] towards v['look'] (a player, a point, or the ball), averaged over half a second so that it turns like a head."""
+        at, to = [], []
+        for d in np.linspace(-0.25, 0.25, 5):
+            t = self.play_t(min(v['t1'], max(v['t0'], st + d)))
+            at.append(self.ppos(v['p'], t))
+            to.append(self.ball_pos(t)[:2] if v['look'] == 'ball' else self.ppos(v['look'], t) if isinstance(v['look'], str) else v['look'])
+        (x, y), (tx, ty) = np.mean(at, 0), np.mean(to, 0)
+        far = max(math.hypot(tx - x, ty - y), 0.5)
+        look = max(far, 6)      # someone very close: look past him, not down at him
+        tx, ty = x + (tx - x) / far * look, y + (ty - y) / far * look
+        push = 0.6 * (st - v['t0']) / max(1e-6, v['t1'] - v['t0'])       # half a step forward: a still picture looks dead
+        return Camera.eyes(x + (tx - x) / look * push, y + (ty - y) / look * push, v['h'], tx, ty, v['aim'], v['fov'] * (0.8 if VERT else 1))
 
 # ------------------------------------------------------------------ ground overlay drawing (top-down texture space)
 def tp(x, y):
@@ -313,6 +331,10 @@ def fade(st, o, fi=0.35, fo=0.35):
     a = min(1, (st - o['t0']) / fi) if fi else 1
     b = min(1, (o['t1'] - st) / fo) if fo else 1
     return max(0, min(a, b))
+
+def metres(d):
+    """A distance as it goes on the screen. Player positions are reconstructed, so never more exact than a whole metre."""
+    return f"ABOUT {max(1, round(d))} M"
 
 # ------------------------------------------------------------------ screen helpers
 def text_tag(img, x, y, txt, bg=(255, 214, 0), fg=(10, 10, 10), size=30, alpha=1.0, anchor='mb', pointer=True):
@@ -390,7 +412,10 @@ class Renderer:
         ymax = min(100.0, cam._ty + cam._d * 0.5)
         frac = (ymax + 40) / 140.0
         for gx, s_ in ((-9, -1), (114, 1)):
-            warp_plane(img, A.crowd[(ci + 1) % 3], [(0, 0), (cw * frac, 0), (cw * frac, ch), (0, ch)], [(gx + s_ * 32, -40, 30), (gx + s_ * 32, ymax, 30), (gx, ymax, 1.0), (gx, -7, 1.0)], cam)
+            u0, u1 = (0, cw * frac) if s_ > 0 else (cw, cw * (1 - frac))      # the left end is seen from its other side
+            warp_plane(img, A.crowd[(ci + 1) % 3], [(u0, 0), (u1, 0), (u1, ch), (u0, ch)], [(gx + s_ * 32, -40, 30), (gx + s_ * 32, ymax, 30), (gx, ymax, 1.0), (gx, -7, 1.0)], cam)
+        if cam.low and cam.f[1] < 0.6:     # from the pitch, the stand behind the usual camera can be seen too
+            warp_plane(img, A.crowd[(ci + 2) % 3], [(cw, 0), (0, 0), (0, ch), (cw, ch)], [(-45, 108, 30), (150, 108, 30), (150, 75, 1.0), (-45, 75, 1.0)], cam)
         draw_floodlights(img, cam, st)
         if excite:
             d = ImageDraw.Draw(img)
@@ -401,9 +426,11 @@ class Renderer:
         draw_ground(img, A, cam, cam._ty, cam._d)
         bw, bh = A.boards.size
         warp_plane(img, A.boards, [(0, 0), (bw, 0), (bw, bh), (0, bh)], [(-12, -4, 1.0), (118, -4, 1.0), (118, -4, 0), (-12, -4, 0)], cam)
+        if cam.low and cam.f[1] < 0.6:
+            warp_plane(img, A.boards, [(bw, 0), (0, 0), (0, bh), (bw, bh)], [(-12, 72, 1.0), (118, 72, 1.0), (118, 72, 0), (-12, 72, 0)], cam)
         ew, eh = A.boards_end.size
-        warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(-5, -6, 1.0), (-5, 74, 1.0), (-5, 74, 0), (-5, -6, 0)], cam)
-        warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(110, 74, 1.0), (110, -6, 1.0), (110, -6, 0), (110, 74, 0)], cam)
+        warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(-5, 74, 1.0), (-5, -6, 1.0), (-5, -6, 0), (-5, 74, 0)], cam)
+        warp_plane(img, A.boards_end, [(0, 0), (ew, 0), (ew, eh), (0, eh)], [(110, -6, 1.0), (110, 74, 1.0), (110, 74, 0), (110, -6, 0)], cam)
         # a freeze darkens everything except the marks and the players it is about
         night = max([fade(st, o, 0.2, 0.2) for o in sc.hud if o['type'] == 'freeze' and o['t0'] <= st <= o['t1']] or [0]) * 0.42
         key = sc.key_players(st)
@@ -411,7 +438,7 @@ class Renderer:
             img.alpha_composite(Image.new('RGBA', (W, H), figure.NIGHT + (int(255 * night),)))
         marks = Marks()
         for o in sc.ov:
-            if o['t0'] <= st <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band'):
+            if o['t0'] <= st <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band', 'measure'):
                 self.ground_ov(marks, sc, o, st, t)
         marks.show(img, cam)
         # objects sorted by depth
@@ -453,7 +480,7 @@ class Renderer:
             self.pointers(img, sc, st, people)
         # screen-space world overlays
         for o in sc.ov:
-            if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
+            if o['t0'] <= st <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost', 'measure'):
                 self.screen_ov(img, sc, o, st, t, cam)
         img.alpha_composite(A.vignette)
         # dim
@@ -472,7 +499,7 @@ class Renderer:
         sx, sy, far = cam.project(x, y)
         # seen from straight above a player would shrink to a dot, so near the camera the height of the middle of the shot counts
         tall = max(sy - cam.project(x, y, 2.2)[1], 2.2 * cam.F / max(far, 0.6) * math.sqrt(max(0.05, 1 - cam.f[2] ** 2))) * cam.k
-        if far < 0.6 or tall < 6 or not (-tall < sx < W + tall and -tall < sy < H + 1.6 * tall):
+        if far < (1.1 if cam.low else 0.6) or tall < 6 or not (-tall < sx < W + tall and -tall < sy < H + 1.6 * tall):
             return None
         v = sc.posture(pid, t)
         v[11] = max(0.0, v[11])
@@ -526,7 +553,7 @@ class Renderer:
             a = max([fade(st, dict(t0=t0, t1=t1), 0.2, 0.2) for t0, t1, q in sc.highlights if q == p['pid'] and t0 <= st <= t1] or [0])
             if a < 0.05:
                 continue
-            w = max(11, 0.095 * p['tall'])
+            w = max(11, min(40, 0.095 * p['tall']))
             head = p['sy'] - p['up'] - p['tall'] * (0.62 if abs(p['v'][10]) >= 40 else 0.94) - p['v'][9] * p['tall'] / figure.TALL
             tip = head - w * (0.45 + 0.2 * math.sin(st * 5))
             m = 3       # drawn three times as large, for smooth edges
@@ -647,6 +674,14 @@ class Renderer:
             for p in out[:int(upto) + 1]:
                 x0, y0 = tp(p[0] - 0.5, p[1] - 0.5); x1, y1 = tp(p[0] + 0.5, p[1] + 0.5)
                 d.ellipse([x0, y0, x1, y1], fill=col)
+        elif typ == 'measure':
+            a_, b_ = P(o['a']), P(o['b'])
+            grow = ease((st - o['t0']) / 0.5)
+            b_ = lerp(a_[0], b_[0], grow), lerp(a_[1], b_[1], grow)
+            L = math.dist(a_, b_) or 1
+            nx, ny = -(b_[1] - a_[1]) / L * 0.7, (b_[0] - a_[0]) / L * 0.7
+            for p, q in ((a_, b_), ((a_[0] - nx, a_[1] - ny), (a_[0] + nx, a_[1] + ny)), ((b_[0] - nx, b_[1] - ny), (b_[0] + nx, b_[1] + ny))):
+                d.line([tp(*p), tp(*q)], fill=col, width=int(0.24 * GS))
         elif typ == 'band':
             # translucent band between two lines of players
             pa = [P(p) for p in o['a']]; pb = [P(p) for p in o['b']]
@@ -701,6 +736,13 @@ class Renderer:
                 ImageDraw.Draw(img).ellipse([sx - 25, sy - 25, sx + 25, sy + 25], outline=(255, 255, 255, int(170 * a)), width=4)
                 sy += 58
             text_tag(img, sx, sy, o.get('text', 'WAS HERE'), (60, 66, 82), (255, 255, 255), 22, a * 0.9, pointer=False)
+        elif typ == 'measure':
+            (x0, y0), (x1, y1) = P(o['a']), P(o['b'])
+            if cam.project(x0, y0)[2] > 0.6 or cam.project(x1, y1)[2] > 0.6:
+                q = o.get('at', 0.5)
+                sx, sy, _ = cam.project(lerp(x0, x1, q), lerp(y0, y1, q))
+                col = o.get('col', YEL)[:3]
+                text_tag(img, sx, sy, metres(math.dist((x0, y0), (x1, y1))), col, (10, 10, 10) if sum(col) > 420 else (255, 255, 255), o.get('size', 34), a, 'mm', False)
         elif typ == 'eye':
             d = ImageDraw.Draw(img)
             x, y = P(o['p'])

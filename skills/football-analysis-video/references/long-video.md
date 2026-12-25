@@ -5,7 +5,7 @@
 | 1 | Intro | 20 | The opening line and its picture, then the argument in big lines. See [openings.md](openings.md) |
 | 2 | Line-ups and shapes | 30 | Players ringed line by line; the shape without the ball |
 | 3 | Players to watch | 20 | Optional: three cards. Only names that matter in the next goal |
-| 4 | One section per goal | 25-35 each | Cause, consequence, finish, with a player stat strip |
+| 4 | One section per goal | 25-35 each | Cause, consequence, finish, with a player stat strip. The one or two best lessons in five steps: [recipe.md](recipe.md) |
 | 5 | The pattern | 25-35 | Straight after the first goal it explains |
 | 6 | Rewind and fix | 25 | Optional, after the goal with the clearest mistake: see [analysis.md](analysis.md) |
 | 7 | Context; head-to-head and stadium | 30 each | Between two goals, once the match has made the viewer care: what was at stake, form, record, venue |

@@ -1,6 +1,7 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
 import json, math, os, re, unicodedata
 import analysis
+import recipe
 from config import AUDIO, CFG, MATCH_DIR, TOPIC, VERT
 from engine import ANTON, PLAYERS, TEAM, font, team_of
 from film import parts
@@ -179,7 +180,7 @@ def run(more=()):
                 errors.append(f'{where}: {on} {side} players on the pitch')
         if sc.name not in checked:
             checked.add(sc.name)
-            warnings += [f'{where}: {m}' for m in football(sc)]
+            warnings += [f'{where}: {m}' for m in football(sc) + recipe.problems(sc)]
         for t, new in sc.score_changes:
             if sum(new) != sum(sc.score) + 1:
                 errors.append(f'{where}: score jumps from {sc.score} to {new}')
@@ -188,6 +189,12 @@ def run(more=()):
             score = list(new)
     if not TOPIC and score != [0, 0] and score != CFG['score']:
         errors.append(f"the goals shown end at {score}, the match ended {CFG['score']}")
+    if goals and plan and not any(recipe.phrases(p.name) for p in parts() if p.goals):
+        warnings.append('no goal is told in the five steps (why, mistake, proof, fix, hook): see references/recipe.md')
+    if VERT and goals:
+        last = ' '.join(p.text for p in parts()).rstrip(' "\'”’')
+        if last and last[-1] not in '?？؟':
+            warnings.append('the Short does not end on a question: ask who should have closed the space, so that people answer and the video runs back into its first line')
     if VERT and total > 180:
         errors.append(f'Short is {total:.0f}s; YouTube only treats up to 180s as a Short')
     if not VERT and not 480 <= total <= 720:

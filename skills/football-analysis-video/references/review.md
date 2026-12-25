@@ -30,7 +30,8 @@ Starting from a checklist makes you see what it asks about and miss the rest.
 - Is every number in `match.json` traceable to a source, and does the voice say the same number the screen shows?
 
 **Does it teach?**
-- With the sound off, can you say what went wrong for the defence?
+- With the sound off, can you say what went wrong for the defence, and what they should have done?
+- Does the fix change one thing, and could a player really have done it in that time?
 - Does each freeze-frame mark one idea? Two rings, one arrow and one tag is plenty.
 - Is the key player highlighted before the voice reaches the action?
 

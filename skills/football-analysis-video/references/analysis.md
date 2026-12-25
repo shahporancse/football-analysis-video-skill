@@ -3,7 +3,7 @@
 Three ready sections in `scripts/analysis.py`, for the stadium look. The flat look has its own `shape` beat; the other two are only here.
 Working code for all three: `x1`, `x2` and `x3` in `examples/arsenal-3-2-man-united/scenes.py`.
 
-Use one because it answers a question the video has raised, not because it exists. One rewind per video is a lesson; four are a habit.
+Use one because it answers a question the video has raised, not because it exists. One rewind per video is a lesson; four are a habit. To show the right position without playing the move again, use the two boards in [recipe.md](recipe.md): they take five seconds and suit every goal.
 
 ## Rewind and fix
 

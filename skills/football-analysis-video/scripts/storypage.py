@@ -91,6 +91,10 @@ def camera(sc, a, b):
     """How wide, how high, and what moves, from the camera itself."""
     if not sc.show_players:
         return 'The stadium turns slowly behind the card.'
+    v = next((v for v in sc.eyes if v['t0'] < b - 0.1 and v['t1'] > a + 0.1), None)
+    if v:
+        what = 'the ball' if v['look'] == 'ball' else who(v['look']) if isinstance(v['look'], str) else 'the open space'
+        return f"Through the eyes of {who(v['p'])}, {v['h']:.0f} m above the grass, looking at {what}. A cut in and a cut out, with half a step forward."
     from engine import W
     def look(t):
         c = sc.camera(t)
@@ -179,12 +183,18 @@ def moves(sc, a, b, film):
             marks.append(f'{c} line joining {" and ".join(x for x in map(who, o["pts"]) if x) or "the line"}')
         elif t in ('zone', 'band'):
             marks.append(f'{c} area on the grass')
+        elif t == 'measure':
+            x, y = (who(o[k]) or 'the space' for k in ('a', 'b'))
+            marks.append(f'{c} line with the distance between {x} and {y}, in whole metres')
         elif t == 'eye':
             marks.append(f'dotted eye line from {p} to the ball')
         elif t == 'xmark':
             marks.append(f'red cross at {p}')
         elif t == 'ghost':
             marks.append(f'faded copy of {p} where he stood before')
+    for f in getattr(sc, 'fixes', []):
+        if inside(f['t0']):
+            marks.append(f"two boards from above next to each other: what happened, then the better picture with {' and '.join(who(p) for p in f['fix'])} in the right place")
     lit = [who(p) for t0, t1, p in sc.highlights if inside(t0) or t0 < 0 and a <= 0]
     if lit:
         marks.append('small yellow arrow over ' + ', '.join(dict.fromkeys(lit)))
@@ -230,6 +240,8 @@ def screen_text(sc, a, b):
             out.append('SUBSTITUTION  on: ' + ', '.join(PLAYERS[p][2] for p in o['on']) + '  off: ' + ', '.join(PLAYERS[p][2] for p in o['off']))
         elif t == 'custom' and o.get('stats'):
             out.append(f'{PLAYERS[o["pid"]][2]}, {o["tag"]}: ' + ', '.join(f'{v} {n}' for v, n in o['stats']))
+        elif t == 'custom' and o.get('text'):
+            out.append(o['text'])
         elif t == 'endcard':
             out.append('LIKE AND SUBSCRIBE CARD')
     return [re.sub(r'\s+', ' ', x) for x in dict.fromkeys(out)]
@@ -355,7 +367,7 @@ def used(ps):
 
 
 MEANING = {'circle': 'space round a free player', 'ring': 'the player to look at', 'arrow': 'a pass, a run or who marks whom', 'line': 'players who work together', 'zone': 'open space', 'band': 'the gap between two lines',
-           'eye': 'what the player sees', 'xmark': 'the mistake', 'ghost': 'where he was before', 'tag': 'one to four words above a player', 'pulse_tag': 'the same, beating slowly: the most important word'}
+           'eye': 'what the player sees', 'xmark': 'the mistake', 'ghost': 'where he was before', 'measure': 'about how far apart two players are', 'tag': 'one to four words above a player', 'pulse_tag': 'the same, beating slowly: the most important word'}
 
 
 def flat(film, cfg, kind, folder, draw):
@@ -518,7 +530,7 @@ def write(cfg, film, short, folder, src, short_src):
     stars = ''.join(f'<div>{picture(p["src"], "150/250", p["name"], 4)}<b>{p["number"]} {E(p["name"])}</b><span>{E(cfg.get("roles", {}).get(p["id"], ""))}</span></div>' for p in film['people'][:8])
     draft = [s['title'] for s in film['scenes'] if s['voice'] in ('draft', 'none')]
     ask = 'Say okay, or name the shot numbers to change. ' + (f'No voice is paid for until you say okay ({", ".join(draft)}).' if draft else 'Changing a spoken line means recording that one scene again.')
-    marks = ''.join(f'<li><b>{"Dashed " if d else ""}{c}{" "}{dict(tag="label", pulse_tag="beating label", xmark="cross", eye="eye line", ghost="faded player").get(t, t)}:</b> {MEANING[t]}</li>' for t, c, d in film['marks'])
+    marks = ''.join(f'<li><b>{"Dashed " if d else ""}{c}{" "}{dict(tag="label", pulse_tag="beating label", xmark="cross", eye="eye line", ghost="faded player", measure="distance").get(t, t)}:</b> {MEANING[t]}</li>' for t, c, d in film['marks'])
     size = {'long': '1920 x 1080', 'short': '1080 x 1920', 'feed': '1080 x 1350', 'square': '1080 x 1080'}
     guesses = ''.join(f'<li>{E(g)}</li>' for g in cfg.get('guesses', []))
     links_ = cfg.get('sources') or []

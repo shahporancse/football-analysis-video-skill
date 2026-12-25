@@ -70,6 +70,7 @@ Aim at the space being discussed rather than at the ball.
 | `line` | `pts` (list of players) | A back four, a midfield bank |
 | `band` | `a`, `b` (two lists of players) | The gap between two lines |
 | `tag`, `pulse_tag` | `p`, `text`, `z` height, `bg`, `fg` | A short label, 2-4 words |
+| `measure` | `a`, `b`, optional `at` (0-1, where the label stands) | How far apart two players are, in whole metres: "ABOUT 5 M" |
 | `eye` | `p` | Ball-watching: draws his line of sight |
 | `xmark` | `p` | Not done, not tracked |
 
@@ -83,7 +84,7 @@ On the Short's top-down board, add `board_at=(x, y)` or `board_off=(dx, dy)` to 
 
 `sc.addh(type=..., t0=, t1=, ...)`: `freeze`, `slowmo`, `goal` (`team`, `text`), `callout` (`text`, `y`, `bg`), `kinetic` (`lines=[(t, text, colour)]`), `sub` (`team`, `on`, `off`),
 `formation` (`team`, `name`, `text`, `side`), `stats` (`rows`), `table` (`rows`), `var` (`text`, `decide`), `title`, `endcard` (`cands`, `sub_at`), and `custom` with `fn(img, st, o)` for anything else.
-Ready-made sections for a rewind, a shot map and shape changes: [analysis.md](analysis.md).
+The five steps of a goal, the view through a player's eyes and the two boards side by side: [recipe.md](recipe.md). Ready-made sections for a rewind, a shot map and shape changes: [analysis.md](analysis.md).
 For custom cards use the helpers in `kit.py`: `A` (fade), `panel`, `paste`, `pill`, `photo` (falls back to a cartoon portrait), `badge`, `put_text`.
 Text gets smaller by itself rather than run off its panel, and `put_text(..., width=300)` keeps it inside a column. If it gets hard to read, use fewer words.
 
@@ -101,13 +102,13 @@ The captions sit at the bottom (y 940-1000) and the stat strip at y 746-900: kee
 - `strips`: scene name → the player stat strip: `t0`, `t1`, `pid`, `tag`, up to three `stats`, optional `extra`. Call `add_strip(sc)` in the scene.
 - `player_size`: how big the players are drawn, 1.0 by default. They are already drawn larger than life in wide shots so they stay visible on a phone; try 1.15 for bigger, 0.85 for more space in a crowded box.
 - `openings`: first lines to choose from, see [openings.md](openings.md).
-- `goals`: in order, with `at` in minutes for the Short's tracker (`"own": true` for an own goal, credited to the `team` that gets it). The tracker runs to 120 when a goal came in extra time; set `"extra_time": true` if there was extra time without a goal. `sources`: every site used. `facts`: `{claim, url}` for the numbers shown; `check` compares them with the strips and stats tables. `narration`: the voice-over by section. `plan`: why each section is there, see [script.md](script.md). `shots`, `xg`, `shots_source`: the shot map, see [analysis.md](analysis.md).
+- `goals`: in order, with `at` in minutes for the Short's tracker (`"own": true` for an own goal, credited to the `team` that gets it). The tracker runs to 120 when a goal came in extra time; set `"extra_time": true` if there was extra time without a goal. `sources`: every site used. `facts`: `{claim, url}` for the numbers shown; `check` compares them with the strips and stats tables. `narration`: the voice-over by section. `plan`: why each section is there, see [script.md](script.md), and with which words the steps of a goal start (`recipe`), see [recipe.md](recipe.md). `shots`, `xg`, `shots_source`: the shot map, see [analysis.md](analysis.md).
 
 ## A goal, step by step
 
 1. Write the chain from your research: Rice (45, 37) → diagonal → Tzolis (83, 10) → Gabriel heads back → Tzolis shoots, far corner.
 2. Place the defending block first; its shape is the point. Then the attackers.
 3. Key the ball, then make the receivers arrive with it, not before.
-4. Freeze on the moment of the mistake, draw one idea, release.
+4. Freeze on the moment of the mistake, draw one idea, release. For a goal in five steps: [recipe.md](recipe.md).
 5. Finish: shot, ripple, flash, crowd, score change, banner, all at the same instant (`goal` in scene time).
 6. `still` at the freeze, at the pass and at the goal. Check them against the match report.

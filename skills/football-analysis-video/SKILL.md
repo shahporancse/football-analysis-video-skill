@@ -2,13 +2,14 @@
 name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
-  up to 3 minutes, sized for the platform named (YouTube, Shorts, Instagram, Reels, TikTok, Facebook), in English, Bangla or another language. Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, arrows, zones,
-  player stats, shot maps with an xG timeline, formation changes, a rewind that shows how a goal could have been stopped, commentator voice-over and captions, in two looks: stadium (default) and flat. Use whenever someone wants a match analysis, a football tactic or team style explained on video,
-  goal breakdown, tactical video, match recap or football Short/Reel, names two teams and a score and asks for a video,
-  shares a YouTube link as the style to follow for one, or
-  asks for a storyboard page, a Nano Banana thumbnail prompt or the best time to post a football video, or
-  asks what football video to make next or where viewers stopped watching one, or
-  wants a storyboard, stat graphic or re-render of one, even if they never say "skill" or "tactical".
+  up to 3 minutes, sized for the platform named (Shorts, Reels, TikTok, Facebook), in English, Bangla or another language.
+  Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, zones, stats, shot maps, formation changes,
+  each goal's mistake and its fix side by side, commentator voice-over and captions, in two looks: stadium (default) and flat.
+  Use whenever someone wants a match analysis, a football tactic or team style explained on video, a goal breakdown,
+  match recap or football Short/Reel, names two teams and a score and asks for a video, shares a YouTube link as the style
+  to follow for one, asks for a storyboard page, a Nano Banana thumbnail prompt or the best time to post a football video,
+  asks what football video to make next or where viewers stopped watching one, or wants a storyboard, stat graphic or
+  re-render of one, even if they never say "skill" or "tactical".
 compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. kokoro-onnx from pip for the free draft voice. Claude in Chrome, if the user has it, to study other videos. A text-to-speech tool (e.g. ElevenLabs) for the final voice. yt-dlp for YouTube reference videos and transcripts (on the user's own computer), `research` and `topics`.
 ---
 
@@ -100,14 +101,14 @@ Read [references/study.md](references/study.md) and do it for every script: tran
 
 ### 3. Find the argument
 Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result. Then write the shot plan into `match.json` → `plan`: one line per section on why it is there,
-what we see and the camera. Cut any section without a reason. Write five opening lines into `openings`, best first, as in [references/openings.md](references/openings.md): the result, what is surprising about it, one question, then the first tactical picture within 35 seconds. No greeting. Then write the voice-over into `match.json` → `narration`. Every goal gets: the shape, the free man or free space, the mistake, the finish.
+what we see and the camera. Cut any section without a reason. Write five opening lines into `openings`, best first, as in [references/openings.md](references/openings.md): the result, what is surprising about it, one question, then the first tactical picture within 35 seconds. No greeting. Then write the voice-over into `match.json` → `narration`. Tell goals in the five steps of [references/recipe.md](references/recipe.md): why it was on, the mistake through the defender's eyes, the proof in metres, the fix side by side, the question. Every goal in a Short, the best one or two in a long video.
 The first goal section starts within 90 seconds. Run `script` and read the whole voice-over in one go for contradictions and claims that go too far, as in [references/review.md](references/review.md).
 
 ### 4. Animate
 Read [references/scenes.md](references/scenes.md). Fill in `match.json`, then write the scenes.
 Time every graphic with `cue(sc, 'words the voice says')` rather than typed seconds, so nothing drifts when the voice changes.
 No audio is needed yet: word timings are estimated from the narration. Check single moments with `still` as you go.
-For a rewind that corrects the mistake, a shot map with xG, or a team changing shape, use the ready sections in [references/analysis.md](references/analysis.md).
+For the view through a player's eyes, distances and the two boards side by side, use `scripts/recipe.py` as in [references/recipe.md](references/recipe.md). For a rewind that corrects the mistake, a shot map with xG, or a team changing shape, use the ready sections in [references/analysis.md](references/analysis.md).
 For section order and lengths, see [references/long-video.md](references/long-video.md) and [references/short-video.md](references/short-video.md).
 
 ### 5. Review as an analyst, then the storyboard page
@@ -141,6 +142,7 @@ read [references/learn.md](references/learn.md), suggest the one change that mat
 - **Name and shirt number on every player.** Viewers follow names, not dots.
 - **Cartoon players.** The drawn ones with a big number are the look of this skill; 3D-modelled footballers were tried and are harder to read. The name is printed on the shirt, not on a label over the head: see scenes.md.
 - **The picture shows what the voice says, at that moment.** No words on screen that nobody says, and no line that only makes sense after the next one.
+- **Show what should have happened.** A mistake without its fix is only a recap. Distances are rebuilt from reports, so always "about" and whole metres.
 - **Tactics first, stats as support.** A player stat strip during each goal; the full tables near the end.
 - **No club crests, broadcast footage or press photos** unless the user has the rights. The engine draws coloured badges and cartoon portraits instead.
 - **Something on screen from the first half-second** of every section. An empty pitch reads as a broken video.

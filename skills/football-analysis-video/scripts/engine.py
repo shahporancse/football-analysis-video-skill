@@ -129,6 +129,19 @@ class Camera:
         self.f, self.r, self.u = f, r, u
         self.F = ((1920 * 0.62 if VERT else W) / 2) / math.tan(math.radians(fov) / 2)
 
+    @classmethod
+    def eyes(cls, x, y, z, tx, ty, tz, fov):
+        """A camera standing on the pitch at (x, y), z metres up, that looks at (tx, ty, tz) in any direction."""
+        c = cls(tx, ty, y - ty, 1, fov, x - tx if abs(x - tx) > 0.01 else 0.01)
+        c.pos, c.target = np.array([x, 68 - y, z]), np.array([tx, 68 - ty, tz])
+        c.f = (c.target - c.pos) / np.linalg.norm(c.target - c.pos)
+        c.r = np.cross(c.f, [0, 0, 1.0]); c.r /= np.linalg.norm(c.r)
+        c.u = np.cross(c.r, c.f)
+        c.low, c._ty, c._d = True, 76.0, 100.0
+        return c
+
+    low = False
+
     def project(self, x, y, z=0.0):
         p = np.array([x, 68 - y, z]) - self.pos
         zc = p @ self.f
@@ -159,6 +172,8 @@ def warp_plane(canvas, tex, tex_pts, world_pts, cam, clip=None):
     """Draw RGBA texture lying on a plane into canvas. tex_pts: 4 texture px; world_pts: 4 (x,y,z)."""
     scr, zc = cam.project_many(world_pts)
     if (zc <= 0.2).any():
+        if cam.low:
+            warp_near(canvas, tex, tex_pts, world_pts, cam)
         return
     x0, y0 = np.floor(scr.min(0)).astype(int)
     x1, y1 = np.ceil(scr.max(0)).astype(int)
@@ -177,6 +192,37 @@ def warp_plane(canvas, tex, tex_pts, world_pts, cam, clip=None):
         canvas.paste(out, (int(x0), int(y0)), None if mask.getextrema()[0] else mask)
         return
     canvas.alpha_composite(out.convert('RGBA'), (int(x0), int(y0)))
+
+def warp_near(canvas, tex, tex_pts, world_pts, cam):
+    """The same for a camera on the pitch: the plane goes on behind it, so only the part in front is drawn. The plane is taken from three of its corners."""
+    see = lambda p: np.array([W / 2 * (p @ cam.f) + cam.F * (p @ cam.r), H / 2 * (p @ cam.f) - cam.F * (p @ cam.u), p @ cam.f])
+    w = [np.array([x, 68 - y, z], float) - cam.pos for x, y, z in world_pts]
+    q = [w[0], w[1], w[1] + w[3] - w[0], w[3]]      # flat and with straight sides
+    cut = []
+    for a, b in zip(q, q[1:] + q[:1]):
+        za, zb = a @ cam.f - 0.3, b @ cam.f - 0.3
+        if za >= 0:
+            cut.append(a)
+        if (za >= 0) != (zb >= 0):
+            cut.append(a + (b - a) * za / (za - zb))
+    if len(cut) < 3:
+        return
+    shape = [tuple(np.clip(see(p)[:2] / see(p)[2], -1e5, 1e5)) for p in cut]
+    (u0, v0), (u1, v1), _, (u3, v3) = tex_pts
+    t = np.array([[u0, v0, 1], [u1, v1, 1], [u3, v3, 1]], float).T
+    back = t @ np.linalg.inv(np.array([see(q[0]), see(q[1]), see(q[3])]).T)     # from the screen to the picture
+    back /= back[2] @ (W / 2, H / 2, 1) or 1
+    k = back[2, 2]
+    if abs(k) < 1e-9:
+        return
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).polygon(shape, fill=255)
+    box = mask.getbbox()
+    if not box:
+        return
+    out = tex.convert('RGBA').transform((W, H), Image.PERSPECTIVE, tuple((back / k).ravel()[:8]), resample=Image.BILINEAR)
+    canvas.paste(out, (0, 0), ImageChops.multiply(mask, out.getchannel('A')))
+
 
 # ---------------------------------------------------------------- textures
 GX0, GX1, GY0, GY1, GS = -22.0, 127.0, -8.0, 76.0, 14  # ground extents (m) and px/m of the marks drawn on it
@@ -315,10 +361,12 @@ def build_sky():
 def draw_ground(img, A, cam, ty, dist):
     ycut = min(GY1, ty + dist * (0.8 if VERT else 0.55))
     x0, x1 = GX0, GX1
+    if cam.low:
+        ycut = GY1
     tx = cam.target[0]
-    while x1 > tx + 5 and min(cam.project(x1, ycut)[2], cam.project(x1, GY0)[2]) < 1.0:
+    while not cam.low and x1 > tx + 5 and min(cam.project(x1, ycut)[2], cam.project(x1, GY0)[2]) < 1.0:
         x1 -= 3
-    while x0 < tx - 5 and min(cam.project(x0, ycut)[2], cam.project(x0, GY0)[2]) < 1.0:
+    while not cam.low and x0 < tx - 5 and min(cam.project(x0, ycut)[2], cam.project(x0, GY0)[2]) < 1.0:
         x0 += 3
     # from far away the half-size picture is enough: cleaner lines and quicker
     k = 1 if cam.F / cam.project(cam.target[0], ty)[2] > FINE * 0.8 else 2
@@ -421,14 +469,14 @@ def draw_floodlights(img, cam, t):
     d = ImageDraw.Draw(img)
     for x in (-10, 30, 75, 115):
         sx, sy, z = cam.project(x, -40, 36)
-        if -100 < sx < W + 100 and sy > -50:
+        if not cam.low and -100 < sx < W + 100 and sy > -50:
             for rr, a in ((60, 25), (30, 60), (12, 200)):
                 d.ellipse([sx - rr, sy - rr * 0.6, sx + rr, sy + rr * 0.6], fill=(255, 250, 220, a))
 
 def draw_goal(d, cam, gx, ripple=0.0, toward=1, night=0.0):
     """gx 0 or 105. toward=-1 net extends to negative x."""
     a, b, top, back = 30.34, 37.66, 2.44, 1.46
-    if not -400 < cam.project(gx, 34)[0] < W + 400:
+    if not -400 < cam.project(gx, 34)[0] < W + 400 or cam.low and cam.project(gx, 34)[2] < 1:
         return
     net = figure.towards((240, 240, 240), night) + (105,)
     n, k = 22, 11

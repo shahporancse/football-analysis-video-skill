@@ -15,15 +15,15 @@ TOP = 108.5               # pitch x at the top edge of the board
 
 
 @functools.lru_cache(maxsize=8)
-def pitch(ya, yb, top=TOP):
+def pitch(ya, yb, top=TOP, w=BW, h=BH):
     """The pitch seen from above, attacking goal at the top; `top` is the pitch x at the upper edge, lower it for play in midfield."""
-    k = BW / (yb - ya)
-    im = Image.new('RGBA', (BW, BH), (18, 74, 48, 255))
+    k = w / (yb - ya)
+    im = Image.new('RGBA', (w, h), (18, 74, 48, 255))
     d = ImageDraw.Draw(im)
     P = lambda x, y: ((y - ya) * k, (top - x) * k)
     for i in range(-2, 22, 2):
         a, b = P(i * 5.25 + 5.25, -20), P(i * 5.25, 90)
-        d.rectangle([0, a[1], BW, b[1]], fill=(21, 82, 54, 255))
+        d.rectangle([0, a[1], w, b[1]], fill=(21, 82, 54, 255))
     ln = dict(fill=(225, 240, 230, 210), width=4)
     def rect(x0, y0, x1, y1):
         a, b = P(x1, y0), P(x0, y1)
@@ -49,6 +49,17 @@ class FlatCam:
         return (y - self.ya) * self.k, (self.x_top - x) * self.k - z * 12, 1.0
 
 
+def disc(lay, d, pid, px, py, r, lit=False):
+    """A player from above: number, and the name inside the disc when the names are on the shirts."""
+    printed = NAMES == 'shirt'
+    tm = TEAM[PLAYERS[pid][0]]
+    d.ellipse([px - r, py - r, px + r, py + r], fill=tm['shirt'], outline=(255, 214, 0) if lit else (255, 255, 255), width=6 if lit else 3)
+    d.text((px, py + (r * 0.3 if printed else 1)), str(PLAYERS[pid][1]), font=font(ANTON, r * (0.86 if printed else 1.1)), fill=tm['num'], anchor='mm')
+    if printed:
+        pic = figure.surname(PLAYERS[pid][2], tm['num'], int(r * 0.62), int(r * 1.66), 1, 0)
+        put(lay, pic, (int(px - pic.width / 2), int(py - r * 0.36 - pic.height / 2)))
+
+
 def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
     """Returns True while the board is on screen."""
     if not t0 <= L <= t1:
@@ -60,7 +71,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
     ov = Image.new('RGBA', (int((GX1 - GX0) * GS), int((GY1 - GY0) * GS)), (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)
     for o in sc.ov:
-        if o['t0'] <= L <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band'):
+        if o['t0'] <= L <= o['t1'] and o['type'] in ('arrow', 'zone', 'ring', 'line', 'circle', 'band', 'measure'):
             R.ground_ov(d, sc, o, L, t)
     if left:
         (x0, y0), (x1, y1), turn = g2t(x_top, ya), g2t(x_top + BH / k, yb), Image.ROTATE_270
@@ -76,12 +87,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
         x, y = sc.ppos(pid, t); px, py, _ = cam.project(x, y)
         if not (-r < px < BW + r and -r < py < BH + r):
             continue
-        tm = TEAM[PLAYERS[pid][0]]; h = pid in hl
-        d.ellipse([px - r, py - r, px + r, py + r], fill=tm['shirt'], outline=(255, 214, 0) if h else (255, 255, 255), width=6 if h else 3)
-        d.text((px, py + (r * 0.3 if printed else 1)), str(PLAYERS[pid][1]), font=font(ANTON, r * (0.86 if printed else 1.1)), fill=tm['num'], anchor='mm')
-        if printed:
-            pic = figure.surname(PLAYERS[pid][2], tm['num'], int(r * 0.62), int(r * 1.66), 1, 0)
-            put(lay, pic, (int(px - pic.width / 2), int(py - r * 0.36 - pic.height / 2)))
+        disc(lay, d, pid, px, py, r, pid in hl)
         discs[pid] = (px - r * 0.8, py - r * 0.8, px + r * 0.8, py + r * 0.8)
     # names below the disc, or above it when there is no room; where both are taken the number on the disc is enough
     taken = []
@@ -106,7 +112,7 @@ def draw_board(img, sc, R, L, t0, t1, ya, yb, x_top=TOP):
         px, py = px + r * 0.9, py - r * 0.9
     d.ellipse([px - 11, py - 11, px + 11, py + 11], fill=(255, 255, 255), outline=(10, 10, 10), width=4)
     for o in sc.ov:
-        if o['t0'] <= L <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost'):
+        if o['t0'] <= L <= o['t1'] and o['type'] in ('tag', 'eye', 'xmark', 'pulse_tag', 'ghost', 'measure'):
             if 'board_at' in o:
                 o = dict(o, p=o['board_at'], z=0, pointer=False)
             elif 'board_off' in o:

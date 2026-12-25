@@ -34,7 +34,10 @@ Write one entry per section into `match.json` → `plan`, before any voice-over 
 `check` compares the plan with the video: a section without a reason, a planned one that is missing, a length far from the plan. The storyboard prints each `why` above the voice-over, so the user approves the reasons as well as the pictures.
 When the video moves away from the plan, change the plan on purpose; don't rewrite it to match whatever came out.
 
-## Shape of a goal section (20-30 seconds, 45-65 words)
+## Shape of a goal section
+
+**Every goal in a Short, and the one or two best lessons in a long video, follow the five steps in [recipe.md](recipe.md):** why, mistake, proof, fix, hook. That takes 28 to 38 seconds and 60 to 80 words.
+The other goals of a long video take 20 to 30 seconds and 45 to 65 words:
 
 1. **Set the scene** in a few words: minute, who has the ball, where.
 2. **Freeze on the cause.** Name the player who is free and why. "Nobody presses him."

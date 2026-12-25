@@ -112,6 +112,7 @@ Transcripts need your own computer or your own Chrome (with the Claude in Chrome
 ## What else you get
 
 - **Tactics, not highlights**: freeze-frames, passing lanes, open space, defensive lines, runs nobody tracked
+- **Every goal in five steps**: why the space was there, the mistake through the beaten defender's eyes, the gap in metres, what he should have done side by side, and a question for the comments
 - **Rewind and fix**: the goal runs backwards to the mistake, then plays again with the right decision
 - **Shot map and expected goals**: every shot on the pitch, and a line showing who had the better chances
 - **Shape changes**: a team sliding from one formation to the next, with the ball, without it and after substitutions
@@ -121,6 +122,8 @@ Transcripts need your own computer or your own Chrome (with the Claude in Chrome
 - **A storyboard page to approve** before anything slow or paid happens: every shot with pictures, voice line, sound, music mood, camera, animation, captions and timing, plus a character sheet
 - **A shot plan first**: why each section is there, before anything is written or drawn
 - **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match, and a check of the finished file for size, length, sound and a black or stuck picture
+
+![One goal in five steps: the free man, the defender's view, the distance, and wrong and right side by side](demo/recipe.jpg)
 
 ![Rewind and fix, a shape change, and the shot map with expected goals](demo/analysis.jpg)
 
@@ -267,7 +270,7 @@ The examples have no voice or sound files, so they render silent.
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, openings, rewinds and shot maps, learning from results, audio, review checklist
+├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, openings, a goal in five steps, rewinds and shot maps, learning from results, audio, review checklist
 ├── scripts/         the stadium renderer, and fav.py, the one command for both looks
 ├── flat-style/      the flat renderer
 ├── assets/          fonts and the starter match
@@ -279,7 +282,7 @@ tests/               node --test tests/flat-style.test.mjs, and python -m unitte
 ## What it can't do yet
 
 - Heat maps, passing networks and real tracking data. Player positions are rebuilt from match reports, and shot angles are approximate.
-- Rewind and fix, the shot map, player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
+- The five steps with the defender's view and the two boards, rewind and fix, the shot map, player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
 - Upload for you. You get the files and the text to paste.
 
 ## Rights
