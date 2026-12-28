@@ -138,6 +138,8 @@ class Rig:
 
     def solve(self, x, z, yaw, p, scale=1.0, y=0.0):
         I, J, W = ID, self.J, [None] * 22
+        if 'turns' in p:          # a moment of a recording (see moves.py): every bone's turn is known
+            return self._place(x, z, yaw, self._recorded(p['turns']), p, scale, y)
         hips, chest = _e(p['lean'] * .45, p['hy'], p['roll'] * .5), _e(p['lean'], p['hy'] + p['twist'], p['roll'])
         W[0], W[1], W[2], W[3] = hips, _slerp(hips, chest, .3), _slerp(hips, chest, .65), chest
         W[4], W[5] = _slerp(chest, _e(p['hp'], p['hyw'], 0), .5), _e(p['hp'], p['hyw'], p['roll'] * .4)
@@ -154,6 +156,17 @@ class Rig:
         if p['tip'] or p['back']:
             T = _e(-p['back'], 0, p['tip'], 'XZY')
             W = [T @ w for w in W]
+        return self._place(x, z, yaw, W, p, scale, y)
+
+    FROM = {'Hips': 'Hips', 'Spine': 'LowerBack', 'Spine1': 'Spine', 'Spine2': 'Spine1', 'Neck': 'Neck1', 'Head': 'Head', 'LeftToeBase': 'LeftFoot', 'RightToeBase': 'RightFoot'}
+
+    def _recorded(self, R):
+        import moves          # the recordings, shared with the realistic look (real3d/moves.py, moves.npz)
+        return [R[moves.IX[self.FROM.get(n, n)]] @ moves.AL(self, n).T for n in BONES]
+
+    def _place(self, x, z, yaw, W, p, scale=1.0, y=0.0):
+        I, J = ID, self.J
+        whole = p.get('whole', False); p = {**BASE, **{k: v for k, v in p.items() if k in BASE}}
         pos = [np.zeros(3)] * 22
         for i in range(1, 22):
             pos[i] = pos[PAR[i]] + W[PAR[i]] @ (J[i] - J[PAR[i]])
@@ -162,7 +175,7 @@ class Rig:
             f = I[s + 'Foot']
             for dz in (.22, -.05):
                 low = min(low, (pos[f] + W[f] @ np.array([0, -J[f][1], dz]))[1])
-        if abs(p['tip']) > 20 or abs(p['back']) > 20:
+        if whole or abs(p['tip']) > 20 or abs(p['back']) > 20:
             for n in ('Spine', 'Spine2', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg'):
                 low = min(low, pos[I[n]][1] - .14)
         up = np.array([0, -low + p['air'], 0])

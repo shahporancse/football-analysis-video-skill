@@ -22,6 +22,23 @@ class Poses(unittest.TestCase):
         self.assertLess(max(low), .30)
         self.assertGreater(min(low), -.05)
 
+    def test_a_recorded_pose_moves_only_the_bones_it_turns(self):
+        sys.path.insert(0, os.path.join(ROOT, '..', 'real3d'))
+        import moves
+        r = rig.Rig('slim')
+        R = np.stack([np.eye(3)] * len(moves.PARTS))
+        r.solve(0, 0, 0, dict(turns=R), 1.0)
+        still = {n: r.world[n][0].copy() for n in ('LeftFoot', 'RightFoot', 'Head')}
+        self.assertGreater(still['Head'][1], 1.3)
+        for n in ('LeftFoot', 'RightFoot'):
+            self.assertLess(still[n][1], .2)
+        c = np.cos(1.0), np.sin(1.0)
+        R[moves.IX['LeftLeg']] = np.array([[1, 0, 0], [0, c[0], -c[1]], [0, c[1], c[0]]])        # one bent knee moves one foot
+        r.solve(0, 0, 0, dict(turns=R), 1.0)
+        d = {n: np.linalg.norm(r.world[n][0] - still[n]) for n in still}
+        self.assertGreater(d['LeftFoot'], .15)
+        self.assertLess(d['RightFoot'], .05)
+
     def test_a_path_goes_through_its_points(self):
         K = [(0, 0, 0), (1, 5, 1), (3, 12, 0)]
         for t, x, z in K:

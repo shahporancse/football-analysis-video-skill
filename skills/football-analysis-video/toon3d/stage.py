@@ -3,7 +3,7 @@
     S = Stage(1080, 1920); p = S.player('barcelona-2017', 'MESSI', 10, skin='#e6b08c', hair='#5a3a26', beard='#7a4a2c')
     img, mask, depth = S.shoot(cam, [(p, x, z, yaw, pose)], ball=(x, y, z), marks=[ring(...), beam(...)])
 """
-import math, os, sys
+import math, os
 import numpy as np
 import moderngl
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -17,8 +17,10 @@ float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 """
 LIGHT = """
 uniform vec3 uSun, uEye, uRim; uniform mat4 uLight; uniform sampler2DShadow uShadow; uniform float uDim, uTV; uniform vec4 uSpot;   // spot: x, z, radius, strength
-float shade(vec3 w, vec3 n){ vec4 q = uLight * vec4(w + n*.02, 1.); vec3 s = q.xyz*.5+.5; if (any(lessThan(s.xy, vec2(0.))) || any(greaterThan(s.xy, vec2(1.)))) return 1.;
-  float a = 0.; for (int i=0;i<4;i++) a += texture(uShadow, vec3(s.xy + (vec2(i&1, i>>1)-.5)*.0006, s.z - .0012)); return a*.25; }
+uniform float uSoft;
+float shade2(vec3 w, vec3 n, float off){ vec4 q = uLight * vec4(w + n*off, 1.); vec3 s = q.xyz*.5+.5; if (any(lessThan(s.xy, vec2(0.))) || any(greaterThan(s.xy, vec2(1.)))) return 1.;
+  float a = 0.; for (int i=0;i<25;i++) a += texture(uShadow, vec3(s.xy + (vec2(i%5, i/5)-2.)*uSoft, s.z - .0012)); return smoothstep(.14, .50, a/25.); }
+float shade(vec3 w, vec3 n){ return shade2(w, n, .034); }
 vec3 mood(vec3 c, vec3 w){ float inside = 1. - smoothstep(uSpot.z*.86, uSpot.z, length(w.xz - uSpot.xy)); float d = uDim * (1. - inside); vec3 k = c*vec3(.27,.36,.48);
   c = mix(c, k, d); return c * (1. + .12*inside*uSpot.w); }
 """
@@ -31,19 +33,20 @@ out vec3 vR, vN, vW, vRN; out vec2 vL; out mat3 vM;
 void main(){
   vec3 p = pos;
   if (part == 7) { float k = smoothstep(0., .05, rest.y - (uEyeJ.y + .045*uSc) + .9*max(0., uEyeJ.z - .03*uSc - rest.z)); p += nor * uPuff * k * (1. + uCurl*(n3(rest*46.)*.62 - .31 + n3(rest*110.)*.24 - .12)); }
-  if (part == 2) { float loose = smoothstep(uArmY - .12*uSc, uHip, rest.y)*step(lim.x, 0.) + .55*smoothstep(.1,.6,lim.x); p += nor*(.012*loose + .010*loose*(n3(rest*vec3(16.,7.,16.))-.5)*2.); if (uLong == 1) p -= nor*.034*smoothstep(.12,.62,lim.x); }
+  if (part == 2) { float loose = smoothstep(uArmY - .12*uSc, uHip, rest.y)*step(lim.x, 0.) + .55*smoothstep(.1,.6,lim.x); p += nor*(.012*loose + .010*loose*(n3(rest*vec3(11.,5.,11.))-.5)*2.); if (uLong == 1) p -= nor*.034*smoothstep(.12,.62,lim.x); }
   if (part == 3) p += nor*(.013*smoothstep(.1,.7,lim.y) + .012*(n3(rest*vec3(22.,9.,22.))-.5));
+  if (part == 5) p += nor*.0045*smoothstep(.02, .06, rest.y);
   mat4 M = B[int(bi.x)]*bw.x + B[int(bi.y)]*bw.y + B[int(bi.z)]*bw.z + B[int(bi.w)]*bw.w;
   vec4 w = M * vec4(p, 1.); vW = w.xyz; vN = mat3(M)*nor; vM = mat3(M); vRN = nor; vR = rest; vL = lim; gl_Position = VP * w;
 }"""
 FS_BODY = """
 #version 430
 in vec3 vR, vN, vW, vRN; in vec2 vL; in mat3 vM; layout(location=0) out vec4 o; layout(location=1) out vec4 m;
-uniform int part, uBeard, uLong; uniform vec3 uSleeve, uCol, uSkin, uHair, uBeardC, uCollar, uCuff, uHoop, uSide, uTrim; uniform vec4 uHoops[4], uBand[4]; uniform vec4 uBandC[4]; uniform float uCuffW, uSideOn;
+uniform int part, uBeard, uLong, uUnder; uniform vec3 uSleeve, uCol, uSkin, uHair, uBeardC, uCollar, uCuff, uHoop, uSide, uTrim; uniform vec4 uHoops[4], uBand[4]; uniform vec4 uBandC[4]; uniform float uCuffW, uSideOn;
 uniform vec3 uEyeJ; uniform vec2 uNeck, uHeadZ; uniform float uSc, uHip, uArmY, uId, uLegZ, uCurl, uFlat; uniform sampler2D uKit, uNumS;
 """ + NOISE + LIGHT + """
 float line(float d, float w){ float f = fwidth(d)+1e-5; return 1. - smoothstep(w - f*.5, w + f*.5, abs(d)); }
-float fold(vec3 p){ float f0 = n3(p*vec3(13.,5.,13.) + n3(p*9.)*1.7); return 1. - abs(f0*2. - 1.)*abs(f0*2. - 1.); }
+float fold(vec3 p){ float f0 = n3(p*vec3(9.,3.6,9.) + n3(p*6.)*1.5); return 1. - abs(f0*2. - 1.)*abs(f0*2. - 1.); }
 float up(float e, float x){ float f = fwidth(x)+1e-5; return smoothstep(e - f*.5, e + f*.5, x); }
 void main(){
   float s = uSc, keep = 1., cloth = 0.; vec3 c = uCol; float cuff = uLong == 2 ? 1.86 : uLong == 1 ? .72 : .66, hem = uHip - .015*s;
@@ -63,7 +66,7 @@ void main(){
     float lips = front*(1.-up(1., length(q/vec2(.022*s,.0068*s)))); c = mix(c, c*vec3(.86,.55,.52), lips*.75);
     float mouth = front*line(q.y, .0012*s)*step(abs(q.x), .02*s);
     float nose = front*(1.-up(1., length((vec2(abs(vR.x) - .008*s, vR.y - (uEyeJ.y - .046*s)))/vec2(.0045*s,.0026*s))));
-    if (uLong == 1 && vL.x > .5 && vL.x < 1.86) { c = uSleeve; cloth = 1.; } if (uLong == 1 && vL.x >= 1.80 && vL.x < 1.86) c = uCuff;
+    if (uLong == 1 && vL.x > .5 && vL.x < 1.86) { c = uSleeve; cloth = 1.; } if (uLong == 1 && uUnder == 0 && vL.x >= 1.80 && vL.x < 1.86) c = uCuff;
     c = mix(c, vec3(.085,.055,.05), clamp(max(brow, max(lash, max(mouth*.8, nose*.55))),0.,1.));
   } else if (part == 1) { float r = length(vec2(abs(vR.x) - uEyeJ.x, vR.y - uEyeJ.y)); c = mix(vec3(.05,.03,.02), vec3(.93), up(.0062*s, r)); }
   else if (part == 2) {
@@ -71,21 +74,21 @@ void main(){
     bool torso = vL.x < .16; bool bk = vR.z < uNeck.y - .012*s;
     if (torso) { float u = vR.x/""" + str(kits.MW) + """/s; vec2 q = vec2(bk ? 1.5 - u : .5 + u, ((uArmY - vR.y)/s + .09)/""" + str(kits.MH) + """); q.x = bk ? clamp(q.x, 1.004, 1.996) : clamp(q.x, .004, .996); c = texture(uKit, vec2(q.x*.5, q.y)).rgb; }
     if (uSideOn > .5 && vL.x < 0.) { float z = (vR.z - (uNeck.y + .012*s))/s; if (abs(vRN.x) > .55) for (int i=-1;i<=1;i++) c = mix(c, uSide, line(z - float(i)*.021, .0052)); }
-    if (vL.x >= .16) { c = uCol; for (int i=0;i<4;i++) { float a = cuff - vL.x; if (uHoops[i].y > 0. && uLong != 1) c = mix(c, uHoop, up(uHoops[i].x, a)*(1.-up(uHoops[i].y, a))); } if (uLong != 1) c = mix(c, uCuff, 1. - up(uCuffW, cuff - vL.x)); }
+    if (vL.x >= .16) { c = uCol; for (int i=0;i<4;i++) { float a = cuff - vL.x; if (uHoops[i].y > 0. && (uLong != 1 || uUnder == 1)) c = mix(c, uHoop, up(uHoops[i].x, a)*(1.-up(uHoops[i].y, a))); } if (uLong != 1 || uUnder == 1) c = mix(c, uCuff, 1. - up(uCuffW, cuff - vL.x)); }
     if (vL.x < 0.) c = mix(c, uCollar, up(-.0135, neck));
   } else if (part == 3) {
     cloth = 1.; keep = min((.76 - vL.y)*.45, uHip + .05 - vR.y);
     if (vL.y > -.5) { float z = (vR.z - uLegZ)/s; float ou = step(.3, abs(vRN.x))*step(0., vRN.x*vR.x);
       if (uSideOn > .5) for (int i=-1;i<=1;i++) c = mix(c, uSide, ou*line(z - float(i)*.021, .0052)); if (uSideOn < -.5) c = mix(c, uTrim, ou*line(z, .017));
       if (vR.x > 0. && vRN.z > .1) { vec2 q = vec2((vR.x/s - .062)/.078, (uHip - .118*s - vR.y)/(.085*s)); if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) { vec4 t = texture(uNumS, q); c = mix(c, t.rgb/max(t.a,.001), t.a); } } }
-  } else if (part == 4) { keep = (vL.y - 1.17)*.45; cloth = .6; for (int i=0;i<4;i++) if (uBand[i].y > 0.) c = mix(c, uBandC[i].rgb, up(uBand[i].x, vL.y - 1.17)*(1.-up(uBand[i].y, vL.y - 1.17))); }
-  else if (part == 5) { if (vR.y > .095*s) discard; if (vR.y < .015) c = mix(uCol*.55, vec3(.82), .5); else if (vRN.x*vR.x > 0. && abs(vR.z - .06*s) < .022 && fract(vR.z*62.) < .4) c = mix(uCol, vec3(1.), .6); }
+  } else if (part == 4) { keep = min((vL.y - 1.17)*.45, vR.y - .068*s); cloth = .6; for (int i=0;i<4;i++) if (uBand[i].y > 0.) c = mix(c, uBandC[i].rgb, up(uBand[i].x, vL.y - 1.17)*(1.-up(uBand[i].y, vL.y - 1.17))); }
+  else if (part == 5) { keep = (.090*s + .018*s*smoothstep(.02, -.05, vR.z) - vR.y); if (vR.y < .015) c = mix(uCol*.55, vec3(.82), .5); else if (vRN.x*vR.x > 0. && abs(vR.z - .06*s) < .022 && fract(vR.z*62.) < .4) c = mix(uCol, vec3(1.), .6); }
   else if (part == 6) { if (vL.x < 1.9) discard; if (vL.x < 2.02) c = uCuff; }
   else { if (hl < 0.) discard; vec2 a = vec2(vR.z - (uHeadZ.x - .012*s), vR.y - (uEyeJ.y - .012*s)); if (length(a) < .03*s) discard; float t = uCurl > .5 ? n3(vR*120.) : n3(vR*vec3(260.,46.,40.)); c = c*(.72 + .6*step(.55, t)) + uCurl*.045*step(.62, t); }
   float al = clamp(keep/(fwidth(keep)+1e-6) + .5, 0., 1.); if (al < .02) discard;
   vec3 v = normalize(uEye - vW), n = normalize(vN); if (dot(n, v) < -.12) n = -n;
-  if (cloth > .7) { float e = .004, f = fold(vR); vec3 g = vec3(fold(vR+vec3(e,0,0)), fold(vR+vec3(0,e,0)), fold(vR+vec3(0,0,e))) - f; vec3 rn = normalize(vRN); g -= rn*dot(g, rn); n = normalize(n - vM*g*(.0095/e)); }
-  float d = dot(n, uSun), sh = shade(vW, n);
+  if (cloth > .7) { float e = .004, f = fold(vR); vec3 g = vec3(fold(vR+vec3(e,0,0)), fold(vR+vec3(0,e,0)), fold(vR+vec3(0,0,e))) - f; vec3 rn = normalize(vRN); g -= rn*dot(g, rn); n = normalize(n - vM*g*(.0085/e)); }
+  vec3 n0 = normalize(vN); if (dot(n0, v) < -.12) n0 = -n0; float d = dot(n, uSun), sh = shade2(vW, n0, cloth > .7 ? .075 : .034);
   vec3 low = part == 0 && cloth < .5 ? c*vec3(.66,.50,.47) : cloth > .5 ? c*vec3(.66,.69,.80) : c*vec3(.55,.55,.66), deep = low*vec3(.74,.74,.82);
   float lit = smoothstep(.05,.10,d)*sh; vec3 k = mix(mix(low, deep, smoothstep(-.32,-.38,d)), c, lit); k += c*.10*smoothstep(.80,.84,d)*lit;
   float rim = smoothstep(.60,.70, 1. - max(0., dot(n, v)))*smoothstep(.15,.25, dot(n, uRim)); k = mix(k, k*1.15 + vec3(.20,.24,.32), rim*(part == 1 ? 0. : part == 7 ? .10 : .75));
@@ -108,7 +111,7 @@ void main(){ vec2 g = vW.xz; float far = clamp(length(uEye - vW)/45., 0., 1.);
     float bx = 52.5-p.x; if (p.y < 20.21) L = max(L, ln(bx-16.5,w)); if (bx < 16.55) L = max(L, ln(p.y-20.16,w)); if (p.y < 9.21) L = max(L, ln(bx-5.5,w)); if (bx < 5.55) L = max(L, ln(p.y-9.16,w));
     if (bx > 16.5) L = max(L, ln(length(vec2(bx-11., g.y))-9.15,w)); L = max(L, 1.-smoothstep(.10,.14,length(vec2(bx-11., g.y)))); L = max(L, ln(length(vec2(bx, p.y-34.))-1.,w)); }
   c = mix(c, vec3(.80,.86,.88)*(.85+.2*a), L*.86);
-  float sh = shade(vW, vec3(0,1,0)); vec3 k = mix(c*vec3(.44,.52,.60), c, sh); if (uTV > .5) k = mix(c*.62, c, sh)*vec3(1.35,1.42,1.15) + vec3(.035,.05,.02);
+  float sh = shade(vW, vec3(0,1,0)); vec3 k = mix(c*vec3(.44,.52,.60), c, sh); if (uTV > .5) k = mix(c*.62, c, sh)*vec3(1.55,1.18,1.10) + vec3(.03,.03,.02);
   o = vec4(mood(k, vW), 1.); m = vec4(0.); }"""
 FS_RING = """
 #version 430
@@ -123,7 +126,7 @@ void main(){ int k = int(vU.z + .5); vec3 c = uWall; float u = vU.x, v = vU.y; f
   if (k == 1) { float ais = abs(fract(u/15.)-.5)*15.; float lod = clamp(log2(max(fwidth(u)/.54, fwidth(v)/2.05*1.3)*96.), 0., 5.); vec4 f = vec4(0.);
     if (ais > .55) { float r = floor(v); vec3 D = normalize(vW - uEye), O = -normalize(vec3(vN.x, 0., vN.z)), T = vec3(-O.z, 0., O.x); float run = .5*abs(vN.y)/max(length(vN.xz), .01); vec3 seat = uSeat*(.55+.3*fract(v)); f.rgb = seat;
       for (int i=1; i>=-2; i--) { vec4 a = meet(r+float(i), u, v, D, O, T, run, lod); f.rgb = mix(f.rgb, a.rgb/max(a.a,.01), a.a); } }
-    else f.rgb = vec3(.40,.38,.42)*(.7+.3*step(.5, fract(v*2.))); c = f.rgb*vec3(.80,.82,.90); float ff = clamp((lod-3.2)/1.8, 0., 1.); c *= mix(1., .78 + .44*h1(floor(vec2(u*1.8, v*1.0))), ff*.9); }
+    else f.rgb = vec3(.40,.38,.42)*(.7+.3*step(.5, fract(v*2.))); c = f.rgb*vec3(.98,.95,.97); float ff = clamp((lod-3.2)/1.8, 0., 1.); c *= mix(1., .78 + .44*h1(floor(vec2(u*1.8, v*1.0))), ff*.9); }
   else if (k == 2) { float t = u/uTA; vec4 a = texture(uText, vec2(t, 1.-v)); c = a.rgb; lum = 1.12; }
   else if (k == 3) { c = uWall*(.72 + .1*step(.5, fract(u/7.5))); float l = abs(fract(u/9.)-.5)*9.; if (l < .55 && v > .35 && v < .62) { c = vec3(.92,.96,1.); } }
   else if (k == 4) { float l = abs(fract(u/3.2)-.5)*3.2; c = l < 1.15 && v > .2 && v < .8 ? vec3(1.) : uWall*.5; lum = l < 1.15 ? 1.35 : 1.; }
@@ -136,7 +139,7 @@ in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m
 """ + LIGHT + """
 void main(){ vec3 c = uCol; float a = 1.; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   if (uKind == 1) c = texture(uTex, vU.xy).rgb;
-  if (uKind == 2) { vec2 f = fwidth(vU.xy) + 1e-5; vec2 g = abs(fract(vU.xy)-.5); vec2 l = smoothstep(.5-.075-f, vec2(.5-.075)+f*.2, g); a = max(l.x, l.y)*.92; a = mix(a, .26, clamp(max(f.x,f.y)*1.6-.3, 0., 1.)); if (a < .03) discard; o = vec4(mood(vec3(.90,.93,.97), vW), a); m = vec4(0.); return; }
+  if (uKind == 2) { vec2 f = fwidth(vU.xy) + 1e-5; vec2 g = abs(fract(vU.xy)-.5); vec2 l = smoothstep(.5-.050-f, vec2(.5-.050)+f*.2, g); a = max(l.x, l.y)*.92; a = mix(a, .26, clamp(max(f.x,f.y)*1.6-.3, 0., 1.)); if (a < .03) discard; o = vec4(mood(vec3(.90,.93,.97), vW), a); m = vec4(0.); return; }
   float d = dot(n, uSun), lit = smoothstep(.02,.07,d)*shade(vW, n); vec3 k = mix(c*vec3(.60,.64,.76), c, lit) + c*.08*smoothstep(.8,.84,d)*lit; float rim = smoothstep(.62,.72,1.-max(0.,dot(n,normalize(uEye-vW))))*smoothstep(.1,.2,dot(n,uRim)); k += rim*vec3(.12,.15,.2);
   if (uTV > .5) k = c*(vec3(.36,.38,.44) + vec3(.9,.86,.78)*max(0.,d)); o = vec4(mood(k, vW), 1.); m = vec4(uId, 0., 0., 1.); }"""
 FS_MARK = """
@@ -157,7 +160,7 @@ VS_BD = VS_BODY
 FS_BD = """
 #version 430
 in vec3 vR, vN, vW, vRN; in vec2 vL; uniform int part, uLong; uniform float uSc, uHip; uniform vec3 uEyeJ;
-void main(){ if (part == 0 && (vL.y > 1.3 || (vL.x < -.0 && vL.y > -.5 && vL.y < .5))) discard; if (part == 2 && vL.x > (uLong == 2 ? 1.86 : .70)) discard; if (part == 3 && vL.y > .76) discard; if (part == 4 && vL.y < 1.17) discard; if (part == 5 && vR.y > .095*uSc) discard; if (part == 6 && vL.x < 1.9) discard;
+void main(){ if (part == 0 && vL.x < (uLong == 1 ? 1.75 : .55) && vR.y > uHip - .02 && vR.y < uEyeJ.y - .27*uSc) discard; if (part == 0 && (vL.y > 1.3 || (vL.x < -.0 && vL.y > -.5 && vL.y < .5))) discard; if (part == 2 && vL.x > (uLong == 2 ? 1.86 : .70)) discard; if (part == 3 && vL.y > .76) discard; if (part == 4 && vL.y < 1.17) discard; if (part == 5 && vR.y > .095*uSc) discard; if (part == 6 && vL.x < 1.9) discard;
   if (part == 7 && vR.y - (uEyeJ.y + .054*uSc) - .95*min(0., vR.z - (uEyeJ.z - .02*uSc)) < 0.) discard; }"""
 
 
@@ -205,6 +208,25 @@ def beam(p, q, col='#ffffff', a=1.0, w=.16, go=1.0):
     return dict(k=1, p=p, q=q, col=col, a=a, w=w, go=go)
 
 
+def relax_hands(pos, nor, lim, J, a=(38, 46), close=.30):
+    """The hands of the body meshes lie flat with spread fingers. Bends the fingers at two joints and brings them together, like a runner's hand."""
+    pos, nor = pos.astype('f8').copy(), nor.astype('f8').copy()
+    for side, g in (('Left', 1.0), ('Right', -1.0)):
+        F = np.array([g, 1, 1]); k = (lim[:, 0] > 1.95) & (pos[:, 0] * g > 0)
+        if not k.any():
+            continue
+        P, N, w = pos[k] * F, nor[k] * F, J[ID[side + 'Hand']] * F
+        d = P.mean(0) - w; d /= np.linalg.norm(d); V = np.linalg.svd(P - P.mean(0), full_matrices=False)[2]; back = V[2] * np.sign(V[2][1]); lat = np.cross(back, d); lat /= np.linalg.norm(lat); back = np.cross(d, lat)
+        q = P - w; s, l, b = q @ d, q @ lat, q @ back; n = np.stack([N @ d, N @ lat, N @ back], 1); L = s.max(); u = np.clip((s - .46 * L) / (.2 * L), 0, 1); mid = np.median(l[s > .7 * L]); l = l + (mid - l) * close * u * u * (3 - 2 * u)
+        s0 = s
+        for at, an in ((.72 * L, a[1]), (.50 * L, a[0])):          # the outer joint first, then the knuckles carry it along
+            t = np.radians(an) * np.clip((s0 - at + .012) / .024, 0, 1); c, si = np.cos(t), np.sin(t); f = s0 > at - .012
+            s2, b2 = at + (s - at) * c + b * si, -(s - at) * si + b * c; s, b = np.where(f, s2, s), np.where(f, b2, b)
+            n = np.stack([n[:, 0] * c + n[:, 2] * si, n[:, 1], -n[:, 0] * si + n[:, 2] * c], 1)
+        pos[k] = (w + s[:, None] * d + l[:, None] * lat + b[:, None] * back) * F; nor[k] = (n[:, :1] * d + n[:, 1:2] * lat + n[:, 2:] * back) * F
+    return pos.astype('f4'), nor.astype('f4')
+
+
 def _fans(colours, seed=5):
     """32 little spectators, shoulders up, two tones each like the players."""
     rng = np.random.default_rng(seed)
@@ -238,19 +260,12 @@ def _fans(colours, seed=5):
     return a
 
 
-def _context():
-    """Linux draws without a screen (EGL); Windows uses the normal driver. macOS stops at OpenGL 4.1, which is too old for this."""
-    try:
-        return moderngl.create_standalone_context(require=430, **({'backend': 'egl'} if sys.platform.startswith('linux') else {}))
-    except Exception as e:
-        raise SystemExit(f'No OpenGL 4.3 here ({e}).\nLinux: apt install libegl1 libegl-mesa0 libgl1-mesa-dri. On a Mac, run this look in a Linux container.') from e
-
-
 class Player:
-    def __init__(self, st, kit, name, num, body='slim', height=None, skin='#e6b08c', hair='#1b1411', beard=None, boot='#f4f6f8', puff=.012, curl=0, long=False):
+    def __init__(self, st, kit, name, num, body='slim', height=None, skin='#e6b08c', hair='#1b1411', beard=None, boot='#f4f6f8', puff=.012, curl=0, long=False, under=None):
+        """long = the kit has long sleeves. under = colour of a tight long-sleeved shirt below a normal jersey."""
         self.st, self.k, self.name, self.num = st, kits.KITS[kit] if isinstance(kit, str) else kit, name, num
         self.body, self.rig, self.scale = body, Rig(body), (height or BODY[body]['h']) / BODY[body]['h']
-        self.skin, self.hair, self.beard, self.boot, self.puff, self.curl, self.long = skin, hair, beard, boot, puff, curl, long or body == 'keeper'
+        self.skin, self.hair, self.beard, self.boot, self.puff, self.curl, self.long = skin, hair, beard, boot, puff, curl, long or bool(under) or body == 'keeper'; self.under = under
         t = kits.shirt(self.k, name, num)
         self.tex = st.ctx.texture(t.size, 3, t.tobytes()); self.tex.build_mipmaps(); self.tex.anisotropy = 8
         q = np.asarray(kits.shorts_number(self.k, num)).astype('f4') / 255
@@ -260,15 +275,15 @@ class Player:
 
 class Stage:
     def __init__(self, W=1080, H=1920, samples=4, boards=('TACTICAL BREAKDOWN', 'MATCH ANALYSIS', 'WHO WOULD YOU BLAME?', 'SUBSCRIBE'),
-                 fans=('#f4f4f6', '#ececf1', '#f8f8fa', '#e2e2ea', '#f1f1f4', '#dcdce6', '#c9c9d6', '#8e8ea2', '#3b3a4d', '#5a4f93', '#24232f'), wall='#4a5270', seat='#2a3050', grass='#2b6f31'):
+                 fans=('#f6f5f3', '#f1eeea', '#fbfaf8', '#ebe9ee', '#f4f1ee', '#e6e3ec', '#d9d3dc', '#b9a9c9', '#5a4f93', '#33335a', '#efeaf4'), wall='#4a5270', seat='#2a3050', grass='#2b6f31'):
         self.W, self.H = W, H
-        self.ctx = c = _context()
+        self.ctx = c = moderngl.create_standalone_context(backend='egl', require=430)
         self.asp = W / H
         mk = lambda n, comp, dt='f1': c.renderbuffer((W, H), comp, samples=samples, dtype=dt)
         self.fb = c.framebuffer([mk(0, 4), mk(1, 4)], c.depth_renderbuffer((W, H), samples=samples))
         self.t0, self.t1, self.td = c.texture((W, H), 4), c.texture((W, H), 4), c.depth_texture((W, H))
         self.out = c.framebuffer([self.t0, self.t1], self.td)
-        self.SM = 3072
+        self.SM = 4096
         self.sd = c.depth_texture((self.SM, self.SM)); self.sd.compare_func = '<='; self.sd.filter = (moderngl.LINEAR, moderngl.LINEAR); self.sd.repeat_x = self.sd.repeat_y = False
         self.sfb = c.framebuffer(depth_attachment=self.sd)
         P = lambda v, f: c.program(vertex_shader=v, fragment_shader=f)
@@ -301,6 +316,8 @@ class Stage:
                 if q + 'pos' not in z:
                     continue
                 pos = z[q + 'pos']; nor = z[q + 'nor'].astype('f4') / 127; rest = z[q + 'rest'] if z[q + 'rest'].size else pos
+                if p in ('skin', 'glove'):
+                    pos, nor = relax_hands(pos, nor, z[q + 'lim'].astype('f4'), BODY[b]['J'], (22, 26) if p == 'glove' else (38, 46))
                 data = np.hstack([pos, nor, rest, z[q + 'lim'].astype('f4'), z[q + 'si'].astype('f4'), z[q + 'sw'].astype('f4') / 255]).astype('f4')
                 idx = z[q + 'idx'].astype('u4')
                 cell = .004 if p == 'eye' else .017
@@ -417,7 +434,7 @@ class Stage:
                       ((0, np.array([[-1.5, 0, -1.5], [1.5, 0, -1.5], [1.5, 0, 1.5], [-1.5, 0, 1.5]]), np.array([[-1.5, -1.5, 0], [1.5, -1.5, 0], [1.5, 1.5, 0], [-1.5, 1.5, 0]])),
                        (1, np.array([[-1, 0, 0], [1, 0, 0], [1, 0, 1], [-1, 0, 1]]), np.array([[-1, 0, 0], [1, 0, 0], [1, 1, 0], [-1, 1, 0]])))}
         self.blade_at = None
-        self.NB = 90000
+        self.NB = 200000
         self.bladebuf = c.buffer(reserve=self.NB * 3 * 36, dynamic=True)
         have = self.p['blade']
         self.vblade = c.vertex_array(have, [(self.bladebuf, ' '.join('3f' if n in have else '12x' for n in ('pos', 'nor', 'uvm')), *[n for n in ('pos', 'nor', 'uvm') if n in have])])
@@ -447,13 +464,15 @@ class Stage:
     def player(self, *a, **k):
         return Player(self, *a, **k)
 
-    def _blades(self, eye, at, far):
-        d = np.array([at[0] - eye[0], at[2] - eye[2]]); d = d / (np.linalg.norm(d) + 1e-6)
-        key = (round(eye[0] / 1.5), round(eye[2] / 1.5), round(math.atan2(d[1], d[0]) * 3), far)
+    def _blades(self, eye, at, far, round_=None):
+        if round_ is not None:          # a far camera with a long lens: blades in a circle round a place
+            eye = (round_[0], 0, round_[1])
+        d = np.array([at[0] - eye[0], at[2] - eye[2]]) if round_ is None else np.array(round_[4:6], float); d = d / (np.linalg.norm(d) + 1e-6)
+        key = (round(eye[0] / 1.5), round(eye[2] / 1.5), round(math.atan2(d[1], d[0]) * (3 if round_ is None else 40)), far, round_ is not None)
         if key == self.blade_at:
             return
         self.blade_at = key
-        eye = (key[0] * 1.5, 0, key[1] * 1.5); an = key[2] / 3; d = np.array([math.cos(an), math.sin(an)])
+        eye = (key[0] * 1.5, 0, key[1] * 1.5); an = key[2] / (3 if round_ is None else 40); d = np.array([math.cos(an), math.sin(an)])
         # blades live on a fixed grid of the pitch, so they never move when the patch does
         n = self.NB; r = np.random.default_rng(1)
         g = .034
@@ -463,11 +482,15 @@ class Stage:
         h = lambda k: np.modf(np.abs(np.sin(gx * 12.9898 + gz * 78.233 + k) * 43758.5453))[0]
         x, z = (gx + h(1)) * g, (gz + h(2)) * g
         vx, vz = x - eye[0], z - eye[2]; rr = np.hypot(vx, vz); co = (vx * d[0] + vz * d[1]) / (rr + 1e-6)
-        ok = (rr < R) & (co > .45) & (h(5) < np.clip(1.25 - rr / R, .12, 1))
+        if round_ is not None: side = np.abs(-vx * d[1] + vz * d[0]); ok = (rr < R) & (side < round_[3])
+        else: ok = (rr < R) & (co > .45)
+        ok &= h(5) < (1 if round_ is not None else np.clip(1.25 - rr / R, .12, 1))
         x, z, rr = x[ok], z[ok], rr[ok]; q1, q2, q3, q4 = (h(k)[ok] for k in (3, 4, 6, 7))
         if len(x) > n:
             s = np.argsort(rr)[:n]; x, z, rr, q1, q2, q3, q4 = (v[s] for v in (x, z, rr, q1, q2, q3, q4))
-        w = .0034 + .0013 * rr; H = .036 * (.55 + .8 * q1) * np.clip((R - rr) / (R * .45), 0, 1); a = q2 * 6.283
+        if round_ is not None: w, rr = .0075 + 0 * rr, rr * .55
+        else: w = .0034 + .0013 * rr
+        H = .036 * (.55 + .8 * q1) * np.clip((R - rr) / (R * .45), 0, 1); a = q2 * 6.283
         ux, uz = np.cos(a) * w, np.sin(a) * w; tx, tz = (q3 - .5) * .035, (q4 - .5) * .035
         O = np.zeros((len(x), 3, 9), 'f4')
         O[:, 0, :3] = np.stack([x - ux, x * 0, z - uz], 1); O[:, 1, :3] = np.stack([x + ux, x * 0, z + uz], 1); O[:, 2, :3] = np.stack([x + tx, H, z + tz], 1)
@@ -475,7 +498,7 @@ class Stage:
         self.bladebuf.write(O.tobytes()); self.nblade = len(x) * 3
 
     # ------------------------------------------------------------ one picture
-    def shoot(self, cam, people=(), ball=None, spin=(0, 0, 0), marks=(), t=0.0, jump=0.0, dim=0.0, spot=None, sun=(.45, .80, .42), rim=None, grass=0, net=None, tv=False, focus=None, hide_head=None, lod=11.0):
+    def shoot(self, cam, people=(), ball=None, spin=(0, 0, 0), marks=(), t=0.0, jump=0.0, dim=0.0, spot=None, sun=(.45, .80, .42), rim=None, grass=0, turf=None, net=None, tv=False, focus=None, hide_head=None, lod=11.0):
         """people = [(player, x, z, yaw in radians, pose[, y])]. Returns RGB, a mask of the players and ball, and the depth in metres.
         spot = (x, z, radius): stays bright while dim darkens the rest. net = (point, strength). grass = metres of real blades in front of a low camera. hide_head = the player whose eyes we look through."""
         c, W, H = self.ctx, self.W, self.H
@@ -517,15 +540,15 @@ class Stage:
             for k, v in (('VP', put(VP)), ('uLight', put(L)), ('M', put(eye))):
                 if k in q:
                     q[k].write(v)
-            for k, v in (('uSun', tuple(sun)), ('uEye', tuple(cam.eye)), ('uRim', tuple(rim)), ('uShadow', 0), ('uDim', dim), ('uTV', float(tv)), ('uSpot', spotv), ('uGrass', self.grass), ('uN', 1)):
+            for k, v in (('uSun', tuple(sun)), ('uEye', tuple(cam.eye)), ('uRim', tuple(rim)), ('uShadow', 0), ('uDim', dim), ('uSoft', .0055 / R), ('uTV', float(tv)), ('uSpot', spotv), ('uGrass', self.grass), ('uN', 1)):
                 if k in q:
                     q[k].value = v
             return q
         q = common('ring'); q['uFans'].value = 2; q['uText'].value = 3; q['uT'].value = t; q['uJump'].value = jump; q['uTA'].value = self.textA; q['uSeat'].value = self.seat; q['uWall'].value = self.wall
         self.vring.render()
         common('pitch'); self.vpitch.render()
-        if grass:
-            self._blades(cam.eye, cam.at, grass); common('blade'); self.vblade.render(vertices=self.nblade)
+        if grass or turf:
+            self._blades(cam.eye, cam.at, turf[2] if turf else grass, (*turf, cam.at[0] - cam.eye[0], cam.at[2] - cam.eye[2]) if turf else None); common('blade'); self.vblade.render(vertices=self.nblade)
         if marks:
             c.enable(moderngl.BLEND); self.fb.depth_mask = False; q = common('mark'); c.disable(moderngl.DEPTH_TEST) if False else None
             for m in marks:
@@ -566,7 +589,7 @@ class Stage:
             if pr == 'body':
                 p.tex.use(5); p.stex.use(6)
                 pad = lambda L, n=4: (list(L) + [(0, 0, 0, 0)] * n)[:n]
-                U.update(uKit=5, uNumS=6, uBeard=int(bool(p.beard)), uSkin=kits.rgb(p.skin), uHair=kits.rgb(p.hair), uBeardC=kits.rgb(p.beard or p.hair), uCollar=kits.rgb(k['collar']), uCuff=kits.rgb(k['cuff']), uSleeve=kits.rgb(k['shirt']),
+                U.update(uKit=5, uNumS=6, uBeard=int(bool(p.beard)), uSkin=kits.rgb(p.skin), uHair=kits.rgb(p.hair), uBeardC=kits.rgb(p.beard or p.hair), uCollar=kits.rgb(k['collar']), uCuff=kits.rgb(k['cuff']), uSleeve=kits.rgb(p.under or k['shirt']), uUnder=int(bool(p.under)),
                          uHoop=kits.rgb(k.get('hoop', k['shirt'])), uSide=kits.rgb(k.get('side') or k.get('shorts_side') or k['shirt']), uTrim=kits.rgb(k.get('shorts_edge', k['shorts'])), uCuffW=k.get('cuff_w', .03),
                          uNeck=(float(J[4][1]), float(J[4][2])), uHeadZ=((B['head'][0][2] + B['head'][1][2]) / 2, 0.0), uLegZ=float(J[ID['LeftUpLeg']][2]) + .01, uId=1.0)
                 q['uHoops'].value = pad([(a, b, 0, 0) for a, b in k.get('hoops', [])]); q['uBand'].value = pad([(a, b, 0, 0) for a, b, _ in k.get('bands', [])]); q['uBandC'].value = pad([(*kits.rgb(cc), 0) for *_, cc in k.get('bands', [])])

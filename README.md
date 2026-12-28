@@ -14,8 +14,8 @@ It looks through YouTube videos, match reports and stats, and finds the reason t
 
 | | | |
 |:-:|:-:|:-:|
-| [![Three chances](demo/three-chances-real3d.gif)](demo/three-chances-real3d.mp4) | [![Three goals, whose fault?](demo/three-goals-3d-short.gif)](demo/three-goals-3d-short.mp4) | [![Ronaldo bicycle kick](demo/ronaldo-bicycle-kick.gif)](demo/ronaldo-bicycle-kick.mp4) |
-| **Three chances to stop Messi**<br>Real Madrid 2-3 Barcelona, 2017<br>Realistic 3D look, test scenes of a 49-second Short | **Three goals, whose fault?**<br>Chelsea 3-0 Liverpool<br>1:31, you are the defender | **How Ronaldo's bicycle kick works**<br>Juventus 0-3 Real Madrid, 2018<br>2:49, science of one goal |
+| [![Three chances](demo/three-chances-toon3d.gif)](demo/three-chances-toon3d.mp4) | [![Three goals, whose fault?](demo/three-goals-3d-short.gif)](demo/three-goals-3d-short.mp4) | [![Ronaldo bicycle kick](demo/ronaldo-bicycle-kick.gif)](demo/ronaldo-bicycle-kick.mp4) |
+| **Three chances to stop Messi**<br>Real Madrid 2-3 Barcelona, 2017<br>Cartoon 3D look, 15 of 50 seconds, draft voices | **Three goals, whose fault?**<br>Chelsea 3-0 Liverpool<br>1:31, you are the defender | **How Ronaldo's bicycle kick works**<br>Juventus 0-3 Real Madrid, 2018<br>2:49, science of one goal |
 | [![Chelsea Liverpool Short](demo/chelsea-liverpool-short.gif)](demo/chelsea-liverpool-short.mp4) | [![English Short](demo/short-demo.gif)](demo/short-demo.mp4) | [![Bangla vertical clip](demo/bangla-short-demo.gif)](demo/bangla-short-demo.mp4) |
 | **How Chelsea beat the press**<br>Chelsea 3-0 Liverpool<br>Stadium look, 2:55 | **How Arsenal beat Man United**<br>Arsenal 3-2 Man United<br>Stadium look, 2:57 | **Four goals, in Bangla**<br>Arsenal 2-4 Real Madrid<br>Flat look, 27 seconds |
 
@@ -37,7 +37,7 @@ It looks through YouTube videos, match reports and stats, and finds the reason t
 |---|---|
 | Arsenal 3-2 Man United (long, 6-minute version and Short), Chelsea 3-0 Liverpool (long and Short) | this skill, stadium look |
 | Arsenal 2-4 Real Madrid in Bangla (wide and vertical) | this skill, flat look |
-| Three chances to stop Messi | this skill, realistic 3D look: [`real3d/example-three-chances`](skills/football-analysis-video/real3d/example-three-chances). The [first version](demo/three-chances-toon3d.mp4) is in the cartoon 3D look: [`toon3d/example-three-chances`](skills/football-analysis-video/toon3d/example-three-chances) |
+| Three chances to stop Messi | this skill, cartoon 3D look, the whole film: [`toon3d/example-three-chances`](skills/football-analysis-video/toon3d/example-three-chances). [Test scenes in the realistic 3D look](demo/three-chances-real3d.mp4): [`real3d/example-three-chances`](skills/football-analysis-video/real3d/example-three-chances) |
 | Three goals, whose fault? | our earlier browser version of the 3D look; its player bodies are the ones in `toon3d/` |
 | Ronaldo's bicycle kick, Ronaldo's header | our science videos, a separate 3D project |
 | Liverpool 4-2 Bournemouth, Arsenal 2-4 Real Madrid on the board | our first football videos, made before this skill |
@@ -106,18 +106,22 @@ Arsenal vs Manchester United
 
 ## Four looks
 
-| | Stadium (default) | Realistic 3D (new) | Cartoon 3D | Flat |
+| | Stadium (default) | Realistic 3D (new) | Cartoon 3D (new) | Flat |
 |---|---|---|---|---|
-| Style | 3D stadium, cartoon players, tactics board | Natural people, recorded runs and shots, shirts that move, real grass, a full stand at night | Cameras on the grass, players with real proportions and the kits of that match | Clean flat drawings |
-| Best for | Full 10-minute videos, stats, tables | The final version of a short scene that should look real | One goal told in under a minute, storyboards and tests | Goal clips up to about 5 minutes, square video |
-| Special | Shot map, rewind and fix, five steps of a goal | About 9 minutes of work for one second of video | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike | Right-to-left scripts, fonts for almost any language |
+| Style | 3D stadium, cartoon players, tactics board | Natural people, recorded runs and shots, shirts that move, real grass, a full stand at night | Clean drawn look, cameras on the grass, recorded runs and shots, the kits of that match | Clean flat drawings |
+| Best for | Full 10-minute videos, stats, tables | The final version of a short scene that should look real | One goal told in under a minute | Goal clips up to about 5 minutes, square video |
+| Special | Shot map, rewind and fix, five steps of a goal | About 9 minutes of work for one second of video | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike, about 10 minutes of work for a 50-second film | Right-to-left scripts, fonts for almost any language |
 | Extra to install | Nothing | Blender as a Python package (bpy), SciPy and OpenCV, through pip | moderngl and OpenCV, through pip | Node.js 22+ and Google Chrome |
 
 Say "in the flat look", "in the cartoon 3D look" or "in the realistic 3D look" in your prompt. Without that, Claude uses stadium.
 
-![The realistic 3D look next to the cartoon one: the same moments before and after](demo/real3d.jpg)
+**Cartoon 3D:** the change from a clip, the run, the view of a defender, the empty ring, the strike and the question at the end.
 
-![The cartoon 3D look: before and after, the change from a clip, the view of a defender, and the strike](demo/toon3d.jpg)
+![Six pictures of the cartoon 3D look](demo/toon3d.jpg)
+
+**Realistic 3D:** the same moments before and after.
+
+![The realistic 3D look next to an early version of the cartoon one](demo/real3d.jpg)
 
 ## What you get
 
@@ -209,7 +213,7 @@ python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla
 python scripts/fav.py page --match examples/arsenal-3-2-man-united                     # the storyboard as a web page
 python scripts/fav.py new my-match                                                     # start your own, or add --style flat
 python scripts/fav.py render --match my-match --format shorts                          # the video, its thumbnail and the text to post
-python toon3d/example-three-chances/shots.py sheet out.jpg 0.2 1.05 14.2 35.3          # the cartoon 3D look
+python toon3d/example-three-chances/shots.py sheet out.jpg 0.9 14.6 17.6 36.1          # the cartoon 3D look
 python real3d/example-three-chances/film.py 10 0,22,44                                 # three pictures in the realistic 3D look
 ```
 
@@ -242,10 +246,10 @@ tests/               node --test tests/flat-style.test.mjs, and python -m unitte
 
 The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
 The bodies in `toon3d/` and `real3d/` are made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, released as CC0.
-The recorded movement in `real3d/`: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
+The recorded movement in `real3d/`, also used by `toon3d/`: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
 The flat look downloads Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0) and [GSAP](https://gsap.com/standard-license) (its own free licence). They are not part of this repo.
 Voices and sounds in the demos were generated with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) or, in "Three chances", with the free model Kokoro. They are not covered by the MIT license.
 
 This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images, clips and audio you have the right to publish.
 Match facts for the Bangla clips: Arseblog News and realmadrid.com. Example stats: FootballFanCast, ESPN, FotMob. Ratings: Sportsdunia. Quotes: Sky Sports interview, via Arseblog and beIN Sports.
-Facts for "Three chances": The Irish Times, ESPN, football-espana.net, Sky Sports, fcbarcelona.com. Player positions are our reconstruction.
+Facts for "Three chances": The Irish Times, Malay Mail, ESPN, football-espana.net, Sky Sports, fcbarcelona.com. Player positions are our reconstruction.

@@ -94,3 +94,11 @@ def pose(p):
 
 def turned(R, yaw): return rotY(yaw) @ R
 def named(R): return {p: R[i] for i, p in enumerate(PARTS)}
+
+
+def AL(rig, bone):
+    """How this body's bone lies in its mesh, against the straight pose of the recordings."""
+    k = {'Arm': 'ForeArm', 'ForeArm': 'Hand', 'UpLeg': 'Leg', 'Leg': 'Foot'}; side = 'Left' if bone.startswith('Left') else 'Right'; a = bone[len(side):] if bone.startswith(side) else ''
+    c = rig.__dict__.setdefault('_canon', {})
+    if bone not in c: c[bone] = between(CANON[bone], rig.J[Q.ID[side + k[a]]] - rig.J[Q.ID[bone]]) if a in k else np.eye(3)
+    return c[bone]

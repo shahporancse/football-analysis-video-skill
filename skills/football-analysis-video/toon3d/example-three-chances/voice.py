@@ -13,10 +13,11 @@ N,C=('am_michael',1.12,'en-us'),('bm_george',1.24,'en-gb')
 LINES=[(1,N,"One foul here, and maybe Messi never scores.",.25),
 (2,N,"Real Madrid had three chances to stop this goal. They missed all three.",.25),
 (3,N,"Two two. Stoppage time. Madrid are down to ten men.",.1),
-(3,C,"And here comes Sergi Roberto, from his own half!",.15),
+(3,C,"Here comes Sergi Roberto, from the edge of his own box!",.05),
+(3,C,"He's past Modric!",.15),
 (4,N,"Chance one. You're Marcelo. Pull his shirt, and the attack is over.",.3),
-(5,N,"But you go for the ball. And you miss.",.05),
-(5,C,"He's past Modric! He's past Marcelo!",.15),
+(5,N,"But you hold back. And he's gone.",.1),
+(5,C,"He's past Marcelo!",.2),
 (6,N,"Chance two. Roberto finds Gomes.",.1),
 (7,N,"Gomes waits. And nobody tackles him.",.2),
 (8,N,"Chance three. Alba runs outside, and the white shirts drop towards their goal.",.15),
@@ -24,7 +25,7 @@ LINES=[(1,N,"One foul here, and maybe Messi never scores.",.25),
 (9,C,"Alba. Pulls it back.",.0),
 (10,C,"Messi! Oh, it's Messi! In the very last seconds!",.2),
 (11,N,"His five hundredth goal for Barcelona. With the last kick of the match.",.3),
-(12,N,"Marcelo said it himself. Make the foul, and they don't score.",.2),
+(12,N,"Marcelo said it himself. One foul, and maybe they don't score.",.2),
 (12,N,"So which chance would you take? One, two, or three?",.4)]
 sr=24000; out=[]; t=0.0; rec=[]
 SAY={'Two two.':'Two, two.'}
