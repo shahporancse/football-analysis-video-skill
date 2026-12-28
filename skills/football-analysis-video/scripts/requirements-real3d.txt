@@ -1,0 +1,6 @@
+# only for the realistic 3D look in real3d/
+-r requirements.txt
+bpy>=5.0
+scipy>=1.11
+opencv-python-headless>=4.9
+# bpy is Blender as a Python package: it needs the Python version its wheel is made for (5.3 wants Python 3.13), and on Linux servers: apt install libxrender1 libxi6 libxkbcommon0 libsm6 libgl1

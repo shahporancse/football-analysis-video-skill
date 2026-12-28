@@ -1,0 +1,5 @@
+# only for the cartoon 3D look in toon3d/
+-r requirements.txt
+moderngl>=5.10
+opencv-python-headless>=4.9
+# Linux servers without a graphics card also need: apt install libegl1 libegl-mesa0 libgl1-mesa-dri

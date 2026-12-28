@@ -1,16 +1,17 @@
 ---
 name: football-analysis-video
 description: >-
-  Make football (soccer) tactical analysis videos of a real match: a ~10 minute 16:9 YouTube breakdown and a 9:16 Short
-  up to 3 minutes, sized for the platform named (Shorts, Reels, TikTok, Facebook), in English, Bangla or another language.
-  Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, zones, stats, shot maps, formation changes,
-  each goal's mistake and its fix side by side, commentator voice-over and captions, in two looks: stadium (default) and flat.
+  Make football (soccer) tactical analysis videos of a real match: a 10 minute 16:9 YouTube video and a 9:16 Short
+  up to 3 minutes, sized for the platform (Shorts, Reels, TikTok, Facebook), in English, Bangla or another language.
+  Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, zones, stats, shot maps, shape changes,
+  each goal's mistake and its fix, commentator voice-over and captions, in four looks: stadium (default), flat, cartoon or realistic 3D
+  for one goal from the grass, starting from a real clip.
   Use whenever someone wants a match analysis, a football tactic or team style explained on video, a goal breakdown,
-  match recap or football Short/Reel, names two teams and a score and asks for a video, shares a YouTube link as the style
-  to follow for one, asks for a storyboard page, a Nano Banana thumbnail prompt or the best time to post a football video,
-  asks what football video to make next or where viewers stopped watching one, or wants a storyboard, stat graphic or
+  match recap or football Short/Reel, names two teams and asks for a video, shares a link as the style to follow, asks
+  for a storyboard page, a thumbnail prompt or the best time to post a football video,
+  asks what football video to make next or where viewers stopped watching one, or wants a stat graphic or
   re-render of one, even if they never say "skill" or "tactical".
-compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Web search for match facts. kokoro-onnx from pip for the free draft voice. Claude in Chrome, if the user has it, to study other videos. A text-to-speech tool (e.g. ElevenLabs) for the final voice. yt-dlp for YouTube reference videos and transcripts (on the user's own computer), `research` and `topics`.
+compatibility: Python 3.10+, Pillow, NumPy and ffmpeg. For the flat look also Node.js 22+ and Chrome. Cartoon 3D also moderngl, realistic 3D also bpy, both from pip. Web search for match facts. kokoro-onnx from pip for the free draft voice. Claude in Chrome, if the user has it, to study other videos. A text-to-speech tool (e.g. ElevenLabs) for the final voice. yt-dlp, on the user's own computer, for YouTube reference videos, `research` and `topics`.
 ---
 
 # Football analysis video
@@ -36,6 +37,10 @@ Use `flat` when the user asks for it, for "the look of the Bangla demos", for Ar
 Otherwise use `stadium`. Say which one you chose. For `flat`, read [references/flat-style.md](references/flat-style.md) and follow it wherever it differs from the steps below;
 the commands are the same, and `fav.py` sees from the match folder which look it is.
 
+Two more looks are for one goal seen from the grass. **Cartoon 3D** (`toon3d/`) is for one moment in a Short of under a minute: cameras next to the players, "you are the defender", the kits of that match, and a real clip that turns into 3D.
+Use it when the user asks for it, sends a Reel in that style, or wants a clip-to-3D change. Read [references/toon-3d.md](references/toon-3d.md) and start from `toon3d/example-three-chances/`; facts, script, storyboard page and posting text work as below, but `fav.py` does not run it.
+**Realistic 3D** (`real3d/`) shows the same shots with natural people, recorded movement, moving shirts, real grass blades and a full stand under floodlights. It needs about 9 minutes of work for one second of video, so board and test the shots in `toon3d`, ask for an okay, and only then render them here. Use it when the user wants the video to look real. Read [references/real-3d.md](references/real-3d.md).
+
 **When the user names a platform, choose the format yourself**; never ask for dimensions. `--format` takes the platform's name (`youtube`, `shorts`, `instagram`,
 `reels`, `tiktok`, `facebook`, `instagram-feed`...). See [references/platforms.md](references/platforms.md) for several platforms at once.
 
@@ -44,7 +49,7 @@ The subject can also be a tactic, a team's style or a player instead of one matc
 English unless the user asks for another language or writes to you in one; then read [references/languages.md](references/languages.md).
 With no platform named, make `long` and `short`. The goal scenes are written once and shared, so the Short costs little extra.
 
-Both renderers are finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.
+The renderers are finished and tested. Don't write a new one: the work for each match is facts, a script, and choreography.
 
 ## Where things are
 
@@ -140,7 +145,7 @@ read [references/learn.md](references/learn.md), suggest the one change that mat
 
 - **Never invent a number, quote or rating.** If a stat can't be sourced, leave it off the screen.
 - **Name and shirt number on every player.** Viewers follow names, not dots.
-- **Cartoon players.** The drawn ones with a big number are the look of this skill; 3D-modelled footballers were tried and are harder to read. The name is printed on the shirt, not on a label over the head: see scenes.md.
+- **Cartoon players.** In `stadium` and `flat`, the drawn ones with a big number: seen from high up, 3D-modelled footballers are harder to read. Close to the grass it is the other way round, which is what `toon3d` and `real3d` are for. The name is printed on the shirt, not on a label over the head: see scenes.md.
 - **The picture shows what the voice says, at that moment.** No words on screen that nobody says, and no line that only makes sense after the next one.
 - **Show what should have happened.** A mistake without its fix is only a recap. Distances are rebuilt from reports, so always "about" and whole metres.
 - **Tactics first, stats as support.** A player stat strip during each goal; the full tables near the end.

@@ -1,70 +1,123 @@
 # Football Analysis Video Skill for Claude
 
-Name a match. Claude does the research, then makes the storyboard, the tactical video, a thumbnail prompt and the text to post with it.
+**Name a match. Claude researches it, writes the script, animates every goal and gives you the finished video.** You also get thumbnail ideas, titles and the text to post.
 
-It looks through YouTube videos, match reports and stats, finds the reason the match was won, writes the commentary, animates every goal and renders the MP4.
-The players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
+Players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
 
-## Demos and prompts
+[Videos](#videos) · [Quick start](#quick-start) · [Four looks](#four-looks) · [What you get](#what-you-get) · [How it works](#how-it-works) · [What you need](#what-you-need) · [For developers](#for-developers) · [Limits](#limits) · [Credits and rights](#credits-and-rights)
 
-**Click a preview to watch with sound.** Under each is a prompt for that kind of video. Voice, crowd, music and effects were made with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) (referral link).
+## Videos
 
-### 1. YouTube video, in English
+**Click a picture to watch a short piece with sound.**
 
-[![English long video](demo/long-demo.gif)](demo/long-demo.mp4)
+### New: Three chances to stop Messi
 
-*Arsenal 3-2 Man United. 50 seconds from an 8:41 video.*
+<table>
+<tr>
+<td width="260"><a href="demo/three-chances-toon3d.mp4"><img src="demo/three-chances-toon3d.gif" width="240" alt="Three chances to stop Messi"></a></td>
+<td>
+
+**Real Madrid 2-3 Barcelona, 23 April 2017**
+
+A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it.
+
+The clip shows 15 seconds, with draft voices.
+
+[Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4)
+
+</td>
+</tr>
+</table>
+
+### Shorts, Reels and TikTok (9:16)
+
+| [![Three goals, whose fault?](demo/three-goals-3d-short.gif)](demo/three-goals-3d-short.mp4) | [![How Chelsea beat the press](demo/chelsea-liverpool-short.gif)](demo/chelsea-liverpool-short.mp4) | [![How Arsenal beat Man United](demo/short-demo.gif)](demo/short-demo.mp4) |
+|:-:|:-:|:-:|
+| **Three goals, whose fault?**<br>Chelsea 3-0 Liverpool · 1:31 | **How Chelsea beat the press**<br>Chelsea 3-0 Liverpool · 2:55 | **How Arsenal beat Man United**<br>Arsenal 3-2 Man United · 2:57 |
+| [![Ronaldo bicycle kick](demo/ronaldo-bicycle-kick.gif)](demo/ronaldo-bicycle-kick.mp4) | [![Four goals in Bangla](demo/bangla-short-demo.gif)](demo/bangla-short-demo.mp4) | |
+| **How Ronaldo's bicycle kick works**<br>Juventus 0-3 Real Madrid · 2:49 | **Four goals, in Bangla**<br>Arsenal 2-4 Real Madrid · 0:27 | |
+
+### YouTube (16:9)
+
+| [![Arsenal 3-2 Man United](demo/long-demo.gif)](demo/long-demo.mp4) | [![Chelsea 3-0 Liverpool](demo/chelsea-liverpool-long.gif)](demo/chelsea-liverpool-long.mp4) |
+|:-:|:-:|
+| **Arsenal 3-2 Man United**<br>Full tactical analysis · 8:41 | **Chelsea 3-0 Liverpool**<br>One goal in the old and the new picture |
+| [![Arsenal 2-4 Real Madrid board](demo/arsenal-real-madrid-board.gif)](demo/arsenal-real-madrid-board.mp4) | [![Liverpool 4-2 Bournemouth](demo/liverpool-bournemouth.gif)](demo/liverpool-bournemouth.mp4) |
+| **Arsenal 2-4 Real Madrid**<br>On the tactics board · 3:23 | **Liverpool 4-2 Bournemouth**<br>Goal by goal · 3:31 |
+| [![Ronaldo header](demo/ronaldo-header.gif)](demo/ronaldo-header.mp4) | [![Bangla wide clip](demo/bangla-long-demo.gif)](demo/bangla-long-demo.mp4) |
+| **How long did Ronaldo hang in the air?**<br>Sampdoria 1-2 Juventus · 3:30 | **Arsenal 2-4 Real Madrid, in Bangla**<br>Four goals · 0:27 |
+
+<details>
+<summary><b>Which code made which video</b></summary>
+
+| Video | Made with |
+|---|---|
+| Three chances to stop Messi | This skill, cartoon 3D look. The test clip is in the realistic 3D look |
+| Arsenal 3-2 Man United, Chelsea 3-0 Liverpool (long videos and Shorts) | This skill, stadium look |
+| Arsenal 2-4 Real Madrid in Bangla (wide and vertical) | This skill, flat look |
+| Three goals, whose fault? | Our earlier browser version of the 3D look; its player bodies are the ones in `toon3d/` |
+| Ronaldo's bicycle kick, Ronaldo's header | Our science videos, a separate 3D project |
+| Liverpool 4-2 Bournemouth, Arsenal 2-4 Real Madrid on the board | Our first football videos, made before this skill |
+
+</details>
+
+## Quick start
+
+### 1. Install
+
+**In Claude Code**, run these two commands:
 
 ```text
-Make a full tactical analysis of Arsenal 3-2 Man United for YouTube, in English.
-Explain why each goal happened and show the player stats.
+/plugin marketplace add shahporancse/football-analysis-video-skill
+/plugin install football-analysis-video@football-analysis
 ```
 
-### 2. YouTube Short, in English
+<details>
+<summary>Or copy the skill in by hand</summary>
 
-[![English Short](demo/short-demo.gif)](demo/short-demo.mp4)
+```bash
+git clone https://github.com/shahporancse/football-analysis-video-skill.git
+mkdir -p ~/.claude/skills
+cp -r football-analysis-video-skill/skills/football-analysis-video ~/.claude/skills/
+```
 
-*Arsenal 3-2 Man United. 46 seconds from a 2:57 Short.*
+</details>
+
+<details>
+<summary>Or use Claude on the web or desktop</summary>
+
+1. Download this repository and make a ZIP of the folder `skills/football-analysis-video`.
+2. In Claude, open **Plugins → Add → Upload plugin** and choose the ZIP. In the older layout it is **Customize → Skills → + → Create skill → Upload a skill**.
+3. Check that code execution is on under **Settings → Capabilities**.
+
+A full 10-minute render is heavy work; Claude Code is the better place for it.
+
+</details>
+
+### 2. Ask for a video
+
+The match name is enough:
 
 ```text
-Make a YouTube Short in English on how Arsenal beat Man United 3-2.
-Cover every goal with a headline and a top-down tactics board.
+Arsenal vs Manchester United
 ```
 
-### 3. Wide clip of the goals, in Bangla
+Say more and you get exactly that:
 
-[![Bangla wide clip](demo/bangla-long-demo.gif)](demo/bangla-long-demo.mp4)
+| You want | Say |
+|---|---|
+| A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` |
+| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` |
+| Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` |
+| Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` |
+| Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
+| What should have happened | `Show how the second goal could have been stopped, and a shot map of who deserved to win.` |
+| A tactic, not a match | `Explain how a high press works, for Instagram Reels.` |
+| A style you like | `Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.` |
+| The next idea | `What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.` |
+| Learn from the last one | `Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?` |
 
-*Arsenal 2-4 Real Madrid. A 27-second clip of four goals, not a full match video.*
-
-```text
-Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid.
-Use the flat look. Bangla voice, captions, player names and numbers. Mark the mistake behind each goal.
-```
-
-### 4. Vertical clip for Reels and TikTok, in Bangla
-
-[![Bangla vertical clip](demo/bangla-short-demo.gif)](demo/bangla-short-demo.mp4)
-
-*The same four goals in 9:16.*
-
-```text
-Make the same Bangla clip for Instagram Reels and TikTok, in the flat look.
-```
-
-## Two looks, one skill
-
-| | Stadium (default) | Flat |
-|---|---|---|
-| See it in | Demos 1 and 2 | Demos 3 and 4 |
-| Style | 3D stadium, cartoon players, top-down tactics board | Clean flat drawings |
-| Best for | Full 10-minute videos, player stats, tables | Goal clips, videos up to about 5 minutes, square video |
-| Languages | English, Bangla, most European languages | Almost any, including Arabic, Urdu and Hebrew |
-| Extra to install | Nothing | Node.js 22+ and Google Chrome |
-
-Say "in the flat look" or "in the stadium look" in your prompt. Without that, Claude uses stadium. Everything else works the same in both: platforms, storyboard, checks, thumbnail and posting text.
-
-## Name the platform, get the right size
+**Name the platform and the size follows.**
 
 | You say | You get |
 |---|---|
@@ -73,223 +126,157 @@ Say "in the flat look" or "in the stadium look" in your prompt. Without that, Cl
 | Instagram feed, Facebook feed | 1080x1350 |
 | Square | 1080x1080, in the flat look |
 
-## Ready to post, automatically
+**Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
 
-Every finished video comes with its own package. You don't have to ask for it:
+## Four looks
 
-- **Thumbnail prompts**: up to three ideas, each with a 2D reference picture from the video and a ready prompt for Google Nano Banana
-- **When to post**: day and time, with the reason
-- **Three titles**, built around the tactical idea
-- **A description or caption** with chapters, goals and sources, plus hashtags, YouTube tags and a pinned comment
-- **The right length and number of hashtags** for YouTube, Shorts, Instagram, TikTok or Facebook
+Say the name of a look in your prompt. Without one, Claude uses stadium.
 
-![Three thumbnail ideas](demo/thumbnail.jpg)
+| Look | Best for | What it looks like | Say |
+|---|---|---|---|
+| **Stadium** | Full 10-minute videos, stats and tactics boards | 3D stadium seen from above, cartoon players, shot map, rewind and fix | nothing, it is the default |
+| **Cartoon 3D** (new) | One goal told in under a minute | Clean drawn players on the grass, recorded runs and shots, a real clip that turns into 3D, the view through a player's eyes | "in the cartoon 3D look" |
+| **Realistic 3D** (new) | A few seconds that should look real | Natural people, shirts that move, real grass, a full stand at night | "in the realistic 3D look" |
+| **Flat** | Goal clips up to about 5 minutes, square video, Arabic, Hindi, Chinese and more | Clean flat drawings | "in the flat look" |
 
-*These three were rendered in 3D by the skill itself, which it still does if you ask.*
+**How long it takes** on 4 processor cores: a 50-second film in cartoon 3D needs about 10 minutes. Realistic 3D needs about 9 minutes for one second of video.
 
-The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views: one big face, one moment on the pitch, one to three words. The notes are in the skill, so Claude doesn't have to search again. No thumbnail can promise views.
+![Six pictures of the cartoon 3D look: the change from a clip, the run, the view of a defender, the empty ring, the strike and the question at the end](demo/toon3d.jpg)
 
-## One match name is enough
+*Cartoon 3D*
 
-"Make a video about Arsenal vs Man United" starts all of this without another question:
+<details>
+<summary><b>See the realistic 3D look and the stadium look</b></summary>
 
-1. Finds the match, and the YouTube videos about it. An older meeting with the same score is left out
-2. Studies at least five of them, transcript and pictures: how they open, in which order they explain, what is on the screen
-3. Searches match reports, line-ups, team and player stats, and tactical write-ups
-4. Finds photos with a free licence, with the credit ready for the description
-5. Compares everything, then writes its own script. Sentences that are too close to another video are named
+![The realistic 3D look next to an early version of the cartoon one](demo/real3d.jpg)
 
-Transcripts need your own computer or your own Chrome (with the Claude in Chrome extension), because YouTube refuses them to cloud servers. Without them Claude works from the reports and stats, and says so.
-
-## Keep viewers, and learn from every video
-
-- **The whole script on one page**, with every number and every "never" or "nobody" listed to check, and a warning when the first goal comes too late
-- **Five opening lines** to choose from, printed in the storyboard. They follow the big analysis channels: the result, what is surprising about it, one question, then straight to the tactics
-- **What to make next**: "Which videos work for @FootballMadeSimple and @TheAthleticFC right now?" Claude compares each video with what that channel usually gets, and proposes three ideas
-- **Where viewers leave**: download the audience retention file from YouTube Studio and give it to Claude. It names the section, the second and the words, such as "3:12, Head-to-head: lost 4.1"
-- **A channel notebook**: what each video taught, read again before the next one
-
-## What else you get
-
-- **Tactics, not highlights**: freeze-frames, passing lanes, open space, defensive lines, runs nobody tracked
-- **Every goal in five steps**: why the space was there, the mistake through the beaten defender's eyes, the gap in metres, what he should have done side by side, and a question for the comments
-- **Rewind and fix**: the goal runs backwards to the mistake, then plays again with the right decision
-- **Shot map and expected goals**: every shot on the pitch, and a line showing who had the better chances
-- **Shape changes**: a team sliding from one formation to the next, with the ball, without it and after substitutions
-- **Every player with name and number on the shirt**, in the kit colours they really wore. No labels floating over the picture; a small arrow marks the player the voice talks about
-- **Players that move like players**: bending knees, jumps, turns, shadows on the grass and a ball that rolls. When play stops, the pitch goes darker and the player in question stays bright
-- **Player and match stats**, with the source named
-- **A storyboard page to approve** before anything slow or paid happens: every shot with pictures, voice line, sound, music mood, camera, animation, captions and timing, plus a character sheet
-- **A shot plan first**: why each section is there, before anything is written or drawn
-- **Checks** for a wrong score, offside passes, impossible sprints and text that doesn't fit the match, and a check of the finished file for size, length, sound and a black or stuck picture
+*Realistic 3D, next to an early version of cartoon 3D*
 
 ![One goal in five steps: the free man, the defender's view, the distance, and wrong and right side by side](demo/recipe.jpg)
 
+*Stadium: one goal in five steps*
+
 ![Rewind and fix, a shape change, and the shot map with expected goals](demo/analysis.jpg)
 
-## Use it with Claude
+*Stadium: rewind and fix, a shape change, and the shot map*
 
-### Claude Code
+</details>
 
-Run these two commands inside Claude Code:
+## What you get
 
-```text
-/plugin marketplace add shahporancse/football-analysis-video-skill
-/plugin install football-analysis-video@football-analysis
-```
+| | |
+|---|---|
+| **Analysis** | Every goal explained: why the space was there, whose mistake it was, and what he should have done. Freeze-frames, passing lanes, shape changes, shot map and expected goals, with the source named |
+| **Picture** | Every player with name and number, in the kit colours they really wore, bending, turning and jumping like players |
+| **Storyboard page** | Every shot with pictures, voice, camera and timing, for you to approve before anything slow or paid happens |
+| **Checks** | Wrong scores, offside passes, impossible sprints, claims to verify, and the size, length and sound of the finished file |
+| **Ready to post** | Up to three thumbnail ideas with prompts, three titles, description with chapters and sources, hashtags, a pinned comment and the best time to post |
+| **After the upload** | Where viewers left, down to the words, and a notebook of what each video taught |
 
-Or copy the skill in by hand:
+![Three thumbnail ideas](demo/thumbnail.jpg)
 
-```bash
-git clone https://github.com/shahporancse/football-analysis-video-skill.git
-mkdir -p ~/.claude/skills
-cp -r football-analysis-video-skill/skills/football-analysis-video ~/.claude/skills/
-```
+*Thumbnails rendered in 3D by the skill itself. The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views. No thumbnail can promise views.*
 
-### Claude on the web or desktop
+## How it works
 
-1. Download this repository and make a ZIP of the folder `skills/football-analysis-video`.
-2. In Claude, open **Plugins → Add → Upload plugin** and choose the ZIP. In the older layout it is **Customize → Skills → + → Create skill → Upload a skill**.
-3. Check that code execution is on under **Settings → Capabilities**.
+1. **Facts.** Claude finds reports, line-ups, kits and stats, and checks each goal in two match reports.
+2. **Other videos.** It studies how at least five similar YouTube videos open and explain.
+3. **Script.** It writes its own commentary around one tactical idea.
+4. **Storyboard page**, with a free voice. **You say okay or name the shots to change.** Nothing has cost anything yet.
+5. **Final voice** with ElevenLabs, after telling you how many credits it takes.
+6. **Render and check** the video.
+7. **Thumbnail, titles, description and time to post.** You upload.
 
-A full 10-minute render is heavy work; Claude Code is the better place for it.
+<details>
+<summary><b>Let Claude read transcripts and study reference videos</b></summary>
 
-### Then just ask
+YouTube refuses transcripts and downloads to cloud servers. On your own computer, or with the Claude in Chrome extension, Claude can read them. Without them it works from the reports and stats, and says so.
 
-The match name is enough. Claude finds the videos, reports, stats and photos, and writes the script:
-
-```text
-Arsenal vs Manchester United
-```
-
-**Say more when you want something special**
-
-```text
-Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.
-```
-
-```text
-Research Arsenal vs Manchester United first: YouTube videos and their transcripts, match reports, stats and photos.
-Show me what everybody says, what they disagree on, and what nobody has explained. Then write the script. No video yet.
-```
-
-```text
-Show how the second goal could have been stopped, and a shot map of who deserved to win.
-```
-
-```text
-Make a Short about Bangladesh vs India in Bangla: voice, captions and all the text on screen.
-```
-
-**Not about one match**
-
-```text
-Explain how a high press works, for Instagram Reels.
-```
-
-```text
-Why does Barcelona's high line keep getting beaten? Use real examples from this season.
-```
-
-**Follow a style you like**
-
-```text
-Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.
-```
-
-**Before and after the video**
-
-```text
-What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.
-```
-
-```text
-Read the whole script once more like an analyst. What is wrong, repeated or not proven?
-```
-
-```text
-Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?
-```
-
-### What happens next
-
-1. Claude collects reports, line-ups, kits, stats and photos, checks each goal in two match reports, and studies at least five similar YouTube videos.
-2. It writes its own commentary around one tactical idea.
-3. It sends you a storyboard page with a free voice. **You say okay or name the shots to change.** Nothing has cost anything yet.
-4. It records the final voice with ElevenLabs, scene by scene, after telling you how many credits it takes.
-5. It renders the long video and the Short, and checks them.
-6. Last come the thumbnail prompts, titles, description, hashtags, and the day and time to post. You upload.
-
-## Choose the language
-
-Name the language in your prompt. Voice, captions and on-screen text all follow it. Bangla and most European languages work in both looks.
-For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
-
-## Learn from a reference video
-
-Give Claude a YouTube link to a video you like, and it studies the style before making yours:
-
-1. [yt-dlp](https://github.com/yt-dlp/yt-dlp), a free downloader, saves the video **on your computer**.
-2. ffmpeg takes frames from start to end and puts them on sheets with their times.
-3. Claude looks at the sheets and notes the order, pacing, camera and graphics.
-4. It uses those ideas in your storyboard. The drawings, script and facts are always new.
+To let Claude study a video you like, install the free downloader [yt-dlp](https://github.com/yt-dlp/yt-dlp):
 
 ```bash
 python -m pip install -U "yt-dlp[default,deno]"
 ```
 
-Run this in Claude Code on your own computer: YouTube usually blocks downloads from cloud servers. If you already have the video file, give Claude that instead of a link.
+ffmpeg puts frames from start to end on sheets, and Claude notes the order, pacing, camera and graphics. It uses those ideas; the drawings, script and facts are always new. If you already have the file, give Claude that instead of a link.
 Download only videos you have permission to use; YouTube's terms restrict downloading.
+
+</details>
 
 ## What you need
 
-- Python 3.10+ and [ffmpeg](https://ffmpeg.org/download.html)
-- `pip install -r skills/football-analysis-video/scripts/requirements.txt`
-- For the flat look: [Node.js](https://nodejs.org) 22 or newer and Google Chrome. The first run downloads its fonts and video tools through npm
-- For YouTube reference videos (optional): yt-dlp, which needs Python 3.11+
-- For the thumbnail: Google Nano Banana (in Gemini), with the prompt Claude gives you. Only if you want Claude to render it in 3D itself: `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13)
-- For the free draft voice: `pip install kokoro-onnx`. It runs on your computer in English, Spanish, French, Italian, Portuguese and Hindi
-- For the final voice and sound: the ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works too if it gives word timings. Without one you still get storyboards and silent videos.
+| For | Install |
+|---|---|
+| Everything | Python 3.10+, [ffmpeg](https://ffmpeg.org/download.html), `pip install -r skills/football-analysis-video/scripts/requirements.txt` |
+| Cartoon 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-toon3d.txt`. Linux or Windows; no graphics card needed |
+| Realistic 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-real3d.txt`, with Python 3.13. No graphics card needed, but it takes time |
+| Flat look | [Node.js](https://nodejs.org) 22+ and Google Chrome. The first run downloads its fonts and video tools through npm |
+| Free draft voice | `pip install kokoro-onnx`: English, Spanish, French, Italian, Portuguese and Hindi |
+| Final voice and sound | The ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works if it gives word timings |
+| Thumbnail | Google Nano Banana (in Gemini), with the prompt Claude gives you. Or `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13) to render it in 3D |
+| YouTube reference videos | yt-dlp, which needs Python 3.11+ |
 
-## Try it without Claude
+Without a voice tool you still get storyboards and silent videos.
+
+## For developers
+
+<details open>
+<summary><b>Run it without Claude</b></summary>
 
 ```bash
 cd skills/football-analysis-video
-python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united          # PDF of all 21 sections
+python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united               # PDF of all 21 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
 python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
-python scripts/fav.py page --match examples/arsenal-3-2-man-united                # the storyboard as a web page
-python scripts/fav.py new my-match                                                # start your own, or add --style flat
-python scripts/fav.py render --match my-match --format shorts                       # the video, its thumbnail and the text to post
+python scripts/fav.py page --match examples/arsenal-3-2-man-united                     # the storyboard as a web page
+python scripts/fav.py new my-match                                                     # start your own, or add --style flat
+python scripts/fav.py render --match my-match --format shorts                          # the video, its thumbnail and the text to post
+python toon3d/example-three-chances/shots.py sheet out.jpg 0.9 14.6 17.6 36.1          # the cartoon 3D look
+python real3d/example-three-chances/film.py 10 0,22,44                                 # three pictures in the realistic 3D look
 ```
 
 The examples have no voice or sound files, so they render silent.
 
-## What's inside
+</details>
 
 ```text
 skills/football-analysis-video/
 ├── SKILL.md         the workflow Claude follows
-├── references/      the two looks, platforms, languages, topics, reference videos, research, publishing, script writing, scene writing, openings, a goal in five steps, rewinds and shot maps, learning from results, audio, review checklist
-├── scripts/         the stadium renderer, and fav.py, the one command for both looks
-├── flat-style/      the flat renderer
+├── references/      guides: looks, platforms, languages, research, script, audio, publishing, review
+├── scripts/         the stadium look, and fav.py, the one command for the stadium and flat looks
+├── flat-style/      the flat look
+├── toon3d/          the cartoon 3D look, with a finished 50-second film
+├── real3d/          the realistic 3D look for Blender, with three scenes of the same film
 ├── assets/          fonts and the starter match
-└── examples/        two real matches to learn from, one in each look
-demo/                the four clips and pictures above
-tests/               node --test tests/flat-style.test.mjs, and python -m unittest discover tests
+└── examples/        two real matches to learn from
+demo/                the clips and pictures above
+tests/
 ```
 
-## What it can't do yet
+Run the tests with `python -m unittest discover tests` and `node --test tests/flat-style.test.mjs`.
 
-- Heat maps, passing networks and real tracking data. Player positions are rebuilt from match reports, and shot angles are approximate.
-- The five steps with the defender's view and the two boards, rewind and fix, the shot map, player stat strips, the top-down tactics board and videos about a tactic instead of a match are only in the stadium look.
-- Upload for you. You get the files and the text to paste.
+## Limits
 
-## Rights
+- **Positions are rebuilt** from match reports. There is no real tracking data, no heat maps and no passing networks.
+- **Only in the stadium look:** the five steps, rewind and fix, the shot map, stats and the tactics boards.
+- **The two new 3D looks** don't run through `fav.py` yet. Claude writes their shots in Python, as in the examples.
+- **You upload.** Claude gives you the files and the text to paste.
 
-The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
-The flat look downloads Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0) and [GSAP](https://gsap.com/standard-license) (its own free licence). They are not part of this repo.
-The demo voice and sounds were generated with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) and are not covered by the MIT license.
+## Credits and rights
 
-This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images and audio you have the right to publish.
-Match facts for the Bangla clips: Arseblog News and realmadrid.com. Example stats: FootballFanCast, ESPN, FotMob. Ratings: Sportsdunia. Quotes: Sky Sports interview, via Arseblog and beIN Sports.
+This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images, clips and audio you have the right to publish.
+
+| What | Source and licence |
+|---|---|
+| Code | [MIT License](LICENSE) |
+| Fonts Anton, Barlow, Hind Siliguri | SIL Open Font License, included next to them |
+| Player bodies in `toon3d/` and `real3d/` | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, CC0 |
+| Recorded movement | The data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217 |
+| Downloaded by the flat look, not in this repo | Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0), [GSAP](https://gsap.com/standard-license) (its own free licence) |
+| Voices and sounds in the demos | [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u), or the free model Kokoro in "Three chances". Not covered by the MIT license |
+
+**Sources of the facts**
+
+- **Three chances:** The Irish Times, Malay Mail, ESPN, football-espana.net, Sky Sports, fcbarcelona.com
+- **Bangla clips:** Arseblog News and realmadrid.com
+- **Example stats, ratings and quotes:** FootballFanCast, ESPN, FotMob, Sportsdunia, and a Sky Sports interview via Arseblog and beIN Sports

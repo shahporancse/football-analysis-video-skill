@@ -10,3 +10,5 @@ build_*/
 **/img/*.png
 # other people's transcripts and pictures
 research/
+# rendered pictures of the realistic 3D look
+raw/
