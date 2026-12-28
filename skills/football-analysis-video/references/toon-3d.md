@@ -2,6 +2,7 @@
 
 For **one moment told in under a minute, from the grass**: vertical Shorts and Reels with cameras next to the players, a view through a player's own eyes, and a change from a real clip into 3D.
 For whole matches, stats, tactics boards and ten-minute videos use `stadium`; it is faster and shows shape better.
+When the picture should look like the real match, plan the shots here and render them in `real3d`: see [real-3d.md](real-3d.md).
 
 Contents: [What it draws](#what-it-draws) · [Set up](#set-up) · [One picture](#one-picture) · [Kits](#kits) · [From a clip into 3D](#from-a-clip-into-3d) · [Point of view](#point-of-view) · [The strike](#the-strike) · [Rules for the edit](#rules-for-the-edit) · [Limits](#limits)
 

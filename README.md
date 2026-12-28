@@ -4,7 +4,7 @@ Name a match. Claude does the research, writes the script, animates every goal a
 
 It looks through YouTube videos, match reports and stats, and finds the reason the match was won. The players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
 
-**Contents:** [Videos made with it](#videos-made-with-it) · [Install](#install) · [Ask for a video](#ask-for-a-video) · [Three looks](#three-looks) · [What you get](#what-you-get) · [How it works](#how-it-works) · [What you need](#what-you-need) · [Try it without Claude](#try-it-without-claude) · [What's inside](#whats-inside) · [Limits](#what-it-cant-do-yet) · [Rights](#rights)
+**Contents:** [Videos made with it](#videos-made-with-it) · [Install](#install) · [Ask for a video](#ask-for-a-video) · [Four looks](#four-looks) · [What you get](#what-you-get) · [How it works](#how-it-works) · [What you need](#what-you-need) · [Try it without Claude](#try-it-without-claude) · [What's inside](#whats-inside) · [Limits](#what-it-cant-do-yet) · [Rights](#rights)
 
 ## Videos made with it
 
@@ -14,8 +14,8 @@ It looks through YouTube videos, match reports and stats, and finds the reason t
 
 | | | |
 |:-:|:-:|:-:|
-| [![Three chances](demo/three-chances-toon3d.gif)](demo/three-chances-toon3d.mp4) | [![Three goals, whose fault?](demo/three-goals-3d-short.gif)](demo/three-goals-3d-short.mp4) | [![Ronaldo bicycle kick](demo/ronaldo-bicycle-kick.gif)](demo/ronaldo-bicycle-kick.mp4) |
-| **Three chances to stop Messi**<br>Real Madrid 2-3 Barcelona, 2017<br>Cartoon 3D look, test scenes of a 49-second Short | **Three goals, whose fault?**<br>Chelsea 3-0 Liverpool<br>1:31, you are the defender | **How Ronaldo's bicycle kick works**<br>Juventus 0-3 Real Madrid, 2018<br>2:49, science of one goal |
+| [![Three chances](demo/three-chances-real3d.gif)](demo/three-chances-real3d.mp4) | [![Three goals, whose fault?](demo/three-goals-3d-short.gif)](demo/three-goals-3d-short.mp4) | [![Ronaldo bicycle kick](demo/ronaldo-bicycle-kick.gif)](demo/ronaldo-bicycle-kick.mp4) |
+| **Three chances to stop Messi**<br>Real Madrid 2-3 Barcelona, 2017<br>Realistic 3D look, test scenes of a 49-second Short | **Three goals, whose fault?**<br>Chelsea 3-0 Liverpool<br>1:31, you are the defender | **How Ronaldo's bicycle kick works**<br>Juventus 0-3 Real Madrid, 2018<br>2:49, science of one goal |
 | [![Chelsea Liverpool Short](demo/chelsea-liverpool-short.gif)](demo/chelsea-liverpool-short.mp4) | [![English Short](demo/short-demo.gif)](demo/short-demo.mp4) | [![Bangla vertical clip](demo/bangla-short-demo.gif)](demo/bangla-short-demo.mp4) |
 | **How Chelsea beat the press**<br>Chelsea 3-0 Liverpool<br>Stadium look, 2:55 | **How Arsenal beat Man United**<br>Arsenal 3-2 Man United<br>Stadium look, 2:57 | **Four goals, in Bangla**<br>Arsenal 2-4 Real Madrid<br>Flat look, 27 seconds |
 
@@ -37,7 +37,7 @@ It looks through YouTube videos, match reports and stats, and finds the reason t
 |---|---|
 | Arsenal 3-2 Man United (long, 6-minute version and Short), Chelsea 3-0 Liverpool (long and Short) | this skill, stadium look |
 | Arsenal 2-4 Real Madrid in Bangla (wide and vertical) | this skill, flat look |
-| Three chances to stop Messi | this skill, cartoon 3D look: [`toon3d/example-three-chances`](skills/football-analysis-video/toon3d/example-three-chances) |
+| Three chances to stop Messi | this skill, realistic 3D look: [`real3d/example-three-chances`](skills/football-analysis-video/real3d/example-three-chances). The [first version](demo/three-chances-toon3d.mp4) is in the cartoon 3D look: [`toon3d/example-three-chances`](skills/football-analysis-video/toon3d/example-three-chances) |
 | Three goals, whose fault? | our earlier browser version of the 3D look; its player bodies are the ones in `toon3d/` |
 | Ronaldo's bicycle kick, Ronaldo's header | our science videos, a separate 3D project |
 | Liverpool 4-2 Bournemouth, Arsenal 2-4 Real Madrid on the board | our first football videos, made before this skill |
@@ -83,7 +83,7 @@ Arsenal vs Manchester United
 | You want | Say |
 |---|---|
 | A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` |
-| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` |
+| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the realistic 3D look. I am Marcelo. Start from my clip.` |
 | Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` |
 | Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` |
 | Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
@@ -104,16 +104,18 @@ Arsenal vs Manchester United
 
 **Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
 
-## Three looks
+## Four looks
 
-| | Stadium (default) | Cartoon 3D (new) | Flat |
-|---|---|---|---|
-| Style | 3D stadium, cartoon players, tactics board | Cameras on the grass, players with real proportions and the kits of that match | Clean flat drawings |
-| Best for | Full 10-minute videos, stats, tables | One goal told in under a minute | Goal clips up to about 5 minutes, square video |
-| Special | Shot map, rewind and fix, five steps of a goal | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike | Right-to-left scripts, fonts for almost any language |
-| Extra to install | Nothing | moderngl and OpenCV, through pip | Node.js 22+ and Google Chrome |
+| | Stadium (default) | Realistic 3D (new) | Cartoon 3D | Flat |
+|---|---|---|---|---|
+| Style | 3D stadium, cartoon players, tactics board | Natural people, recorded runs and shots, shirts that move, real grass, a full stand at night | Cameras on the grass, players with real proportions and the kits of that match | Clean flat drawings |
+| Best for | Full 10-minute videos, stats, tables | The final version of a short scene that should look real | One goal told in under a minute, storyboards and tests | Goal clips up to about 5 minutes, square video |
+| Special | Shot map, rewind and fix, five steps of a goal | About 7 minutes of work for one second of video | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike | Right-to-left scripts, fonts for almost any language |
+| Extra to install | Nothing | Blender as a Python package (bpy), SciPy and OpenCV, through pip | moderngl and OpenCV, through pip | Node.js 22+ and Google Chrome |
 
-Say "in the flat look" or "in the cartoon 3D look" in your prompt. Without that, Claude uses stadium.
+Say "in the flat look", "in the cartoon 3D look" or "in the realistic 3D look" in your prompt. Without that, Claude uses stadium.
+
+![The realistic 3D look next to the cartoon one: the same moments before and after](demo/real3d.jpg)
 
 ![The cartoon 3D look: before and after, the change from a clip, the view of a defender, and the strike](demo/toon3d.jpg)
 
@@ -188,6 +190,7 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 |---|---|
 | Everything | Python 3.10+, [ffmpeg](https://ffmpeg.org/download.html), `pip install -r skills/football-analysis-video/scripts/requirements.txt` |
 | Cartoon 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-toon3d.txt`. Linux or Windows; no graphics card needed |
+| Realistic 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-real3d.txt`, with Python 3.13. No graphics card needed, but it takes time |
 | Flat look | [Node.js](https://nodejs.org) 22+ and Google Chrome. The first run downloads its fonts and video tools through npm |
 | Free draft voice | `pip install kokoro-onnx`: English, Spanish, French, Italian, Portuguese and Hindi |
 | Final voice and sound | The ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works if it gives word timings |
@@ -207,6 +210,7 @@ python scripts/fav.py page --match examples/arsenal-3-2-man-united              
 python scripts/fav.py new my-match                                                     # start your own, or add --style flat
 python scripts/fav.py render --match my-match --format shorts                          # the video, its thumbnail and the text to post
 python toon3d/example-three-chances/shots.py sheet out.jpg 0.2 1.05 14.2 35.3          # the cartoon 3D look
+python real3d/example-three-chances/film.py 10 0,22,44                                 # three pictures in the realistic 3D look
 ```
 
 The examples have no voice or sound files, so they render silent.
@@ -220,6 +224,7 @@ skills/football-analysis-video/
 ├── scripts/         the stadium renderer, and fav.py, the one command for the stadium and flat looks
 ├── flat-style/      the flat renderer
 ├── toon3d/          the cartoon 3D renderer, with a finished example
+├── real3d/          the realistic 3D renderer for Blender, with three shots of the same example
 ├── assets/          fonts and the starter match
 └── examples/        two real matches to learn from
 demo/                the clips and pictures above
@@ -230,13 +235,14 @@ tests/               node --test tests/flat-style.test.mjs, and python -m unitte
 
 - Heat maps, passing networks and real tracking data. Player positions are rebuilt from match reports, and shot angles are approximate.
 - The five steps, the two boards, rewind and fix, the shot map, stat strips, the tactics board and videos about a tactic are only in the stadium look.
-- `fav.py` doesn't run the cartoon 3D look yet. Claude writes its shots as Python functions, as in the example.
+- `fav.py` doesn't run the two 3D looks from the grass yet. Claude writes its shots as Python functions, as in the example.
 - Upload for you. You get the files and the text to paste.
 
 ## Rights
 
 The code is under the [MIT License](LICENSE). The Anton, Barlow and Hind Siliguri fonts are under the SIL Open Font License, included next to them.
-The bodies in `toon3d/` are made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, released as CC0.
+The bodies in `toon3d/` and `real3d/` are made from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, released as CC0.
+The recorded movement in `real3d/`: the data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217.
 The flat look downloads Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0) and [GSAP](https://gsap.com/standard-license) (its own free licence). They are not part of this repo.
 Voices and sounds in the demos were generated with [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u) or, in "Three chances", with the free model Kokoro. They are not covered by the MIT license.
 
