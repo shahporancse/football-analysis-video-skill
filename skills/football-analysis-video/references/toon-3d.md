@@ -1,0 +1,79 @@
+# The cartoon 3D look (`toon3d`)
+
+For **one moment told in under a minute, from the grass**: vertical Shorts and Reels with cameras next to the players, a view through a player's own eyes, and a change from a real clip into 3D.
+For whole matches, stats, tactics boards and ten-minute videos use `stadium`; it is faster and shows shape better.
+
+Contents: [What it draws](#what-it-draws) · [Set up](#set-up) · [One picture](#one-picture) · [Kits](#kits) · [From a clip into 3D](#from-a-clip-into-3d) · [Point of view](#point-of-view) · [The strike](#the-strike) · [Rules for the edit](#rules-for-the-edit) · [Limits](#limits)
+
+## What it draws
+
+Players with a skeleton and real proportions, two-tone shading with crisp shadows, cloth folds, a full bowl stadium, grass blades close to the lens, nets, ground rings and lines.
+`example-three-chances/` is a complete 49-second Short in twelve shots, last goal of Real Madrid 2-3 Barcelona (23 April 2017). Read its `film.py` (who runs where) and `shots.py` (one function per shot) before you write your own.
+
+## Set up
+
+```bash
+pip install -r SKILL/scripts/requirements-toon3d.txt        # moderngl and OpenCV; no graphics card and no browser needed
+python SKILL/toon3d/example-three-chances/shots.py sheet out.jpg 0.2 1.05 14.2 35.3
+python SKILL/toon3d/example-three-chances/shots.py film out.mp4 0 3
+```
+
+A 1080x1920 picture takes about half a second on its own; on 4 cores without a graphics card count on 40 to 50 seconds of work for one second of video. Linux or Windows; macOS has too old an OpenGL.
+
+## One picture
+
+```python
+S = Stage(1080, 1920)
+messi = S.player('barcelona-2017', 'MESSI', 10, skin='#e8b592', hair='#5a3520', beard='#8f5630', height=1.70, long=True)
+cam = Cam(eye=(40, 1.2, 0), at=(37, 1, -3), fov=44)
+img, mask, depth = S.shoot(cam, [(messi, 37, -3, yaw, run(phase))], ball=(38, .11, -3), dim=.7, spot=(37, -3, 3), marks=[ring(37, -3, 1.2, '#ffd21f')])
+```
+
+The pitch is in metres with **0,0 at the centre spot**: x -52.5 to 52.5, z -34 to 34, y up. That differs from the stadium look, which counts from a corner.
+Poses are plain numbers in degrees (`P(lean=8, Lkn=92, ...)`); `mix` blends two and `run(phase)` is the run. Take the phase from the ground covered (`travelled(path, t) / 2.7`), or the feet slide.
+
+## Kits
+
+`kits.py` holds one small dict per kit: shirt, stripes, collar, cuffs with hoops, side stripes, number colour, shorts, socks with bands. Look up what both teams wore **in that match**, copy the nearest dict, and check it next to a photo.
+Plain shirts read as toys; the stripes, the cuff and the side line do most of the work. Name and number go on the back. No crest and no sponsor.
+
+## From a clip into 3D
+
+The viewer sees the real moment, it freezes, and the same moment is 3D before a second and a half has passed.
+
+```python
+still = read_clip('clip.mp4', 0.5, W, H)                               # the frozen picture
+cam, miss = match_camera([(x, y), ...], [(0, 0, 9.15), ...], W, H)     # five or more points you can name on the pitch
+img, mask, _ = S.shoot(cam, players)                                   # players in the poses of that picture
+frame = change(still, img, mask, u)                                    # u = 0 all clip ... 1 all 3D
+```
+
+1. Clip runs 0.3 to 0.5 s, then stands still for a quarter of a second.
+2. `change` over about 0.6 s: the players turn first, then a ring of grass-coloured strokes opens to the edges.
+3. 3D stands still for a moment in the same pose, then the camera moves. That is when the viewer sees it is a real place.
+
+`match_camera` returns how far off it is, in pixels. Above about 6, one of the points is wrong. With few lines in the picture, place the camera by eye instead: the change hides small differences, but not a player of the wrong size.
+Going back, cut from 3D to the clip on the same thing in the same place, such as the ball in the net. No effect needed.
+**Only a clip the user has the right to publish.** Without one, open on the 3D picture; `tv()` makes one of our own pictures look like television, for tests only.
+
+## Point of view
+
+Put the camera at the player's head (about 1.70 m), pass him as `hide_head`, keep his arms in the picture and tell the viewer who he is: "You're Marcelo". Give the viewer a choice ("pull the shirt") before you show what he did.
+
+## The strike
+
+Three flat pictures of about 0.07 s each, the player's outline in club colours with lines from the ball, then the camera flies behind the ball. Once per video, on the goal. Keep it to those three pictures: more flashing is unpleasant and can harm people with epilepsy.
+
+## Rules for the edit
+
+- A new camera every 1.5 to 5 seconds, and always for a reason in the sentence.
+- One thing bright. `dim` and `spot` darken everyone the voice isn't talking about.
+- Something on the screen counts or changes: chances left, metres, minutes.
+- Text in the middle of the picture, never in the bottom fifth. Few words in capitals.
+- End on a question the viewer can answer with one number.
+
+## Limits
+
+- Player positions and poses are rebuilt from match reports. Say so in the description.
+- No faces of real people: hair, beard, skin and height only.
+- `fav.py` does not know this look yet: script, facts, storyboard page and posting text work as usual, the shots are Python functions as in the example.
