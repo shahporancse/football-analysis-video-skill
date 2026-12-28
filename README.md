@@ -12,8 +12,22 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 ### New: Three chances to stop Messi
 
-| [![Three chances to stop Messi](demo/three-chances-toon3d.gif)](demo/three-chances-toon3d.mp4) | **Real Madrid 2-3 Barcelona, 23 April 2017**<br><br>A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it.<br><br>The clip shows 15 seconds, with draft voices.<br><br>[Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4) |
-|:-:|:--|
+<table>
+<tr>
+<td width="260"><a href="demo/three-chances-toon3d.mp4"><img src="demo/three-chances-toon3d.gif" width="240" alt="Three chances to stop Messi"></a></td>
+<td>
+
+**Real Madrid 2-3 Barcelona, 23 April 2017**
+
+A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it.
+
+The clip shows 15 seconds, with draft voices.
+
+[Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4)
+
+</td>
+</tr>
+</table>
 
 ### Shorts, Reels and TikTok (9:16)
 
