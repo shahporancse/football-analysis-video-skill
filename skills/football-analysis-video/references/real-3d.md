@@ -50,11 +50,12 @@ The pitch is the one of `toon3d`: metres, 0,0 at the centre spot, y up. Kits com
 
 ## Shirts
 
-Shirt and shorts are simulated: give `place` the real time step `dt`, also in slow motion, and call it a few times before the first picture of a shot (`Film.scene(cut=True)` does nine steps). Only men near the camera need it (`near=True`); the others keep the simple version and cost almost nothing.
+Shirt and shorts are simulated: give `place` the real time step `dt`, also in slow motion, and call it a few times before the first picture of a shot (`Film.scene(cut=True)` does nine steps). `under='#2263bd'` puts a tight long-sleeved shirt below the jersey, `full=1.8` makes a beard thick. Both help viewers tell two men in the same kit apart. Only men near the camera need the simulation (`near=True`); the others keep the simple version and cost almost nothing.
 
 ## Light and stand
 
 The floodlights stand on both sides, one side stronger, so that faces and shirts have a light and a dark side. Everything beyond the pitch works out its own light in its material: one ray and no flicker. Keep the stand darker than the grass, or the picture turns grey.
+Check kit colours in the finished frame, after light and grading, next to a photo of that match. `quality()` uses the colour transform "Khronos PBR Neutral" because Blender's usual one (AgX) turns club blue and red pale.
 
 ## A whole shot
 

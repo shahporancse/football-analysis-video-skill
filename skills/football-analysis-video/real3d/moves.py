@@ -45,7 +45,7 @@ def pack(folder, out):
     D = {}
     def level(m, a, b):
         lo = np.minimum.reduce([m['toe'][s][:, 1] for s in ('Left', 'Right')]); fl = np.percentile(lo[2:], 4); return np.maximum(0, lo[a:b] - fl - .012)
-    for name, file in (('run', '127/127_08'), ('jog', '16_35')):
+    for name, file in (('sprint', '127/127_08'), ('run', '16_45'), ('jog', '16_35')):
         f = os.path.join(folder, 'data', file if '/' in file else '0' + file[:2] + '/' + file) + '.bvh'; m = read(f); R = canon(m); h = m['hips']; n = len(R); best = None
         for a in range(6, n - 60, 2):                                     # one whole stride that ends as it began
             for b in range(a + int(.52 * 120), min(n - 4, a + int(1.05 * 120)), 1):
@@ -56,7 +56,8 @@ def pack(folder, out):
             i = int(x); u = x - i; r = blend(R[a + i], R[a + i + 1], u); w = x / (b - a)                       # the last fifth melts into the first
             if w > .8: j = a - (b - a) + i; r = blend(r, R[j], (w - .8) / .2 * 1.0) if j >= 0 else blend(r, R[a] if w > .98 else r, .5)
             S.append(Y @ r)
-        air = np.interp(q, np.arange(b - a), level(m, a, b)); D[name] = np.array(S, 'f4'); D[name + '_stride'] = np.hypot(d[0], d[2]); D[name + '_time'] = (b - a) / m['fps']; D[name + '_air'] = air
+        air = np.interp(q, np.arange(b - a), level(m, a, b)); S = np.array(S); k = int((S[:, IX['LeftUpLeg']] @ np.array([0, -1., 0]))[:, 2].argmax()); S, air = np.roll(S, -k, 0), np.roll(air, -k)          # every loop starts with the left thigh highest, so that they can be mixed
+        D[name] = S.astype('f4'); D[name + '_stride'] = np.hypot(d[0], d[2]); D[name + '_time'] = (b - a) / m['fps']; D[name + '_air'] = air
         print(name, 'frames', a, b, 'misfit %.3f' % e, 'stride %.2f m' % D[name + '_stride'], 'speed %.2f' % (D[name + '_stride'] / D[name + '_time']), 'air max %.3f' % air.max())
     for name, file, hit in (('shot', '010/10_03', 138), ('shot2', '011/11_01', 407)):
         m = read(os.path.join(folder, 'data', file) + '.bvh'); a, b = max(2, hit - 110), min(len(m['R']) - 1, hit + 100); R = mirrored(canon(m)[a:b]); P = m['hips'][a:b] * [-1, 1, 1]; toe = m['toe']['Right'][a:b] * [-1, 1, 1]; i = hit - a; v = toe[i + 3] - toe[i - 3]; Y = rotY(-math.atan2(v[0], v[2]))

@@ -64,7 +64,7 @@ def cloth_bump(n, l, b, wrinkle=.8):
     weave = node(n, 'TexVoronoi', Scale=520); l.new(k.outputs['Vector'], weave.inputs['Vector'])
     m = node(n, 'Mapping'); m.inputs['Scale'].default_value = (1.5, .62, 1.5); m.inputs['Rotation'].default_value = (.5, 0, .45); l.new(k.outputs['Vector'], m.inputs['Vector'])
     fold = node(n, 'TexNoise', noise_type='RIDGED_MULTIFRACTAL', Scale=5.5, Detail=2.2, Roughness=.42, Distortion=.9); l.new(m.outputs[0], fold.inputs['Vector'])
-    a = node(n, 'Bump', Strength=wrinkle, Distance=.045); l.new(fold.outputs[0], a.inputs['Height'])
+    a = node(n, 'Bump', Strength=wrinkle, Distance=.030); l.new(fold.outputs[0], a.inputs['Height'])
     c = node(n, 'Bump', Strength=.22, Distance=.0007); l.new(weave.outputs[0], c.inputs['Height']); l.new(a.outputs[0], c.inputs['Normal']); l.new(c.outputs[0], b.inputs['Normal'])
 
 
@@ -91,8 +91,8 @@ def shirt_material(k, name, num):
         c = tex(front, 'UV').outputs[0]; e = tex(side, 'side'); f = node(n, 'Math', operation='MULTIPLY'); l.new(e.outputs[1], f.inputs[0]); l.new(at('flank'), f.inputs[1])
         c = mix_rgb(n, l, c, e.outputs[0], f.outputs[0]); c = mix_rgb(n, l, c, tex(sleeve, 'sleeve').outputs[0], at('arm'))
         g = node(n, 'Math', operation='LESS_THAN'); g.inputs[1].default_value = .016; l.new(at('edge'), g.inputs[0])
-        c = mix_rgb(n, l, c, rgb(k['collar']), g.outputs[0]); l.new(c, b.inputs['Base Color']); cloth_bump(n, l, b)
-    return material('shirt_' + name, build, Roughness=.62, Sheen_Weight=.18, Sheen_Roughness=.5, Specular_IOR_Level=.3)
+        c = mix_rgb(n, l, c, rgb(k['collar']), g.outputs[0]); c = mix_rgb(n, l, (0., 0., 0.), c, .86); l.new(c, b.inputs['Base Color']); cloth_bump(n, l, b)
+    return material('shirt_' + name, build, Roughness=.62, Specular_IOR_Level=.10)
 
 
 def shorts_material(k, name, num):
@@ -111,7 +111,7 @@ def shorts_material(k, name, num):
         if k.get('shorts_edge'):
             g = node(n, 'Math', operation='LESS_THAN'); g.inputs[1].default_value = .018; l.new(at('hem'), g.inputs[0]); c = mix_rgb(n, l, c, rgb(k['shorts_edge']), g.outputs[0])
         l.new(c, b.inputs['Base Color']); cloth_bump(n, l, b, .7)
-    return material('shorts_' + name, build, Roughness=.6, Sheen_Weight=.18, Specular_IOR_Level=.3)
+    return material('shorts_' + name, build, Roughness=.7, Specular_IOR_Level=.10)
 
 
 def sock_material(k, name):
@@ -123,7 +123,7 @@ def sock_material(k, name):
         v = n.new('ShaderNodeUVMap'); v.uv_map = 'UV'; x = n.new('ShaderNodeTexImage'); x.image, x.extension = im, 'EXTEND'; l.new(v.outputs[0], x.inputs[0]); l.new(x.outputs[0], b.inputs['Base Color'])
         r = n.new('ShaderNodeAttribute'); r.attribute_name = 'rest'; w = node(n, 'TexNoise', Scale=900, Detail=1); l.new(r.outputs['Vector'], w.inputs['Vector'])
         c = node(n, 'Bump', Strength=.35, Distance=.0008); l.new(w.outputs[0], c.inputs['Height']); l.new(c.outputs[0], b.inputs['Normal'])
-    return material('sock_' + name, build, Roughness=.9, Sheen_Weight=.3)
+    return material('sock_' + name, build, Roughness=.9, Specular_IOR_Level=.10)
 
 
 def skin_nodes(n, l, b):
@@ -155,16 +155,16 @@ def hair_material(name, c, rough=.5):
 
 # ---------------------------------------------------------------- the player
 class Footballer(Human):
-    """kit: a dict from kits.KITS. hair: 'short', 'crop', 'curls' or 'long'."""
+    """kit: a dict from kits.KITS. hair: 'short', 'swept', 'crop', 'curls' or 'long'. under: colour of a tight long-sleeved shirt below the jersey. full: how thick the beard is."""
 
-    def __init__(self, kit, name, num, height=1.78, skin='#d9a27e', hair='#2a1a12', style='short', beard=None, boot='#f2f4f6', african=0.0, muscle=.55, long=False, face=None, near=True, seed=1, glove=None):
+    def __init__(self, kit, name, num, height=1.78, skin='#d9a27e', hair='#2a1a12', style='short', beard=None, boot='#f2f4f6', african=0.0, muscle=.40, long=False, face=None, near=True, seed=1, glove=None, under=None, full=1.0):
         mix = {'macrodetails/universal-male-young-maxmuscle-averageweight': muscle, 'macrodetails/universal-male-young-averagemuscle-averageweight': .8 - muscle, 'macrodetails/universal-male-young-averagemuscle-minweight': .2,
                'macrodetails/caucasian-male-young': 1 - african, 'macrodetails/african-male-young': african}
         g = np.random.default_rng(seed + 100)            # nobody has the same face
         for path in FACES: mix[path] = float(g.uniform(0, .75)) * (g.random() < .5)
         mix.update(face or {}); mix = {k: v for k, v in mix.items() if v}
         super().__init__(mix, height)
-        self.glove = glove; k = self.kit = kits.KITS[kit] if isinstance(kit, str) else kit; self.name, self.near, self.long = name, near, long
+        self.glove, self.full = glove, full; full = self.full; k = self.kit = kits.KITS[kit] if isinstance(kit, str) else kit; self.name, self.near, self.long = name, near, long
         self.rng = rng = np.random.default_rng(seed); V = self.V; s = self.s = height / 1.78
         self.moving, self.fixed, self.hairs = [], [], []
         arm, fore = self.along('upperarm'), self.along('lowerarm'); y = V[:, 1]
@@ -176,19 +176,21 @@ class Footballer(Human):
         self.sizes = dict(collar=collar, cut=cut, waist=waist, hem=hem)
 
         # skin: only what the clothes leave open
-        leg_y = legs & (y < sock_top - .02) | (trunk & (y < collar - .02)) | (self.is_('upperleg') & (y > shorts_end + .10 * s)) | (limb & (past < cut - .14) & (past > -1) & ~self.is_('wrist'))
+        leg_y = legs & (y < sock_top - .02) | (trunk & (y < collar - .02)) | (self.is_('upperleg') & (y > shorts_end + .10 * s)) | (limb & (past < (1.88 if under else cut) - .14) & (past > -1) & ~self.is_('wrist'))
         self._skin(~leg_y, skin, hair, style, beard)
         # boots and socks
         sock = self.cut('sock', ['body'], np.where(legs, np.minimum(sock_top - y, y - ank * .62), -1), sock_material(k, name), .0045 * s, levels=1, thick=0, relax=4); self._limb_uv(sock, sock_top)
         self._boots(boot, ank)
+        if under:          # a tight long-sleeved shirt under the jersey
+            m = material('under_' + name, lambda n, l, b: cloth_bump(n, l, b, .5), Base_Color=(*rgb(under), 1), Roughness=.6, Specular_IOR_Level=.15); o = self.cut('under', ['body'], np.where(limb, np.minimum(past - .40, 1.90 - past) * .28 * s, -1), m, .0032 * s, levels=1, thick=0, relax=1); self._attr(o, 'rest', self.pieces[-1][2])
         # shorts, then the shirt over them
         W = self.W
         f = np.where(limb | self.is_('head', 'neck01'), -1, np.minimum(waist - y, np.where(legs, y - shorts_end, 1)))
         low = smooth(waist - y, .02, .30 * s); push = .006 + .034 * s * low
         self._garment('shorts', ['helper-tights'], f, push, shorts_material(k, name, num), dict(hold=lambda q: .9 * smooth(q['down'], .035, 0) + .012, loose=1.03, relax=9))
         f = np.where(self.is_('head') | legs & (y < hem), -1, np.where(limb, (cut - past) * .28 * s, np.minimum(collar - y, y - hem)))
-        push = np.where(limb, .007 + (.016 if not long else .010) * s * smooth(past, .05, .7), .008 + .017 * s * smooth(nk[1] - .10 - y, 0, .3)) * smooth(collar - y, -.01, .07) + .003
-        self._garment('shirt', ['helper-tights'], f, push, shirt_material(k, name, num), dict(hold=lambda q: np.maximum(.95 * smooth(q['edge'], .03, .0) * q['top'], np.where(q['arm'] > .5, .05, .010)), loose=1.075, relax=7))
+        push = np.where(limb, .007 + (.016 if not long else .010) * s * smooth(past, .05, .7), .005 + .017 * s * smooth(nk[1] - .16 - y, 0, .3)) * smooth(collar - y, -.01, .07) + .003
+        self._garment('shirt', ['helper-tights'], f, push, shirt_material(k, name, num), dict(hold=lambda q: np.maximum(.95 * smooth(q['edge'], .03, .0) * q['top'], np.where(q['arm'] > .5, .05, .010)), loose=1.045, relax=7))
         # a coarse body under the clothes that pushes them out
         ids = np.array(sorted({q[0] for f in self.F['helper-tights'] for q in f})); ids = ids[~self.is_('head', 'foot')[ids]]
         self.core = dict(ids=ids, rest=V[ids], N=self.N[ids], W=self.W[ids], margin={'shorts': np.full(len(ids), .004), 'shirt': np.where((y[ids] < waist + .01) & ~limb[ids], .013, .0045)})
@@ -252,6 +254,7 @@ class Footballer(Human):
         uu = np.where(back[:, None], np.clip(-X[F] / kits.MW + .5, .003, .997) * .5 + .5, np.clip(X[F] / kits.MW + .5, .003, .997) * .5); q.data.foreach_set('uv', np.stack([uu, v[F]], -1).astype('f').ravel())
 
     def _skin(self, keep, skin, hair, style, beard):
+        full = self.full
         V, s, rng = self.V, self.s, self.rng; m = material('skin_' + self.name, skin_nodes, Subsurface_Weight=.10 if self.near else 0, Subsurface_Scale=.003, Specular_IOR_Level=.36); m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (1, .35, .2)
         o, ids = self.piece('skin_' + self.name, ['body'], keep, m, levels=1); p = V[ids]; base_c = np.array(rgb(skin)) * (.80, .70, .66); tone = np.tile(base_c, (len(ids), 1)); H = self.is_('head')[ids]
         el = self.eyes['l'][0]; face = V[:13380][self.main[:13380] == 'head']; nose = face[face[:, 2].argmax()]; top = V[:13380, 1].max(); self.C = np.array([0, el[1] + (top - el[1]) * .32, self.head['head'][2] - .012]); self.top, self.el, self.nose = top, el, nose; q = face[(np.abs(face[:, 0]) < .006) & (face[:, 2] > nose[2] - .055)]; self.chin = q[q[:, 1].argmin()]
@@ -260,7 +263,7 @@ class Footballer(Human):
             blush((q * .043, nose[1] + .002, nose[2] - .045), (.024, .02, .04), (1.05, .8, .76), .7); blush(face[(face[:, 0] * q).argmax()], (.014, .035, .03), (1.0, .74, .7), .7); blush((q * el[0], el[1], el[2] + .01), (.02, .013, .03), (.72, .62, .62), .6)
         blush(nose, (.012, .012, .014), (1.05, .76, .7), .7)
         lip = np.linalg.norm(target('expression/units/caucasian/mouth-protusion'), axis=1); lip = clamp(lip / lip.max() * 1.55 - .5)[ids][:, None]; tone = tone * (1 - lip) + base_c * (.92, .52, .5) * lip
-        if beard: w = (smooth(self._beard(p), 0, .02) * H)[:, None] * .42; tone = tone * (1 - w) + np.array(rgb(beard)) * w
+        if beard: w = (smooth(self._beard(p), 0, .02) * H)[:, None] * min(.8, .42 * full); tone = tone * (1 - w) + np.array(rgb(beard)) * w
         scalp = (smooth(self._hairline(p), -.02, .1) * H)[:, None] * (.88 if self.near else .97); tone = tone * (1 - scalp) + np.array(rgb(hair)) * scalp
         if self.glove: w = (self.is_('wrist') | np.array([m.startswith('finger') for m in self.main]))[ids]; tone[w] = rgb(self.glove)
         colour(o, 'tone', np.c_[tone, np.ones(len(ids))]); self._attr(o, 'rest', p); every = np.ones(len(V), bool)
@@ -286,7 +289,8 @@ class Footballer(Human):
         N = self.N[T[k]].mean(1); return A[k] + (B[k] - A[k]) * u[:, None] + (D[k] - A[k]) * v[:, None], N / np.linalg.norm(N, axis=1, keepdims=True)
 
     def _hair(self, style, col, beard):
-        rng = self.rng; n = {'short': 24000, 'crop': 20000, 'curls': 15000, 'long': 22000}[style]; n = n if self.near else n // 2; thick = 1.0 if self.near else 1.8
+        full = self.full
+        rng = self.rng; n = {'short': 24000, 'swept': 26000, 'crop': 20000, 'curls': 15000, 'long': 22000}[style]; n = n if self.near else n // 2; thick = 1.0 if self.near else 1.8
         R, N = self._roots(self._hairline, n); keep = self._hairline(R) > rng.random(len(R)) * .07; R, N = R[keep], N[keep]; up = smooth(R[:, 1] - self.el[1], .02, .1); front = smooth(R[:, 2] - self.C[2], 0, .08); mt = hair_material('hair_' + self.name, rgb(col), .3 if style != 'curls' else .45)
         if style == 'curls':
             K = 22; L = .052 + .030 * up; g = R[rng.choice(len(R), 900, replace=False)]; w = np.array([((g - r) ** 2).sum(1).argmin() for r in R]); ph, pit = rng.uniform(0, 6.28, 900)[w], rng.uniform(2.2, 3.6, 900)[w]; rad_ = rng.uniform(.0045, .0085, 900)[w]; gN = np.array([N[((R - q) ** 2).sum(1).argmin()] for q in g])[w]; g = g[w]
@@ -295,13 +299,13 @@ class Footballer(Human):
                 t = i / (K - 1); a = ph + pit * 6.28 * t; r = rad_ * min(1, t * 4); c = R * (1 - min(1, t * 2.5)) + g * min(1, t * 2.5) + gN * (L * t)[:, None]; c[:, 1] -= .010 * t * t; P[:, i] = c + (e * np.cos(a)[:, None] + f * np.sin(a)[:, None]) * r[:, None] + wob * min(1, t * 3)
         else:
             K = 7; crown = self.C + [.012, .09, -.05]; away = R - crown; away -= N * (away * N).sum(1, keepdims=True); away /= np.linalg.norm(away, axis=1, keepdims=True) + 1e-9; q = 420; g = R[rng.choice(len(R), q, replace=False)]; w = ((R[:, None] - g[None]) ** 2).sum(2).argmin(1); gr = rng.normal(size=(q, 3))
-            L = {'short': .012 + .030 * up + .006 * front, 'crop': .006 + .012 * up, 'long': .03 + .05 * up}[style] * rng.uniform(.8, 1.15, len(R)); D = away * (1 - .4 * front * up)[:, None] + N * (.35 + .5 * front * up)[:, None] + gr[w] * .22 + np.cross(N, away) * .3; D /= np.linalg.norm(D, axis=1, keepdims=True)
+            L = {'short': .012 + .030 * up + .006 * front, 'swept': .015 + .040 * up, 'crop': .006 + .012 * up, 'long': .03 + .05 * up}[style] * rng.uniform(.8, 1.15, len(R)); D = away * (1 - .4 * front * up)[:, None] + N * (.35 + .5 * front * up)[:, None] + gr[w] * .22 + np.cross(N, away) * .3; D /= np.linalg.norm(D, axis=1, keepdims=True)
             P = np.zeros((len(R), K, 3)); P[:, 0] = R - N * .001
             for i in range(1, K): D += np.array([0, -.10, .0]) + rng.normal(size=D.shape) * .04; D += N * np.maximum(0, .12 - (D * N).sum(1))[:, None]; D /= np.linalg.norm(D, axis=1, keepdims=True); P[:, i] = P[:, i - 1] + D * (L / (K - 1))[:, None]
             cl = np.zeros((q, K, 3)); np.add.at(cl, w, P); cl /= np.bincount(w, minlength=q)[:, None, None] + 1e-9; t = (np.linspace(0, 1, K) ** 1.3 * .5)[None, :, None]; P = P * (1 - t) + cl[w] * t
         self.hairs.append((strands('hair_' + self.name, P, .00010 * thick, mt), P))
         if beard:
-            R, N = self._roots(self._beard, 9000 if self.near else 1500); D = N * .5 + np.array([0, -.8, .1]) + rng.normal(size=R.shape) * .25; D /= np.linalg.norm(D, axis=1, keepdims=True); L = rng.uniform(.002, .0055, len(R)); P = np.stack([R + D * (L * t)[:, None] for t in (0, .35, .7, 1)], 1); self.hairs.append((strands('beard_' + self.name, P, .00008 * thick, hair_material('beard_' + self.name, rgb(beard), .4)), P))
+            R, N = self._roots(self._beard, int(9000 * full) if self.near else int(2500 * full)); D = N * .5 + np.array([0, -.8, .1]) + rng.normal(size=R.shape) * .25; D /= np.linalg.norm(D, axis=1, keepdims=True); L = rng.uniform(.002, .0055, len(R)) * full; P = np.stack([R + D * (L * t)[:, None] for t in (0, .35, .7, 1)], 1); self.hairs.append((strands('beard_' + self.name, P, .00008 * thick, hair_material('beard_' + self.name, rgb(beard), .4)), P))
         tree, _ = self.surface(); B = []
         for q in (1, -1):
             c = self.el * [q, 1, 1]

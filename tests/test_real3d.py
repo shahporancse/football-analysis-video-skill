@@ -27,9 +27,14 @@ class Body(unittest.TestCase):
 
 class Moves(unittest.TestCase):
     def test_a_stride_closes(self):
-        for n in ('jog', 'run'):
+        for n in ('jog', 'run', 'sprint'):
             a, _ = moves.cycle(n, 0.0); b, _ = moves.cycle(n, .999)
             self.assertLess(np.abs(a - b).max(), .35, n)
+
+    def test_strides_start_on_the_same_foot(self):
+        for n in ('jog', 'run', 'sprint'):
+            z = [(moves.cycle(n, k / 24)[0][moves.IX['LeftUpLeg']] @ np.array([0, -1., 0]))[2] for k in range(24)]
+            self.assertIn(int(np.argmax(z)), (0, 1, 23), n)
 
     def test_all_turns_are_turns(self):
         for R in (moves.cycle('run', .3)[0], moves.clip('shot', -.1)[0], moves.pose(moves.Q.P(lean=20, Lkn=90)), moves.blend(moves.cycle('jog', .1)[0], moves.cycle('run', .6)[0], .4)):

@@ -46,8 +46,8 @@ def picture(s, i):
         k = round(FZ * FPS)
         if u < C0: a = C.tv(raw(1, min(i, k)), min(u, FZ))
         else:
-            m = cv2.resize(np.asarray(Image.open(f'{RAW}/mask.png').convert('RGBA'))[..., 3], (W, H)); a = C.change(C.tv(raw(1, k), FZ), film(raw(1, k), i, 1.18), m, (u - C0) / (C1 - C0))
-    else: a = film(raw(s, i), i, 1.42 if s == 10 else 1.18)
+            m = cv2.resize(np.asarray(Image.open(f'{RAW}/mask.png').convert('RGBA'))[..., 3], (W, H)); a = C.change(C.tv(raw(1, k), FZ), film(raw(1, k), i, 1.10), m, (u - C0) / (C1 - C0))
+    else: a = film(raw(s, i), i, 1.20 if s == 10 else 1.10)
     im = Image.fromarray(a).convert('RGBA')
     if s == 5: miss = word('miss') + .12; cross(im, t, miss) if t < miss + .65 else None
     if s == 10 and u > 2.05: big(im, '2-3', t, START[10] + 2.05, 520, YEL, 270)

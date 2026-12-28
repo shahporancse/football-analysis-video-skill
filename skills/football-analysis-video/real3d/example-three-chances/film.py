@@ -20,7 +20,7 @@ CAST = dict(
     KRO=(R_, 'KROOS', 8, dict(height=1.83, skin='#efc1a2', hair='#b98f4c', boot='#f4f6f8', seed=5)), KOV=(R_, 'KOVACIC', 16, dict(height=1.78, skin='#e4ae8c', hair='#4a3020', boot='#3ad0ff', seed=6)),
     NAC=(R_, 'NACHO', 6, dict(height=1.80, skin='#dfa885', hair='#1a120e', beard='#3a271c', boot='#ff7ac8', seed=7)), CAR=(R_, 'CARVAJAL', 2, dict(height=1.73, skin='#e2ab89', hair='#33221a', beard='#5a3b26', boot='#ffd23c', seed=8)),
     NAV=('keeper-green', 'NAVAS', 1, dict(height=1.85, skin='#d59b76', hair='#15100d', boot='#20222a', long=True, glove='#e8ecee', seed=9)),
-    ROB=(B, 'S. ROBERTO', 20, dict(height=1.78, skin='#e0a987', hair='#22160f', seed=1)), MES=(B, 'MESSI', 10, dict(height=1.70, skin='#e2ab89', hair='#33201a', beard='#7a4a2c', seed=2)),
+    ROB=(B, 'S. ROBERTO', 20, dict(height=1.78, skin='#e0a987', hair='#3a281a', seed=1)), MES=(B, 'MESSI', 10, dict(height=1.70, skin='#dfa684', hair='#2e1a12', style='swept', beard='#6a3420', full=1.8, under='#2263bd', seed=2)),
     GOM=(B, 'ANDRÉ GOMES', 21, dict(height=1.88, skin='#d8a07c', hair='#17100d', beard='#2b1d16', boot='#ff7a3c', seed=10)), ALB=(B, 'JORDI ALBA', 18, dict(height=1.70, skin='#e2ab89', hair='#241812', boot='#ffd23c', seed=11)),
     SUA=(B, 'SUÁREZ', 9, dict(height=1.82, skin='#d8a07c', hair='#120d0b', boot='#f4f6f8', seed=12)))
 K = dict(
@@ -66,7 +66,7 @@ def look(R, yaw, target):
 
 
 def running(n, T):
-    yaw, v = heading(n, T); ph = phase(n, T); (a, ha), (b, hb) = M.cycle('jog', ph), M.cycle('run', ph + .0); u = ss(2.6, 4.6, v); R, air = M.blend(a, b, u), ha * (1 - u) + hb * u; r = ss(.5, 2.0, v)
+    yaw, v = heading(n, T); ph = phase(n, T); (a, ha), (b, hb), (c, hc) = M.cycle('jog', ph), M.cycle('run', ph), M.cycle('sprint', ph); u = ss(2.6, 4.0, v); w = .55 * ss(5.0, 7.5, v); R = M.blend(M.blend(a, b, u), c, w); air = (ha * (1 - u) + hb * u) * (1 - w) + hc * w; r = ss(.5, 2.0, v)
     return M.blend(M.pose(STAND), R, r), air * r, yaw, v
 
 
@@ -82,7 +82,10 @@ def man(n, T, more=None):
         yaw = to; R = M.pose(READY); air = 0; u = ss(HIT + .10, HIT + .30, T); w = ss(HIT + .26, HIT + .62, T)
         if u > 0: R = M.blend(R, M.pose(DIVE0), u); R = M.blend(R, M.pose(DIVE), w); v = ss(HIT + .60, HIT + .84, T); R = M.blend(R, M.pose(LAND), v); air = .42 * math.sin(math.pi * min(1, max(0, (T - HIT - .28) / .56))); whole = True; p = p - [0, 1.15 * ss(HIT + .2, HIT + .9, T)]; yaw = -math.pi / 2
     elif n == 'NAC' and T > HIT - .3: u = ss(HIT - .1, HIT + .28, T) * (1 - ss(HIT + .7, HIT + 1.1, T)); yaw = to if T < HIT else math.atan2(SPOT[0] - p[0], SPOT[2] - p[1]); R = M.blend(R, M.pose({**LUNGE, 'Lsw': 58, 'Lkn': 12, 'Lab': 24, 'Rsw': 6, 'Rkn': 66, 'Lan': 6}), u); air *= 1 - u
-    elif n not in ('ROB',): R = look(R, yaw, to)
+    elif n == 'ROB':          # a man with the ball looks down at it
+        R = R.copy(); nod = .13 + .08 * math.sin(phase(n, T) * 2 * math.pi)
+        for q, k in (('Neck1', .5), ('Head', 1.0)): R[IX[q]] = turn((1, 0, 0), nod * k) @ R[IX[q]]
+    else: R = look(R, yaw, to)
     if more: R, air, p, yaw = more(n, T, R, air, p, yaw)
     return R, air, p, yaw, whole
 
@@ -177,7 +180,7 @@ def run(shot, frames, fps, spp, size=(720, 1280), every=1):
             import shutil; shutil.copy(twin, file); last = (T, i); continue
         t = time.time(); F.scene(T, 0 if last is None else T - last[0], cut=cut, still=last is not None and abs(T - last[0]) < 1e-6); t1 = time.time(); last = (T, i); p = q[2]; lawn = (p[0], p[2]); lawn = tuple(P3('ROB', T)) if shot == 1 else lawn
         if shot == 1 and not os.path.exists(OUT + '/mask.png') and u > FZ:          # where the players stand, for the change from clip to 3D
-            sc = bpy.context.scene; off = [o for o in bpy.data.objects if not o.hide_render and o.type in ('MESH', 'CURVE') and not any(o in ([p[0] for p in m.pieces] + [g['o'] for g in m.moving] + [h[0] for h in m.hairs]) for m in F.men.values()) and o != F.G.ball]
+            sc = bpy.context.scene; F.G.grass_at(*lawn, 14); off = [o for o in bpy.data.objects if not o.hide_render and o.type in ('MESH', 'CURVE') and not any(o in ([p[0] for p in m.pieces] + [g['o'] for g in m.moving] + [h[0] for h in m.hairs]) for m in F.men.values()) and o != F.G.ball]
             for o in off: o.hide_render = True
             sc.render.film_transparent = True; sc.cycles.samples = 2; F.shoot(OUT + '/mask.png', *q[1:], lawn=lawn, r=14, clip=22); sc.render.film_transparent = False; sc.cycles.samples = spp
             for o in off: o.hide_render = False
