@@ -55,6 +55,7 @@ Shirt and shorts are simulated: give `place` the real time step `dt`, also in sl
 ## Light and stand
 
 The floodlights stand on both sides, one side stronger, so that faces and shirts have a light and a dark side. Everything beyond the pitch works out its own light in its material: one ray and no flicker. Keep the stand darker than the grass, or the picture turns grey.
+Floodlights from 60 metres up leave eyes and beards black in a close picture. `G.fill_light()` once, then `G.fill_at(eye, at, 130)` before a render, puts a soft lamp beside the camera; 0 turns it off. More than about 200 makes faces flat.
 Check kit colours in the finished frame, after light and grading, next to a photo of that match. `quality()` uses the colour transform "Khronos PBR Neutral" because Blender's usual one (AgX) turns club blue and red pale.
 
 ## A whole shot
@@ -62,9 +63,16 @@ Check kit colours in the finished frame, after light and grading, next to a phot
 `film.py` renders raw pictures and skips the ones that exist, so a stopped run goes on where it was. `finish.py` puts words, score, the change from clip to 3D and the sound on top; that takes seconds, so words can change without rendering again.
 Render at 720x1280 and let `finish.py` bring it to 1080x1920. Look at three pictures of every shot before you start all of it.
 
+## Framing
+
+- Men fill about half the height of the picture when the clip turns into 3D. From a camera in the stand that means a long lens (6 to 7 degrees at 30 metres), low, and a little ahead of them, so that chests and faces show.
+- The ball is in the picture at every kick. Slow the last tenth of a second before the touch to about 0.8 seconds, and let the ball come in from the side it was passed from.
+- A new picture every 1 to 3 seconds. Split a shot at a word (`CUTS`) before you lengthen it.
+
 ## Being right
 
-Look up who passed to whom, which foot, which corner, where the keeper went, and the kits **of that match**. Reports rarely give exact spots: those are ours, so say so in the description. A player who only stands in the way of the camera is a mistake; give him what he did, or move the camera.
+Look up who passed to whom, which foot, which corner, where the keeper went, and the kits **of that match**. Reports rarely give exact spots: those are ours, so say so in the description. Two reports are better than one: ours first had Marcelo lunge for the ball, but the reports say only that Modrić stuck a leg out and that Marcelo let the man go.
+A player who only stands in the way of the camera is a mistake; give him what he did, or move the camera.
 
 ## Limits
 

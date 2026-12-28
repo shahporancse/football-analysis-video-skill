@@ -186,8 +186,8 @@ class Footballer(Human):
         # shorts, then the shirt over them
         W = self.W
         f = np.where(limb | self.is_('head', 'neck01'), -1, np.minimum(waist - y, np.where(legs, y - shorts_end, 1)))
-        low = smooth(waist - y, .02, .30 * s); push = .006 + .034 * s * low
-        self._garment('shorts', ['helper-tights'], f, push, shorts_material(k, name, num), dict(hold=lambda q: .9 * smooth(q['down'], .035, 0) + .012, loose=1.03, relax=9))
+        low = smooth(waist - y, .02, .30 * s); push = .006 + .020 * s * low
+        self._garment('shorts', ['helper-tights'], f, push, shorts_material(k, name, num), dict(hold=lambda q: .9 * smooth(q['down'], .035, 0) + .012, loose=1.0, relax=9))
         f = np.where(self.is_('head') | legs & (y < hem), -1, np.where(limb, (cut - past) * .28 * s, np.minimum(collar - y, y - hem)))
         push = np.where(limb, .007 + (.016 if not long else .010) * s * smooth(past, .05, .7), .005 + .017 * s * smooth(nk[1] - .16 - y, 0, .3)) * smooth(collar - y, -.01, .07) + .003
         self._garment('shirt', ['helper-tights'], f, push, shirt_material(k, name, num), dict(hold=lambda q: np.maximum(.95 * smooth(q['edge'], .03, .0) * q['top'], np.where(q['arm'] > .5, .05, .010)), loose=1.045, relax=7))

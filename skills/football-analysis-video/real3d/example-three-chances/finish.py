@@ -1,8 +1,8 @@
 """Puts words, the score and the clip-to-3D change on the rendered pictures and makes the film, in full size and small for a phone.
 
-    python finish.py out.mp4 [1 5 10]
+    python finish.py out.mp4 [1 3 5 10]
 
-The voice (voice.wav, made from toon3d/example-three-chances/voice.json) and the folder snd/ are not in the repo: without them the film is silent.
+The voice (voice.wav, made from voice.json) and the folder snd/ are not in the repo: without them the film is silent.
 """
 import sys, os, json, subprocess, glob
 import numpy as np, cv2
@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); TOON = os.path.join(HERE, '..', '..', 'toon3d'); sys.path.insert(0, TOON)
 import look2d as L, clip3d as C
 W, H, FPS = 1080, 1920, 24
-RAW = os.path.join(HERE, 'raw'); V = json.load(open(os.path.join(TOON, 'example-three-chances', 'voice.json'))); FZ, C0, C1 = .50, .78, 1.42
-START, LONG = {1: 0.0, 5: 17.5, 10: 34.62}, {1: 2.95, 5: 4.5, 10: 2.88}; YEL, WHT, RED = '#ffd21f', '#ffffff', '#ff4d5e'
+RAW = os.path.join(HERE, 'raw'); V = json.load(open(os.path.join(HERE, 'voice.json'))); FZ, C0, C1 = .50, .78, 1.42
+START, LONG = {1: 0.0, 3: 14.05, 5: 19.25, 10: 35.44}, {1: 2.95, 3: 1.4, 5: 3.5, 10: 2.88}; YEL, WHT, RED = '#ffd21f', '#ffffff', '#ff4d5e'
 
 
 def word(txt, n=1, after=0):
@@ -49,11 +49,12 @@ def picture(s, i):
             m = cv2.resize(np.asarray(Image.open(f'{RAW}/mask.png').convert('RGBA'))[..., 3], (W, H)); a = C.change(C.tv(raw(1, k), FZ), film(raw(1, k), i, 1.10), m, (u - C0) / (C1 - C0))
     else: a = film(raw(s, i), i, 1.20 if s == 10 else 1.10)
     im = Image.fromarray(a).convert('RGBA')
-    if s == 5: miss = word('miss') + .12; cross(im, t, miss) if t < miss + .65 else None
+    lost = word('gone') + .12
+    if s == 5 and t < lost + .55: cross(im, t, lost, y=400)
     if s == 10 and u > 2.05: big(im, '2-3', t, START[10] + 2.05, 520, YEL, 270)
-    if s != 1: goal = s == 10 and u > 2.0; L.strip(im, 'RMA', '2-3' if goal else '2-2', 'FCB', '90+2', ('#f4f4f7', '#a5143c')); L.chances(im, 'xxx' if goal else 'xx.' if s == 10 else 'xoo' if t > word('miss') + .12 else '.oo', t)
+    if s != 1: goal = s == 10 and u > 2.0; L.strip(im, 'RMA', '2-3' if goal else '2-2', 'FCB', '90+2', ('#f4f4f7', '#a5143c')); L.chances(im, 'xxx' if goal else 'xx.' if s == 10 else 'xoo' if t > lost else '.oo' if s == 5 else 'ooo', t)
     for j, r in enumerate(V):
-        if r['start'] >= START[s] - .1 and r['start'] - .05 <= t < r['end'] + .3 and not any(q['start'] - .05 <= t for q in V[j + 1:]): L.captions(im, r['words'], t, 455 if s == 10 and u < .97 else 1500, who='COMMENTATOR' if r['who'] == 'c' else None)
+        if r['start'] >= START[s] - .1 and r['start'] - .05 <= t < r['end'] + .3 and not any(q['start'] - .05 <= t for q in V[j + 1:]): L.captions(im, r['words'], t, 420 if s == 10 and u < .97 else 1660 if s == 1 else 1500, who='COMMENTATOR' if r['who'] == 'c' else None)
     return im.convert('RGB')
 
 

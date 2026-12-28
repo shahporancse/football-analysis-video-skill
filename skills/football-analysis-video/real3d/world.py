@@ -207,6 +207,14 @@ class Ground:
             d = bpy.data.lights.new('flood', 'AREA'); d.shape, d.size, d.size_y, d.energy, d.color = 'RECTANGLE', 26 if z else 5, 3.5 if z else 26, 43000 * e, (.96, .98, 1.0); d.spread = math.radians(120); o = bpy.data.objects.new('flood', d); bpy.context.collection.objects.link(o); o.location = B_(x, 60, z); o.rotation_euler = (B_(x * .3, 0, z * .12) - o.location).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; self.lamps.append(o)
 
 
+    def fill_light(self):
+        """A soft lamp beside the camera for close pictures, off at first."""
+        d = bpy.data.lights.new('fill', 'AREA'); d.shape, d.size, d.energy, d.color = 'DISK', 2.2, 0, (1.0, .97, .93); self.fill = bpy.data.objects.new('fill', d); bpy.context.collection.objects.link(self.fill); self.fill.visible_camera = False
+
+    def fill_at(self, eye, at, power):
+        eye, at = np.asarray(eye, float), np.asarray(at, float); d = at - eye; d /= np.linalg.norm(d); p = eye + np.array([-d[2], 0, d[0]]) * 1.3 + [0, 1.5, 0]; o = self.fill; o.data.energy = power; o.hide_render = power <= 0; o.location = B_(*p); o.rotation_euler = (B_(*at) - o.location).to_track_quat('-Z', 'Y').to_euler()
+
+
 def camera(eye, at, fov, focus=None, stop=2.0, roll=0.0, keep=[None]):
     sc = bpy.context.scene
     if keep[0] is None or keep[0].name not in bpy.data.objects: keep[0] = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(keep[0]); sc.camera = keep[0]
