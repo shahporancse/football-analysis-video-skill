@@ -39,7 +39,7 @@ the commands are the same, and `fav.py` sees from the match folder which look it
 
 Two more looks are for one goal seen from the grass. **Cartoon 3D** (`toon3d/`) is for one moment in a Short of under a minute: cameras next to the players, "you are the defender", the kits of that match, and a real clip that turns into 3D.
 Use it when the user asks for it, sends a Reel in that style, or wants a clip-to-3D change. Read [references/toon-3d.md](references/toon-3d.md) and start from `toon3d/example-three-chances/`; facts, script, storyboard page and posting text work as below, but `fav.py` does not run it.
-**Realistic 3D** (`real3d/`) shows the same shots with natural people, recorded movement, moving shirts, real grass blades and a full stand under floodlights. It needs about 7 minutes of work for one second of video, so board and test the shots in `toon3d`, ask for an okay, and only then render them here. Use it when the user wants the video to look real. Read [references/real-3d.md](references/real-3d.md).
+**Realistic 3D** (`real3d/`) shows the same shots with natural people, recorded movement, moving shirts, real grass blades and a full stand under floodlights. It needs about 9 minutes of work for one second of video, so board and test the shots in `toon3d`, ask for an okay, and only then render them here. Use it when the user wants the video to look real. Read [references/real-3d.md](references/real-3d.md).
 
 **When the user names a platform, choose the format yourself**; never ask for dimensions. `--format` takes the platform's name (`youtube`, `shorts`, `instagram`,
 `reels`, `tiktok`, `facebook`, `instagram-feed`...). See [references/platforms.md](references/platforms.md) for several platforms at once.

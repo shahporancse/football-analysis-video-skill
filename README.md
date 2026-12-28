@@ -110,7 +110,7 @@ Arsenal vs Manchester United
 |---|---|---|---|---|
 | Style | 3D stadium, cartoon players, tactics board | Natural people, recorded runs and shots, shirts that move, real grass, a full stand at night | Cameras on the grass, players with real proportions and the kits of that match | Clean flat drawings |
 | Best for | Full 10-minute videos, stats, tables | The final version of a short scene that should look real | One goal told in under a minute, storyboards and tests | Goal clips up to about 5 minutes, square video |
-| Special | Shot map, rewind and fix, five steps of a goal | About 7 minutes of work for one second of video | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike | Right-to-left scripts, fonts for almost any language |
+| Special | Shot map, rewind and fix, five steps of a goal | About 9 minutes of work for one second of video | Change from a real clip into 3D, view through a player's eyes, a drawn flash at the strike | Right-to-left scripts, fonts for almost any language |
 | Extra to install | Nothing | Blender as a Python package (bpy), SciPy and OpenCV, through pip | moderngl and OpenCV, through pip | Node.js 22+ and Google Chrome |
 
 Say "in the flat look", "in the cartoon 3D look" or "in the realistic 3D look" in your prompt. Without that, Claude uses stadium.

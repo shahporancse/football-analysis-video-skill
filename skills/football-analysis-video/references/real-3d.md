@@ -1,7 +1,7 @@
 # The realistic 3D look (`real3d`)
 
 For **one moment in a Short that should look like the real match**: people with natural bodies, skin and hair, shirts that hang and swing, movement recorded from real people, a night match under floodlights with a full stand.
-It is drawn in Blender, from Python, with no window and no graphics card. The picture is much better than `toon3d` and costs much more time: about 17 seconds a picture on 4 cores, so 24 pictures a second makes **7 minutes of work for one second of video**.
+It is drawn in Blender, from Python, with no window and no graphics card. The picture is much better than `toon3d` and costs much more time: 15 to 30 seconds a picture on 4 cores, so 24 pictures a second makes **about 9 minutes of work for one second of video**.
 
 Contents: [Which 3D look](#which-3d-look) · [Set up](#set-up) · [One picture](#one-picture) · [Movement](#movement) · [Shirts](#shirts) · [Light and stand](#light-and-stand) · [A whole shot](#a-whole-shot) · [Being right](#being-right) · [Limits](#limits)
 
@@ -10,7 +10,7 @@ Contents: [Which 3D look](#which-3d-look) · [Set up](#set-up) · [One picture](
 | | `real3d` | `toon3d` |
 |---|---|---|
 | Looks like | A football game on a console, at night | A drawn sports cartoon |
-| One second of video | about 7 minutes | about 45 seconds |
+| One second of video | about 9 minutes | about 45 seconds |
 | Players move | from recordings of people running and shooting | from numbers |
 | Use it for | the final version of a short 3D scene | storyboards, tests, quick Shorts |
 

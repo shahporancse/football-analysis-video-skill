@@ -4,7 +4,7 @@
     python film.py 5 6,36,70         only these pictures. A picture that exists is skipped, -f makes it again
     python finish.py out.mp4         words, score, the change from clip to 3D and sound on top
 
-About 17 seconds a picture on 4 cores without a graphics card.
+15 to 30 seconds a picture on 4 cores without a graphics card.
 """
 import sys, os, time, math
 T00 = time.time()
