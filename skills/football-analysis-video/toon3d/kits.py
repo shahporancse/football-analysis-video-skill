@@ -24,6 +24,12 @@ KITS = {
     'chelsea': dict(shirt='#1440c8', stripes=[], collar='#ffffff', cuff='#ffffff', cuff_w=.04, num='#ffffff', shorts='#1440c8', sock='#f5f5f5', bands=[(.03, .07, '#1440c8')], badge=('#ffffff', '#1440c8')),
     'liverpool': dict(shirt='#c0143c', stripes=[], collar='#ffffff', cuff='#ffffff', cuff_w=.04, num='#ffffff', shorts='#c0143c', sock='#c0143c', bands=[(.03, .06, '#ffffff')], badge=('#ffffff', '#c0143c')),
     'referee-yellow': dict(shirt='#e6e23a', stripes=[], collar='#15161b', cuff='#15161b', num='#15161b', shorts='#15161b', sock='#e6e23a', bands=[(.03, .06, '#15161b')], badge=None),
+    # people round the pitch, all with long trousers: Stage.player(..., pants='#23252e')
+    'steward': dict(shirt='#ff8a1f', stripes=[(-.10, .035, '#f4f4e8'), (.10, .035, '#f4f4e8')], collar='#23252e', cuff='#ff8a1f', num='#23252e', shorts='#23252e', sock='#23252e', badge=None),
+    'barcelona-undershirt': dict(shirt='#2f74cf', stripes=[], collar='#2560b0', cuff='#2560b0', num='#2f74cf', shorts='#1a3b93', shorts_edge='#a5143c', sock='#1a3b93', bands=[(.03, .05, '#f0cb52'), (.08, .1, '#a5143c'), (.12, .14, '#f0cb52')], badge=None),
+    'press': dict(shirt='#7fc4ea', stripes=[], collar='#23252e', cuff='#7fc4ea', num='#23252e', shorts='#2b2e3a', sock='#2b2e3a', badge=None),
+    'coach': dict(shirt='#1d2030', stripes=[(0, .075, '#eef0f6')], collar='#1d2030', cuff='#1d2030', num='#ffffff', shorts='#1d2030', sock='#1d2030', badge=None),
+    'bench': dict(shirt='#3a3170', stripes=[], collar='#f4f4f7', cuff='#3a3170', num='#f4f4f7', shorts='#2b2550', sock='#2b2550', badge=('#e2b33c', '#ffffff')),
 }
 
 
@@ -107,3 +113,13 @@ def shorts_number(k, num):
         f = font('Anton-Regular.ttf', 200)
         ImageDraw.Draw(im).text((128, 128), str(num), font=f, fill=_px(k['num']) + (255,), anchor='mm')
     return im
+
+
+def loose(k, name, num, wide=1.04, tall=.80, px=1000):
+    """The back of a shirt held up by the shoulders, as a picture with see-through edge: wide x tall metres, for Stage.sheet."""
+    k = KITS[k] if isinstance(k, str) else k; w, h = int(wide * px), int(tall * px); S = lambda x, y: (w / 2 + x * px, y * px); im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    for q in (-1, 1):
+        d.polygon([S(q * .21, .015), S(q * .50, .10), S(q * .47, .33), S(q * .25, .27)], fill=_px(k['shirt'], .90) + (255,)); d.polygon([S(q * .455, .087), S(q * .50, .10), S(q * .47, .33), S(q * .425, .317)], fill=_px(k['cuff']) + (255,))
+    body = Image.new('L', (w, h), 0); ImageDraw.Draw(body).polygon([S(-.085, 0), S(-.22, .02), S(-.265, .27), S(-.27, .78), S(.27, .78), S(.265, .27), S(.22, .02), S(.085, 0)], fill=255)
+    art = _side(k, True, name, num).resize((int(MW * px), int(MH * px)), Image.LANCZOS); pic = Image.new('RGBA', (w, h), _px(k['shirt']) + (255,)); low = art.crop((0, art.height - 40, art.width, art.height - 20)).resize((art.width, h), Image.LANCZOS); x0 = (w - art.width) // 2; pic.paste(low, (x0, 0)); pic.paste(art, (x0, int(.03 * px)))
+    im.paste(pic, (0, 0), body); d.ellipse([*S(-.085, -.045), *S(.085, .035)], fill=(0, 0, 0, 0)); d.arc([*S(-.092, -.052), *S(.092, .042)], 0, 180, fill=_px(k.get('yoke', k['collar'])) + (255,), width=16); return im

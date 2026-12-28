@@ -4,12 +4,12 @@ For **one moment told in under a minute, from the grass**: vertical Shorts and R
 For whole matches, stats, tactics boards and ten-minute videos use `stadium`; it is faster and shows shape better.
 When the picture should look like the real match, plan the shots here and render them in `real3d`: see [real-3d.md](real-3d.md).
 
-Contents: [What it draws](#what-it-draws) · [Set up](#set-up) · [One picture](#one-picture) · [Kits](#kits) · [From a clip into 3D](#from-a-clip-into-3d) · [Point of view](#point-of-view) · [The strike](#the-strike) · [Check a film before you show it](#check-a-film-before-you-show-it) · [Rules for the edit](#rules-for-the-edit) · [Limits](#limits)
+Contents: [What it draws](#what-it-draws) · [Set up](#set-up) · [One picture](#one-picture) · [Kits](#kits) · [A stadium that lives](#a-stadium-that-lives) · [The goal and after it](#the-goal-and-after-it) · [From a clip into 3D](#from-a-clip-into-3d) · [Point of view](#point-of-view) · [The strike](#the-strike) · [Check a film before you show it](#check-a-film-before-you-show-it) · [Rules for the edit](#rules-for-the-edit) · [Limits](#limits)
 
 ## What it draws
 
-Players with a skeleton and real proportions, two-tone shading with crisp shadows, cloth folds, a full bowl stadium, grass blades close to the lens, nets, ground rings and lines.
-`example-three-chances/` is a complete 50-second Short in 36 pictures, last goal of Real Madrid 2-3 Barcelona (23 April 2017). Read its `film.py` (who runs where) and `shots.py` (one function per shot) before you write your own.
+Players with a skeleton and real proportions, two-tone shading with crisp shadows, cloth folds, a full bowl stadium with fans who sing, wave flags or fall silent, people round the pitch, grass blades close to the lens, worn grass in front of the goals, nets, ground rings and lines.
+`example-three-chances/` is a complete 50-second Short in 38 pictures, last goal of Real Madrid 2-3 Barcelona (23 April 2017). Read its `film.py` (who runs where) and `shots.py` (one function per shot) before you write your own.
 
 ## Set up
 
@@ -44,6 +44,36 @@ A run seen from the front, a shot and a man slowing down are the three poses tha
 
 `kits.py` holds one small dict per kit: shirt, stripes, collar, cuffs with hoops, side stripes, number colour, shorts, socks with bands. Look up what both teams wore **in that match**, copy the nearest dict, and check it next to a photo.
 Plain shirts read as toys; the stripes, the cuff and the side line do most of the work. Name and number go on the back. No crest and no sponsor.
+
+## A stadium that lives
+
+An empty edge round the pitch and a crowd that never changes are what make a film look like a demo. All of this is in `shoot`:
+
+```python
+S.shoot(cam, people, cheer=.42, flags=1.0, jump=.35)      # the home side attacks: arms and scarves up, flags waving
+S.shoot(cam, people, stun=.62, flags=0, jump=0)           # the visitors have scored: hands on heads, nobody jumps
+S.worn = 0                                                # a new pitch; 1 is the worn grass of a late winter match
+```
+
+- **Whose stadium is it?** Only the fans of the team that is happy cheer. After an away goal the bowl goes quiet, and that says more than a caption.
+- **People round the pitch:** `crew(cam, t)` in the example's `film.py` gives the photographers with their lenses, stewards, the coach and the bench that this camera can see, and leaves out the rest, so it costs little. Kits `press`, `steward`, `coach`, `bench`; `pants=` on `player` makes long trousers. Give the coach a face of your own invention, never the real man's.
+- **The referee** is a player like the others: he runs behind the ball, about 12 metres off.
+- Flags carry the club's colours and nothing else: `Stage(flags=(white, main colour, trim))`.
+
+## The goal and after it
+
+**The banner** says who, when, the pass and the score: `banner('GOAL', 'MESSI', 'ASSIST  JORDI ALBA', '90+2', 'RMA 2-3 FCB', head, colour1, colour2)`, then `slide(im, card, t, (from, to, height))`. `face(name)` draws the head from the film's own player. Keep it in the top fifth and up for two seconds.
+
+**The celebration** has to be what he really did. Look it up; it is often the picture people remember. Messi held his shirt up to the Madrid fans and got a yellow card for it.
+
+```python
+shirt = S.sheet(kits.loose('barcelona-2017', 'MESSI', 10))                # a shirt nobody is wearing
+S.shoot(cam, people, props=[('sheet', shirt, points)])                    # points: 25 x 25 places in the world, top row first
+S.shoot(cam, people, props=[('box', matrix, '#ffd21f')])                  # a card, a camera, a microphone
+```
+
+`shows()` in the example's `shots.py` puts both hands on the shoulders of the shirt with `rig.reach` and lets the cloth swing.
+Teammates who run in are our own guess of where they were. Say in the description that positions are rebuilt.
 
 ## From a clip into 3D
 

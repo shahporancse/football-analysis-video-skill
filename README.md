@@ -19,9 +19,9 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 **Real Madrid 2-3 Barcelona, 23 April 2017**
 
-A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it.
+A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it. Then Messi takes off his shirt and shows his name to a silent Madrid stand.
 
-The clip shows 15 seconds, with draft voices.
+The clip shows 12 seconds, with draft voices.
 
 [Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4)
 
@@ -135,13 +135,13 @@ Say the name of a look in your prompt. Without one, Claude uses stadium.
 | Look | Best for | What it looks like | Say |
 |---|---|---|---|
 | **Stadium** | Full 10-minute videos, stats and tactics boards | 3D stadium seen from above, cartoon players, shot map, rewind and fix | nothing, it is the default |
-| **Cartoon 3D** (new) | One goal told in under a minute | Clean drawn players on the grass, recorded runs and shots, a real clip that turns into 3D, the view through a player's eyes | "in the cartoon 3D look" |
+| **Cartoon 3D** (new) | One goal told in under a minute | Clean drawn players on the grass, recorded runs and shots, a real clip that turns into 3D, the view through a player's eyes, a crowd that sings or falls silent, goal banner and celebration | "in the cartoon 3D look" |
 | **Realistic 3D** (new) | A few seconds that should look real | Natural people, shirts that move, real grass, a full stand at night | "in the realistic 3D look" |
 | **Flat** | Goal clips up to about 5 minutes, square video, Arabic, Hindi, Chinese and more | Clean flat drawings | "in the flat look" |
 
 **How long it takes** on 4 processor cores: a 50-second film in cartoon 3D needs about 10 minutes. Realistic 3D needs about 9 minutes for one second of video.
 
-![Six pictures of the cartoon 3D look: the change from a clip, the run, the view of a defender, the empty ring, the strike and the question at the end](demo/toon3d.jpg)
+![Six pictures of the cartoon 3D look: the change from a clip, the coach in front of the crowd, the view of a defender, the strike, Messi holding up his shirt, and the yellow card](demo/toon3d.jpg)
 
 *Cartoon 3D*
 
@@ -277,6 +277,6 @@ This repo contains no club crests, player photos or match footage, and isn't aff
 
 **Sources of the facts**
 
-- **Three chances:** The Irish Times, Malay Mail, ESPN, football-espana.net, Sky Sports, fcbarcelona.com
+- **Three chances:** The Irish Times, Malay Mail, ESPN, football-espana.net, Sky Sports, fcbarcelona.com, GOAL, CBS Sports
 - **Bangla clips:** Arseblog News and realmadrid.com
 - **Example stats, ratings and quotes:** FootballFanCast, ESPN, FotMob, Sportsdunia, and a Sky Sports interview via Arseblog and beIN Sports
