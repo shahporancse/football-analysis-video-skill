@@ -5,7 +5,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video', 'toon3d')
 sys.path.insert(0, ROOT)
 try:
-    import clip3d, kits, rig, stage    # noqa: E402
+    import clip3d, kits, look2d, rig, stage    # noqa: E402
 except ImportError as e:
     raise unittest.SkipTest(f'needs scripts/requirements-toon3d.txt: {e}')
 
@@ -53,6 +53,29 @@ class Kits(unittest.TestCase):
                 self.assertGreater(np.abs(a.astype(int) - b).sum(), 0)
 
 
+    def test_a_loose_shirt_is_cut_out_and_carries_the_number(self):
+        a, b = (np.asarray(kits.loose('barcelona-2017', 'MESSI', n)).astype(int) for n in (10, 7))
+        self.assertEqual(a[-1, 0, 3], 0)                                   # nothing beside the shirt
+        self.assertEqual(a[a.shape[0] // 2, a.shape[1] // 2, 3], 255)
+        self.assertGreater(np.abs(a - b).sum(), 0)
+
+
+class Banner(unittest.TestCase):
+    def test_it_is_there_only_between_its_two_times(self):
+        from PIL import Image
+        card = look2d.banner('GOAL', 'MESSI', 'ASSIST  JORDI ALBA', '90+2', 'RMA 2-3 FCB', Image.new('RGBA', (300, 300), (200, 150, 120, 255)), '#a5143c', '#1b3f9c')
+
+        def seen(t):
+            im = Image.new('RGBA', (1080, 1920), (0, 0, 0, 255))
+            look2d.slide(im, card, t, (1.0, 3.0, 250))
+            return np.asarray(im)[..., :3]
+        self.assertEqual(seen(.9).max(), 0)
+        self.assertEqual(seen(3.1).max(), 0)
+        full = seen(2.0)
+        self.assertGreater(full[:420].max(), 200)
+        self.assertEqual(full[420:].max(), 0)                              # stays in the top of the picture
+
+
 class Change(unittest.TestCase):
     def setUp(self):
         self.a, self.b = np.full((320, 180, 3), 40, 'u1'), np.full((320, 180, 3), 200, 'u1')
@@ -97,6 +120,47 @@ class Drawing(unittest.TestCase):
         self.assertGreater((mask > 128).mean(), .04)
         c = img[mask > 128].astype(int)
         self.assertGreater(((c[:, 2] > c[:, 0] + 30)).mean(), .25)      # mostly blue
+
+
+class Surroundings(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            cls.S = stage.Stage(270, 480)
+        except SystemExit as e:
+            raise unittest.SkipTest(str(e))
+
+    def far(self, a, b):
+        return np.abs(a.astype(int) - b).mean()
+
+    def test_the_crowd_and_its_flags_change_with_the_mood(self):
+        cam = stage.Cam((30, 2, 0), (60, 9, 0), 50)
+        quiet, loud, stunned, flags = (self.S.shoot(cam, [], t=1.0, jump=0, **k)[0] for k in (dict(cheer=0), dict(cheer=1), dict(cheer=0, stun=1), dict(cheer=0, flags=1)))
+        for other in (loud, stunned, flags):
+            self.assertGreater(self.far(quiet, other), .5)
+
+    def test_flags_wave(self):
+        cam = stage.Cam((30, 2, 0), (60, 9, 0), 50)
+        a, b = (self.S.shoot(cam, [], t=t, jump=0, cheer=0, flags=1)[0] for t in (1.0, 1.4))
+        self.assertGreater(self.far(a, b), .5)
+
+    def test_a_box_and_a_cloth_can_be_put_in_the_picture(self):
+        cam = stage.Cam((0, 1.5, 4), (0, 1.2, 0), 40)
+        nothing = self.S.shoot(cam, [], t=0)[0]
+        m = np.diag([.5, .5, .5, 1.0]); m[1, 3] = 1.2
+        box = self.S.shoot(cam, [], t=0, props=[('box', m, '#ffd21f')])[0][240, 135].astype(int)
+        self.assertGreater(box[0], box[2] + 60)                            # yellow
+        x, y = np.meshgrid(np.linspace(-.52, .52, 25), np.linspace(1.6, .8, 25))
+        cloth = self.S.sheet(kits.loose('barcelona-2017', 'MESSI', 10))
+        self.assertGreater(self.far(nothing, self.S.shoot(cam, [], t=0, props=[('sheet', cloth, np.stack([x, y, 0 * x], -1))])[0]), 2)
+
+    def test_the_grass_in_front_of_the_goal_is_worn(self):
+        cam = stage.Cam((40, 12, 0), (50, 0, 0), 40)
+        worn = self.S.shoot(cam, [], t=0)[0]
+        self.S.worn = 0.0
+        new = self.S.shoot(cam, [], t=0)[0]
+        self.S.worn = 1.0
+        self.assertGreater(worn[..., 0].mean(), new[..., 0].mean())        # browner
 
 
 if __name__ == '__main__':

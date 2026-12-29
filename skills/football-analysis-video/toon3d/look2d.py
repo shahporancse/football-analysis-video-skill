@@ -118,3 +118,19 @@ def chances(im, state, t=9, y=227, x=1020):
         else:
             q.text((44, 43), str(i + 1), font=font(ANTON, 42), fill=(255, 255, 255, 255) if s == 'o' else (16, 19, 42, 255), anchor='mm')
         put(im, lay, cx, y, k=1.0 if s != '.' else 1.06 + .06 * np.sin(t * 7))
+
+
+def banner(word, name, under, clock, score, face, c1, c2, w=940, h=176):
+    """The bar that television shows after a goal, in our own design: head, scorer, who passed, minute and score."""
+    im = Image.new('RGBA', (w, h + 40), (0, 0, 0, 0)); q = ImageDraw.Draw(im); y = 40
+    q.rounded_rectangle([0, y, w - 1, y + h - 1], 18, fill=(11, 15, 30, 240)); q.rounded_rectangle([0, y, 210, y + h - 1], 18, fill=_px(c2) + (255,)); q.rectangle([180, y, 214, y + h - 1], fill=_px(c1) + (255,)); q.rectangle([0, y + h - 9, w - 1, y + h - 1], fill=(255, 210, 31, 255))
+    f = face.resize((h + 38, h + 38), Image.LANCZOS); k = Image.new('RGBA', im.size, (0, 0, 0, 0)); k.paste(f, (-2, y + h - 9 - f.height), f); k.paste((0, 0, 0, 0), (212, 0, w, h + 40)); im.alpha_composite(k)
+    q.text((244, y + 58), word, font=font(ANTON, 66), fill=(255, 210, 31, 255), anchor='lm'); x = 244 + font(ANTON, 66).getlength(word) + 22; q.text((x, y + 58), name, font=font(ANTON, 66), fill=(255, 255, 255, 255), anchor='lm')
+    q.text((244, y + 126), under, font=font(BC, 44), fill=(174, 185, 214, 255), anchor='lm'); q.text((w - 30, y + 58), clock, font=font(ANTON, 58), fill=(255, 255, 255, 255), anchor='rm'); q.text((w - 30, y + 126), score, font=font(BC, 46), fill=(255, 210, 31, 255), anchor='rm'); return im
+
+
+def slide(im, lay, t, at):
+    """Puts a banner on the picture between at[0] and at[1] seconds, height at[2]: it comes in from the left and fades away."""
+    if at[0] <= t < at[1]:
+        u = min(1, (t - at[0]) / .22); u = 1 - (1 - u) ** 3; a = min(1, (at[1] - t) / .14); x = im.width / 2 - (1 - u) * im.width
+        lay = lay if a >= 1 else Image.fromarray((np.asarray(lay) * np.array([1, 1, 1, a])).astype('u1')); im.paste(lay, (int(x - lay.width / 2), int(at[2] - lay.height / 2)), lay)

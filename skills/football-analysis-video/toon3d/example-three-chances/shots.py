@@ -1,4 +1,4 @@
-"""Three chances to stop Messi, drawn: 36 pictures in 50 seconds. Every picture is a function of film time t.
+"""Three chances to stop Messi, drawn: 38 pictures in 50 seconds. Every picture is a function of film time t.
 
     python shots.py sheet out.jpg 1.0 2.5 ...      some moments next to each other
     python shots.py part 0 4 frames                every fourth picture of the film, as JPG. Start 0, 1, 2 and 3 side by side
@@ -37,9 +37,17 @@ def x_mark(size, u):
 
 def hud(im, t, state, score='2-2'): L.strip(im, 'RMA', score, 'FCB', '90+2', ('#f4f4f7', '#a5143c')); L.chances(im, state, t); return im
 def rgba(a, **k): return Image.fromarray(L.grade(a, **k)).convert('RGBA')
+def scene(cam, people, t, after=False, look_at=(44, -3), **k):
+    """S.shoot with everything round the pitch. Before the goal the home crowd sings and waves; after it, nobody does."""
+    A, B_ = crew(cam, t, look_at, shock=after); k['props'] = list(k.get('props', ())) + B_
+    for n, v in (dict(cheer=0.0, stun=.62, flags=0.0, jump=0.0) if after else dict(cheer=.42, stun=0.0, flags=1.0, jump=.35)).items(): k.setdefault(n, v)
+    if after: k['jump'] = 0.0
+    return S.shoot(cam, list(people) + A, t=t, **k)
+
+
 def draw(cam, T, t, people=None, skip=(), more={}, b=None, **k):
     """The match at time T through this camera."""
-    k.setdefault('focus', (cam.at[0], cam.at[2])); q = ball(T) if b is None else b; return S.shoot(cam, everyone(T, skip, more) if people is None else people, ball=tuple(q), spin=spin(T), t=t, **k)[0]
+    k.setdefault('focus', (cam.at[0], cam.at[2])); q = ball(T) if b is None else b; k.setdefault('after', T > HIT + .60); return scene(cam, everyone(T, skip, more) if people is None else people, t, ball=tuple(q), spin=spin(T), look_at=(q[0], q[2]), **k)[0]
 
 
 # ------------------------------------------------ 1: the clip becomes 3D
@@ -98,6 +106,8 @@ def p_score(u, t):
 
 
 GAP = (24.0, 3.5)
+def p_coach(u, t):          # the home coach, shouting for one more defender
+    c = Cam((-8.6 - .5 * u, 1.05, -31.9 - .3 * u), (-12.4, 1.42, -36.0), 48, roll=-2); return rgba(draw(c, 0, t, b=(20, .11, 0), skip=('REF',), focus=(-11.5, -35.6), grass=9))
 def p_ten(u, t):
     k = ss(0, 1.7, u); c = Cam((lerp(-26, -20, k), 44, lerp(6, 4, k)), (lerp(12, 14, k), 0, 1), 52); on = ss(0, .3, u); mk = [ring(*P3(n, 0), 2.0, WHT, .9 * on, .24) for n in ('MAR', 'MOD', 'KRO', 'KOV', 'NAC', 'CAR', 'NAV')]; s = word('ten') - .1
     im = rgba(draw(c, 0, t, focus=(12, 0), marks=mk + ([ring(*GAP, 2.6, RED, .95, .30)] if t > s else []))); big(im, '10 v 11', t, s, 1130, RED, 210, 'RAMOS SENT OFF')
@@ -117,7 +127,7 @@ def eyes(T, t, near_, g, fov, dim=0, free=0):
     mine = dict(GRAB); mine['hyw'] = mine['hp'] = 0; side = p - f * lerp(.42, .15, g) - right * lerp(.02, .06, g); held, _ = reach(mar.rig, me[0], me[1], yaw + .10, mine, (side[0], lerp(1.30, 1.17, g) + .02 * math.sin(ph * 12.5) * (1 - g), side[1]), 'R', mar.scale); mine = mix(mine, held, .96)
     mar.rig.solve(me[0], me[1], yaw + .10, mine, mar.scale); hd = mar.rig.world['Head'][0]; bob = .022 * math.sin(ph * 12.566)
     cam = Cam((hd[0] + f[0] * .10, 1.68 + bob, hd[2] + f[1] * .10), (p[0] + f[0] * .25, 1.05, p[1] + f[1] * .25), fov, roll=1.6 * math.sin(ph * 6.283), near=.12)
-    return S.shoot(cam, everyone(T, skip=('MAR',)) + [(mar, me[0], me[1], yaw + .10, mine)], ball=tuple(ball(T)), spin=spin(T), t=t, hide_head=mar, focus=tuple(p), dim=dim, spot=(p[0], p[1], 2.6))[0]
+    return scene(cam, everyone(T, skip=('MAR',)) + [(mar, me[0], me[1], yaw + .10, mine)], t, ball=tuple(ball(T)), spin=spin(T), hide_head=mar, focus=tuple(p), dim=dim, spot=(p[0], p[1], 2.6))[0]
 
 
 def p_eyes(u, t): im = rgba(eyes(2.45 + .42 * u, t, lerp(1.75, 1.15, ss(0, 1.6, u)), 0, 62)); big(im, 'CHANCE 1', t, word('chance') - .1, 420, YEL, 170, 'YOU ARE MARCELO'); return hud(im, t, '.oo')
@@ -125,7 +135,7 @@ def p_shirt(u, t): s = word('shirt') - 17.0; im = rgba(eyes(3.12 + .14 * u, t, l
 def p_whatif(u, t):
     T = 3.02; p, (yaw, _) = P3('ROB', T), heading('ROB', T); f = np.array([math.sin(yaw), math.cos(yaw)]); right = np.array([-f[1], f[0]]); mar = T_['MAR']; me = p - f * .86 - right * .10
     mine = {**GRAB, 'lean': 10, 'Rsw': -10, 'Lsw': 22}; hold = p - f * .16 - right * .02; mine, _ = reach(mar.rig, me[0], me[1], yaw, mine, (hold[0], 1.20, hold[1]), 'R', mar.scale); stop = P(lean=-10, twist=-14, hp=-8, Lsw=26, Lkn=24, Rsw=-6, Rkn=34, Laa=70, Las=30, Lel=40, Raa=74, Ras=20, Rel=40)
-    k = .5 * ss(0, 1.1, u); c = Cam((p[0] + .3 + 2.6 - k, 1.0, p[1] + 3.5), (p[0] - .30, 1.36, p[1] - .05), 46, roll=-2); a = S.shoot(c, [(T_['ROB'], p[0], p[1], yaw, stop), (mar, me[0], me[1], yaw, mine)], ball=(p[0] + f[0] * 2.4, .11, p[1] + f[1] * 2.4), t=t, dim=.75, spot=(p[0] - .3, p[1], 2.2), grass=9, focus=tuple(p))[0]
+    k = .5 * ss(0, 1.1, u); c = Cam((p[0] + .3 + 2.6 - k, 1.0, p[1] + 3.5), (p[0] - .30, 1.36, p[1] - .05), 46, roll=-2); a = scene(c, [(T_['ROB'], p[0], p[1], yaw, stop), (mar, me[0], me[1], yaw, mine)], ball=(p[0] + f[0] * 2.4, .11, p[1] + f[1] * 2.4), t=t, dim=.75, spot=(p[0] - .3, p[1], 2.2), grass=9, focus=tuple(p))[0]
     a = L.grade(a); g = cv2.cvtColor(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB); im = Image.fromarray((a * .55 + g * .45).astype('u1')).convert('RGBA'); s = word('attack') - .15
     big(im, 'WHAT IF', t, 0, 400, WHT, 120, None, s); big(im, 'FOUL', t, s, 420, YEL, 210, 'ATTACK OVER'); card = Image.new('RGBA', (190, 260), (0, 0, 0, 0)); ImageDraw.Draw(card).rounded_rectangle([20, 14, 170, 246], 16, fill=(255, 210, 31, 255), outline=(20, 18, 10, 255), width=7); L.put(im, card.rotate(-9, Image.BICUBIC), 850, 640, 1, L.pop(t, word('over') - .1)) if t > word('over') - .1 else None; return hud(im, t, '.oo')
 
@@ -184,16 +194,50 @@ def p_net(u, t): T = HIT + .66 + .42 * u; c = Cam((56.1 - .2 * u, .92, -2.45 - .
 
 
 # ------------------------------------------------ 11: 500
-def messi_runs(u, up=1.0):
-    ph = u * 1.35; R, h = M.cycle('run', ph); J = M.pose(JOY); arms = [IX[k] for k in IX if 'Arm' in k or 'Hand' in k]; R = R.copy(); R[arms] = M.blend(R, J, .92 * up)[arms]; R[IX['Head']] = M.pose(JOY)[IX['Head']]; return R, h
-def p_joy(u, t): y = rad(150); d = np.array([math.sin(y), math.cos(y)]); p = np.array([44.0, -10.0]) + d * u * 4.2; R, h = messi_runs(u); c = Cam((p[0] + d[0] * 3.6 + .9, .56, p[1] + d[1] * 3.6 + .5), (p[0], 1.22, p[1]), 44, roll=-2); im = S.shoot(c, [(T_['MES'], *p, 0, dict(turns=M.turned(R, y), air=h))], t=t, jump=1.0, grass=9, focus=tuple(p))[0]; return rgba(im)
-def p_500(u, t): y = rad(150); p = np.array([48.0, -20.0]); a = rad(lerp(150, 178, ss(0, 2.4, u))); pose = dict(JOY); pose['Laa'] += 5 * math.sin(u * 5); pose['Raa'] += 5 * math.sin(u * 5 + 1); c = Cam((p[0] + 3.6 * math.sin(a), .42, p[1] + 3.6 * math.cos(a)), (p[0], 1.44, p[1]), 46); im = rgba(S.shoot(c, [(T_['MES'], *p, y, pose)], t=t, jump=1.0, grass=9, focus=tuple(p))[0]); big(im, '500', t, 0, 380, YEL, 300, 'GOALS FOR BARCELONA'); return im
+CORNER, OUT = np.array([49.2, -27.0]), rad(152)          # where he stops, and the way he faces: the home stand
+def runs(ph, arms=0.0, up=.92):
+    """A runner with his arms out in joy (arms = how much)."""
+    R, h = M.cycle('run', ph); J = M.pose(JOY); q = [IX[k] for k in IX if 'Arm' in k or 'Hand' in k]; R = R.copy(); R[q] = M.blend(R, J, up * arms)[q]; R[IX['Head']] = M.blend(R, J, arms)[IX['Head']]; return R, h
+def mates(u, near_):
+    """The others come running after him. near_ = how far behind him the first one is."""
+    f = np.array([math.sin(OUT), math.cos(OUT)]); r = np.array([-f[1], f[0]]); L_ = []
+    for i, (n, b, x, v) in enumerate((('ALB', 0, -1.25, 1.0), ('SUA', 1.1, 1.35, .7), ('ROB', 2.6, -.35, 1.0), ('GOM', 3.6, 2.3, .4))):
+        q = near_ - f * b + r * x; R, h = runs(u * 1.4 + i * .31, .55 + .45 * v if i % 2 else .8 * v); L_.append((T_[n], float(q[0]), float(q[1]), 0, dict(turns=M.turned(R, OUT + .06 * x), air=h)))
+    return L_
+def face(n, size=300):
+    """A small picture of one player's head on nothing, for the banner."""
+    c = Cam((.34, 1.66 * T_[n].scale / 1.0, 1.05), (.0, 1.60 * T_[n].scale, 0), 25); a, m, _ = S.shoot(c, [(T_[n], 0, 0, .1, P())], lod=30); p = np.dstack([L.grade(a), m]); return Image.fromarray(p[H // 2 - W // 2:H // 2 + W // 2]).resize((size, size), Image.LANCZOS)
+@functools.lru_cache(maxsize=1)
+def goal_card(): return L.banner('GOAL', 'MESSI', 'ASSIST  JORDI ALBA', "90+2", 'RMA 2-3 FCB', face('MES'), '#a5143c', '#1b3f9c')
+def p_joy(u, t):
+    f = np.array([math.sin(OUT), math.cos(OUT)]); p = CORNER - f * (7.4 - 4.6 * u); R, h = runs(u * 1.35, 1.0); c = Cam((p[0] + f[0] * 3.9 + 1.1, .56, p[1] + f[1] * 3.9 + .55), (p[0] + .1, 1.16, p[1]), 47, roll=-2)
+    im = rgba(scene(c, [(T_['MES'], *p, 0, dict(turns=M.turned(R, OUT), air=h))] + mates(u, p - f * (3.4 - .9 * u)), t, after=True, grass=9, focus=tuple(p))[0]); L.slide(im, goal_card(), t, GOALCARD); return im
+GOALCARD = (38.36, 40.56, 250)
+@functools.lru_cache(maxsize=1)
+def his_shirt(): return S.sheet(kits.loose('barcelona-2017', 'MESSI', 10))
+SHOW = P(lean=-3, hp=-4, Lab=8, Rab=8, Lsw=5, Rsw=-5, Lkn=6, Rkn=6, Laa=70, Raa=70, Las=62, Ras=62, Lel=50, Rel=50)
+def shows(p, yaw, t, k=1.0):
+    """Messi without his shirt, holding it up with the name to the crowd -> (person, prop)."""
+    me = T_['MSH']; f = np.array([math.sin(yaw), math.cos(yaw)]); r = np.array([f[1], -f[0]]); y = lerp(1.02, 1.40, k) + .008 * math.sin(t * 5); w = .215; o = p + f * .40; pose = dict(SHOW)
+    for s_, side in ((1, 'L'), (-1, 'R')): pose, _ = reach(me.rig, p[0], p[1], yaw, pose, (o[0] + r[0] * w * s_, y, o[1] + r[1] * w * s_), side, me.scale)
+    a, b = np.meshgrid(np.linspace(-.52, .52, 25), np.linspace(0, .80, 25)); q = np.abs(a); arm = np.clip(q - .22, 0, 1); x = np.sign(a) * (np.minimum(q, .22) + arm * .52); dy = b + arm * .86 + .035 * np.clip(1 - (a / .2) ** 2, 0, 1) * np.exp(-b * 4)
+    d = .022 * np.sin(a * 17 + 1.3 * np.sin(t * 2.2)) * np.clip(b * 2.2, .15, 1) + .035 * b * math.sin(t * 2.6) - .05 * arm
+    P_ = np.stack([o[0] + r[0] * x + f[0] * (d + .03), y + .025 - dy, o[1] + r[1] * x + f[1] * (d + .03)], -1); return (me, float(p[0]), float(p[1]), yaw, pose), ('sheet', his_shirt(), P_)
+def p_500(u, t):
+    me, cloth = shows(CORNER, OUT, t, .35 + .65 * ss(0, .38, u)); a = OUT + rad(lerp(-20, 8, ss(0, 2.0, u))); d = lerp(3.5, 2.85, ss(0, 1.2, u)); c = Cam((CORNER[0] + d * math.sin(a), .92, CORNER[1] + d * math.cos(a)), (CORNER[0], 1.40, CORNER[1]), 46); f = np.array([math.sin(OUT), math.cos(OUT)])
+    im = rgba(scene(c, [me] + mates(1.0 + u, CORNER - f * (3.6 - 1.0 * min(u, 1.2))), t, after=True, props=[cloth], grass=9, focus=tuple(CORNER))[0]); big(im, '500', t, t - u + .05, 480, YEL, 210, 'GOALS FOR BARCELONA'); L.slide(im, goal_card(), t, GOALCARD); return im
+def p_booked(u, t):          # the referee books him for it, and the home stand has gone quiet
+    me, cloth = shows(CORNER, OUT, t); f = np.array([math.sin(OUT), math.cos(OUT)]); r = np.array([f[1], -f[0]]); q = CORNER + f * .70 + r * 1.55; a = OUT + rad(lerp(16, 24, ss(0, 1.1, u))); d = 4.7 - .3 * u; m = (CORNER + q) / 2 + r * -.12
+    c = Cam((m[0] + d * math.sin(a), .85, m[1] + d * math.cos(a)), (m[0], 1.62, m[1]), 46, roll=-2); ref = (T_['REF'], *map(float, q), math.atan2(*(CORNER - q)) + .55, {**CARD, 'Raa': lerp(70, 168, ss(0, .26, u))}); im = rgba(scene(c, [me, ref] + mates(2.4, CORNER - f * 2.4)[1:], t, after=True, props=[cloth, *card_of(ref)], grass=9, focus=tuple(m))[0]); s = word('last', 2) - .08; big(im, 'LAST KICK', t, s, 420, WHT, 190, 'OF THE MATCH'); return im
+CARD = P(lean=-2, Lab=6, Rab=6, Raa=168, Ras=14, Rel=8, Laa=14, Las=10, Lel=20)
+def card_of(q, yaw=OUT + .35):          # the yellow card in the referee's raised hand: he was booked for taking the shirt off
+    q[0].rig.solve(q[1], q[2], q[3], q[4], q[0].scale); h = q[0].rig.world['RightHand'][0]; return [('box', box(h + [0, .13, 0], yaw, (.09, .13, .008)), (1.75, 1.40, .22))]
 def p_last(u, t): c = Cam((SPOT[0] - 4.4 - .4 * u, 1.7, SPOT[2] + 2.6), (SPOT[0] + 4.0, .75, SPOT[2] - .9), 48); im = rgba(draw(c, HIT + .10 + .10 * u, t, jump=.2, focus=(SPOT[0], SPOT[2]))); s = word('last', 2) - .08; big(im, 'LAST KICK', t, s, 420, WHT, 190, 'OF THE MATCH'); return im
 
 
 # ------------------------------------------------ 12: Marcelo, and the question
 SAD = P(lean=16, hp=30, Lab=9, Rab=9, Lsw=6, Rsw=4, Lkn=10, Rkn=10, Laa=30, Raa=30, Las=-6, Ras=-6, Lel=74, Rel=74, Lat=-26, Rat=-26)
-def p_sad(u, t): p = np.array([33.0, 7.0]); y = rad(-70); a = rad(lerp(-44, -56, ss(0, 1.6, u))); c = Cam((p[0] + 3.1 * math.sin(a), .95, p[1] + 3.1 * math.cos(a)), (p[0], 1.22, p[1]), 40); im = rgba(S.shoot(c, [(T_['MAR'], *p, y, SAD), one('KRO', 11.9)], t=t, dim=.6, spot=(*p, 2.4), grass=9, focus=tuple(p))[0]); return im
+def p_sad(u, t): p = np.array([33.0, 7.0]); y = rad(-70); a = rad(lerp(-44, -56, ss(0, 1.6, u))); c = Cam((p[0] + 3.1 * math.sin(a), .95, p[1] + 3.1 * math.cos(a)), (p[0], 1.22, p[1]), 40); im = rgba(scene(c, [(T_['MAR'], *p, y, SAD), one('KRO', 11.9)], t, after=True, dim=.6, spot=(*p, 2.4), grass=9, focus=tuple(p))[0]); return im
 def p_again(u, t):
     T = 2.72 + .10 * u; c0 = (P3('ROB', T) + P3('MAR', T)) / 2; c = Cam((c0[0] + 3.6, .9, c0[1] + 3.4 - .2 * u), (c0[0] + .1, 1.30, c0[1]), 42); a = L.grade(draw(c, T, t, dim=.5, spot=(c0[0], c0[1], 2.6), grass=9)); g = cv2.cvtColor(cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB); im = Image.fromarray((a * .5 + g * .5).astype('u1')).convert('RGBA')
     big(im, 'ONE FOUL', t, word('one', 3) - .05, 420, YEL, 200, 'MARCELO, AFTER THE MATCH'); return im
@@ -208,8 +252,8 @@ def p_cards(u, t):
     return im
 
 
-CUTS = [(0, p_clip), (C1, p_drop), (2.95, p_pitch), (4.60, p_three), (5.92, p_out), (7.42, p_score), (9.15, p_ten), (10.90, p_start), (12.36, p_carry), (14.06, p_modric), (15.42, p_eyes), (17.0, p_shirt), (17.95, p_whatif), (19.25, p_front), (20.30, p_away), (21.12, p_past), (22.78, p_line), (23.98, p_roll), (25.28, p_wait), (26.36, p_nobody),
-        (27.80, p_alba), (29.80, p_backs), (31.10, p_gap), (32.62, p_messi), (34.16, p_cross), (34.68, p_pull), (35.44, p_kick), (35.44 + H10, p_flash), (35.44 + H10 + .134, p_flight), (37.40, p_net), (38.30, p_joy), (39.30, p_500), (40.54, p_last), (42.68, p_sad), (44.20, p_again), (46.62, p_cards)]
+CUTS = [(0, p_clip), (C1, p_drop), (2.95, p_pitch), (4.60, p_three), (5.92, p_out), (7.42, p_score), (8.17, p_coach), (9.15, p_ten), (10.90, p_start), (12.36, p_carry), (14.06, p_modric), (15.42, p_eyes), (17.0, p_shirt), (17.95, p_whatif), (19.25, p_front), (20.30, p_away), (21.12, p_past), (22.78, p_line), (23.98, p_roll), (25.28, p_wait), (26.36, p_nobody),
+        (27.80, p_alba), (29.80, p_backs), (31.10, p_gap), (32.62, p_messi), (34.16, p_cross), (34.68, p_pull), (35.44, p_kick), (35.44 + H10, p_flash), (35.44 + H10 + .134, p_flight), (37.40, p_net), (38.30, p_joy), (39.26, p_500), (40.60, p_last), (41.62, p_booked), (42.68, p_sad), (44.20, p_again), (46.62, p_cards)]
 CAPY = {p_kick: 470, p_net: 1560, p_clip: 1640, p_drop: 1640, p_shirt: 1500, p_eyes: 1560, p_three: 1600, p_out: 1600, p_pitch: 1600}
 
 

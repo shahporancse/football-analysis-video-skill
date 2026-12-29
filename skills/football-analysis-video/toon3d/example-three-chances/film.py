@@ -28,7 +28,9 @@ T_ = dict(
     MES=mk(B, 'MESSI', 10, skin=F1, hair='#5a3520', beard='#8f5630', puff=.02, height=1.70, under='#2f74cf'),
     GOM=mk(B, 'ANDRÉ GOMES', 21, skin=F2, hair='#1d1512', beard='#2b1d16', puff=.02, height=1.88, boot='#ff7a3c'),
     ALB=mk(B, 'JORDI ALBA', 18, skin=F1, hair='#2a1b13', height=1.70, boot='#ffd23c'),
-    SUA=mk(B, 'SUÁREZ', 9, skin=F2, hair='#1d1512', height=1.82, boot='#f4f6f8'))
+    MSH=mk('barcelona-undershirt', '', 10, skin=F1, hair='#5a3520', beard='#8f5630', puff=.02, height=1.70, long=True),
+    SUA=mk(B, 'SUÁREZ', 9, skin=F2, hair='#1d1512', height=1.82, boot='#f4f6f8'),
+    REF=mk('referee-yellow', '', 0, skin=F2, hair='#2b1d16', height=1.80, boot='#15161b'))
 K = dict(
     ROB=[(0, -34, 20), (1.3, -24.5, 17.6), (2.2, -17.6, 16.3), (3.0, -11.5, 14.6), (5, 3, 10), (6.3, 11.5, 6.5), (9, 26, 8), (12, 33, 10)],
     MOD=[(0, -25.5, 13.5), (1.3, -23.6, 16.2), (2.4, -20.5, 15.4), (5, -6, 8), (12, 22, 3)],
@@ -39,7 +41,8 @@ K = dict(
     GOM=[(0, -12, -8), (3, 0, -8.4), (6.4, 16.5, -8.4), (7.3, 19.6, -9), (8.5, 22.6, -9.8), (12, 35, -8)],
     ALB=[(0, -16, -27), (4, 4, -27), (8.4, 26.5, -25), (9.9, 36.4, -23.0), (10.5, 39.2, -21.6), (12, 42, -20)],
     MES=[(0, -8, 6), (4, 4, 4), (7, 15.5, 1.5), (9, 25.8, -1.2), (10.4, 34.6, -2.9), (11.25, 37.5, -3.3), (12.2, 39.4, -3.6)],
-    SUA=[(0, 6, -2), (5, 21, 1), (8, 34.5, 3.8), (11, 43.6, 3.6)])
+    SUA=[(0, 6, -2), (5, 21, 1), (8, 34.5, 3.8), (11, 43.6, 3.6)],
+    REF=[(0, -20, 5), (3, -9, 4), (5, 0, 2), (7, 10, 0), (9, 20, -2), (11, 28.5, -6), (12.4, 31, -7)])
 GOAL = np.array([52.7, .55, -3.05]); HIT = 11.27; SPOT = np.array([38.0, .11, -3.45])
 P3 = lambda n, T: path(K[n], T)
 HOLD = P(lean=-3, twist=10, Laa=70, Las=34, Lel=92, Raa=74, Ras=-34, Rel=66)          # arms up and away: he runs beside him and does not touch him
@@ -128,7 +131,42 @@ def one(n, T, more=None):
     R, air, p, yaw, whole = man(n, T, more); return (T_[n], float(p[0]), float(p[1]), 0.0, dict(turns=M.turned(R, yaw), air=air, whole=whole))
 
 
-def everyone(T, skip=(), more={}): return [one(n, T, more.get(n)) for n in T_ if n not in skip]
+def everyone(T, skip=(), more={}): return [one(n, T, more.get(n)) for n in K if n not in skip and not (n == 'REF' and 'noref' in skip)]
+
+
+# ------------------------------------------------ people round the pitch: photographers, stewards, the bench. All made up.
+CREW = dict(
+    PH1=mk('press', '', 0, skin=F1, hair='#3a271b', long=True, pants='#2b2e3a', boot='#23252e', height=1.80), PH2=mk('press', '', 0, skin=D2, hair='#171110', beard='#171110', long=True, pants='#3b3f4c', boot='#23252e', height=1.76),
+    PH3=mk('press', '', 0, skin=F3, hair='#8f8a86', long=True, pants='#23252e', boot='#15161b', height=1.72), ST1=mk('steward', '', 0, skin=F2, hair='#1d1512', long=True, pants='#23252e', boot='#15161b', height=1.84), ST2=mk('steward', '', 0, skin=D1, hair='#171110', long=True, pants='#23252e', boot='#15161b', height=1.80),
+    COA=mk('coach', '', 0, skin=F1, hair='#8a8580', puff=.024, long=True, pants='#1d2030', boot='#15161b', height=1.82), SUB=mk('bench', '', 0, skin=F2, hair='#2c1d15', long=True, pants='#2b2550', boot='#f4f6f8', height=1.80), SU2=mk('bench', '', 0, skin=D3, hair='#171110', long=True, pants='#2b2550', boot='#f4f6f8', height=1.84))
+KNEEL = P(hp=2, lean=14, Lsw=88, Lkn=92, Lan=-4, Rsw=4, Rkn=96, Ran=34, Las=62, Laa=34, Lel=104, Ras=58, Raa=34, Rel=108)
+WATCH = P(lean=1, Lab=8, Rab=8, Laa=20, Raa=20, Las=26, Ras=26, Lel=58, Rel=58)
+SHOUT = P(lean=9, twist=12, Lab=10, Rab=10, Lsw=10, Rsw=-6, Lkn=10, Rkn=8, Laa=88, Las=62, Lel=10, Raa=36, Ras=40, Rel=88)
+SHOCK = P(lean=-4, Lab=8, Rab=8, Laa=118, Raa=118, Las=30, Ras=30, Lel=128, Rel=128)
+CREW_AT = [('PH%d' % (i % 3 + 1), 55.35 + .25 * (i % 2), z, 'kneel') for i, z in enumerate((-21.5, -19.6, -17.9, -14.6, -12.9, -10.2, -8.4, -6.3, 6.1, 7.9, 9.4, 12.6, 14.4, 17.7, 19.5))]
+CREW_AT += [('ST%d' % (i % 2 + 1), 59.0, z, 'watch') for i, z in enumerate((-24, -13.5, -3.2, 7.4, 17.8))] + [('ST%d' % (i % 2 + 1), x, sg * 40.4, 'watch') for i, (x, sg) in enumerate((x, sg) for sg in (-1, 1) for x in (-38, -23, -8, 9, 24, 39))]
+CREW_AT += [('COA', -11.5, -35.6, 'shout'), ('SUB', -14.6, -36.9, 'watch'), ('SU2', -16.0, -37.1, 'watch'), ('SUB', -17.6, -36.8, 'watch'), ('SU2', -8.2, -37.0, 'watch')]
+
+
+def box(p, yaw, size, tip=0.0): m = np.eye(4); m[:3, :3] = M.rotY(yaw) @ turn((1, 0, 0), tip) @ np.diag(size); m[:3, 3] = p; return m
+
+
+def crew(cam, t, look_at=(0, 0), shock=False):
+    """The people round the pitch that this camera can see -> (people, props)."""
+    A, B_ = [], []
+    for i, (n, x, z, what) in enumerate(CREW_AT):
+        d = math.hypot(x - cam.eye[0], z - cam.eye[2]); q = cam.project((x, .9, z), W, H); m = 900 / max(d, .5) + 60
+        if q is None or not -m < q[0] < W + m or not -2 * m < q[1] < H + 2 * m or d < 1.3: continue
+        pose = dict(dict(kneel=KNEEL, watch=WATCH, shout=SHOUT)[what]); k = math.sin(t * (1.1 + .13 * (i % 5)) + i * 1.7); yaw = math.atan2(look_at[0] - x, look_at[1] - z) if what != 'watch' or abs(z) < 38 else math.atan2(0, -z) + .25 * k
+        if what == 'kneel': pose['lean'] += 2 * k
+        elif shock and what != 'kneel' and n[:2] != 'ST': pose = dict(SHOCK); pose['lean'] += 2 * k
+        elif what == 'shout': pose['Laa'] += 16 * math.sin(t * 6); pose['Raa'] += 14 * math.sin(t * 6 + .6)
+        else: pose['lean'] += 1.5 * k
+        if what == 'kneel': pose['whole'] = True
+        A.append((CREW[n], x, z, yaw, pose))
+        if what == 'kneel' and d < 45:          # the camera with its long lens in front of the face
+            f = np.array([math.sin(yaw), 0, math.cos(yaw)]); CREW[n].rig.solve(x, z, yaw, pose, CREW[n].scale); h = CREW[n].rig.world['Head'][0] + f * .24 + [0, .06, 0]; B_ += [('box', box(h, yaw, (.15, .11, .09)), '#1b1d26'), ('box', box(h + f * .17, yaw, (.085, .085, .26)), '#e9e9ee' if i % 3 == 0 else '#2c2f3b'), ('box', box(h + f * .31, yaw, (.10, .10, .04)), '#14151c')]
+    return A, B_
 
 
 def spin(T):

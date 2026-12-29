@@ -15,6 +15,16 @@ float h3(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(
 float n3(vec3 x){ vec3 i=floor(x),q=fract(x); q=q*q*(3.-2.*q); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),q.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),q.x),q.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),q.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),q.x),q.y),q.z); }
 float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 """
+WORN = """
+float ln(float d, float w){ float f = fwidth(d); return (1. - smoothstep(w - f*.5, w + f, abs(d)))*min(1., 2.6*w/max(f, 1e-5)); }
+float chalk(vec2 g){float L = 0.; vec2 p = vec2(abs(g.x), abs(g.y)); float w = .055;
+  if (p.x < 52.56 && p.y < 34.06) { L = max(ln(p.x-52.5,w), ln(p.y-34.,w)); L = max(L, ln(g.x,w)); L = max(L, ln(length(g)-9.15,w)); L = max(L, 1.-smoothstep(.11,.15,length(g)));
+    float bx = 52.5-p.x; if (p.y < 20.21) L = max(L, ln(bx-16.5,w)); if (bx < 16.55) L = max(L, ln(p.y-20.16,w)); if (p.y < 9.21) L = max(L, ln(bx-5.5,w)); if (bx < 5.55) L = max(L, ln(p.y-9.16,w));
+    if (bx > 16.5) L = max(L, ln(length(vec2(bx-11., g.y))-9.15,w)); L = max(L, 1.-smoothstep(.10,.14,length(vec2(bx-11., g.y)))); L = max(L, ln(length(vec2(bx, p.y-34.))-1.,w)); } return L; }
+float worn(vec2 g){ vec2 q = vec2(52.5 - abs(g.x), g.y); float n = n3(vec3(g*1.7, 3.)), f = n3(vec3(g*6.5, 7.));
+  float a = 1.05 - length(vec2((q.x - 1.9)/2.7, q.y/3.7)); a = max(a, .75 - length(q - vec2(11., 0.))/.85); a = max(a, .62 - length(vec2((q.x - 5.6)/1.5, q.y/3.4)));
+  return clamp((a + (n - .5)*.75 + (f - .5)*.45)*1.5, 0., 1.)*uWorn; }
+"""
 LIGHT = """
 uniform vec3 uSun, uEye, uRim; uniform mat4 uLight; uniform sampler2DShadow uShadow; uniform float uDim, uTV; uniform vec4 uSpot;   // spot: x, z, radius, strength
 uniform float uSoft;
@@ -42,7 +52,7 @@ void main(){
 FS_BODY = """
 #version 430
 in vec3 vR, vN, vW, vRN; in vec2 vL; in mat3 vM; layout(location=0) out vec4 o; layout(location=1) out vec4 m;
-uniform int part, uBeard, uLong, uUnder; uniform vec3 uSleeve, uCol, uSkin, uHair, uBeardC, uCollar, uCuff, uHoop, uSide, uTrim; uniform vec4 uHoops[4], uBand[4]; uniform vec4 uBandC[4]; uniform float uCuffW, uSideOn;
+uniform int part, uBeard, uLong, uUnder, uPantsOn; uniform vec3 uPants; uniform vec3 uSleeve, uCol, uSkin, uHair, uBeardC, uCollar, uCuff, uHoop, uSide, uTrim; uniform vec4 uHoops[4], uBand[4]; uniform vec4 uBandC[4]; uniform float uCuffW, uSideOn;
 uniform vec3 uEyeJ; uniform vec2 uNeck, uHeadZ; uniform float uSc, uHip, uArmY, uId, uLegZ, uCurl, uFlat; uniform sampler2D uKit, uNumS;
 """ + NOISE + LIGHT + """
 float line(float d, float w){ float f = fwidth(d)+1e-5; return 1. - smoothstep(w - f*.5, w + f*.5, abs(d)); }
@@ -67,6 +77,7 @@ void main(){
     float mouth = front*line(q.y, .0012*s)*step(abs(q.x), .02*s);
     float nose = front*(1.-up(1., length((vec2(abs(vR.x) - .008*s, vR.y - (uEyeJ.y - .046*s)))/vec2(.0045*s,.0026*s))));
     if (uLong == 1 && vL.x > .5 && vL.x < 1.86) { c = uSleeve; cloth = 1.; } if (uLong == 1 && uUnder == 0 && vL.x >= 1.80 && vL.x < 1.86) c = uCuff;
+    if (uPantsOn == 1 && vL.y > .3) { c = uPants; cloth = 1.; }
     c = mix(c, vec3(.085,.055,.05), clamp(max(brow, max(lash, max(mouth*.8, nose*.55))),0.,1.));
   } else if (part == 1) { float r = length(vec2(abs(vR.x) - uEyeJ.x, vR.y - uEyeJ.y)); c = mix(vec3(.05,.03,.02), vec3(.93), up(.0062*s, r)); }
   else if (part == 2) {
@@ -100,38 +111,35 @@ VS_W = """
 in vec3 pos; in vec3 nor; in vec3 uvm; uniform mat4 VP, M; out vec3 vW, vN, vU; void main(){ vec4 w = M*vec4(pos,1.); vW = w.xyz; vN = mat3(M)*nor; vU = uvm; gl_Position = VP*w; }"""
 FS_PITCH = """
 #version 430
-in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform sampler2D uN; uniform vec3 uGrass;
-""" + NOISE + LIGHT + """
-float ln(float d, float w){ float f = fwidth(d); return (1. - smoothstep(w - f*.5, w + f, abs(d)))*min(1., 2.6*w/max(f, 1e-5)); }
+in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform sampler2D uN; uniform vec3 uGrass; uniform float uWorn;
+""" + NOISE + WORN + LIGHT + """
 void main(){ vec2 g = vW.xz; float far = clamp(length(uEye - vW)/45., 0., 1.);
   float a = texture(uN, g*.32).r, b = texture(uN, g*.071 + .3).r, e = texture(uN, g.yx*.013).r; float st = smoothstep(.49,.51, abs(fract(g.x/11.)-.5)*2.);
-  vec3 c = uGrass*(.86 + .15*st); c *= .80 + .36*mix(a, .5, far) + .22*(b-.5) + .16*(e-.5); c = mix(c, c*vec3(1.22,1.12,.72), smoothstep(.56,.72,e)*.25);
-  float L = 0.; vec2 p = vec2(abs(g.x), abs(g.y)); float w = .055;
-  if (p.x < 52.56 && p.y < 34.06) { L = max(ln(p.x-52.5,w), ln(p.y-34.,w)); L = max(L, ln(g.x,w)); L = max(L, ln(length(g)-9.15,w)); L = max(L, 1.-smoothstep(.11,.15,length(g)));
-    float bx = 52.5-p.x; if (p.y < 20.21) L = max(L, ln(bx-16.5,w)); if (bx < 16.55) L = max(L, ln(p.y-20.16,w)); if (p.y < 9.21) L = max(L, ln(bx-5.5,w)); if (bx < 5.55) L = max(L, ln(p.y-9.16,w));
-    if (bx > 16.5) L = max(L, ln(length(vec2(bx-11., g.y))-9.15,w)); L = max(L, 1.-smoothstep(.10,.14,length(vec2(bx-11., g.y)))); L = max(L, ln(length(vec2(bx, p.y-34.))-1.,w)); }
+  vec3 c = uGrass*(.83 + .20*st); c *= .80 + .36*mix(a, .5, far) + .22*(b-.5) + .16*(e-.5); c = mix(c, c*vec3(1.22,1.12,.72), smoothstep(.56,.72,e)*.25); float wo = worn(g); c = mix(c, vec3(.40,.31,.17)*(.72 + .5*a), wo*.62);
+  float L = chalk(g);
   c = mix(c, vec3(.80,.86,.88)*(.85+.2*a), L*.86);
   float sh = shade(vW, vec3(0,1,0)); vec3 k = mix(c*vec3(.44,.52,.60), c, sh); if (uTV > .5) k = mix(c*.62, c, sh)*vec3(1.55,1.18,1.10) + vec3(.03,.03,.02);
   o = vec4(mood(k, vW), 1.); m = vec4(0.); }"""
 FS_RING = """
 #version 430
-in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform sampler2D uFans, uText; uniform float uT, uJump, uTA;
+in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform sampler2D uFans, uText; uniform float uT, uJump, uTA, uCheer, uStun;
 """ + NOISE + LIGHT + """
 uniform vec3 uSeat, uWall;
 vec4 fan(float row, vec2 q, float lod){ float jit = h1(vec2(row, 3.)); float x = q.x/.54 + jit; float id = floor(x); float r = h1(vec2(id, row)); if (r < .045) return vec4(0.);
-  float hop = uJump*max(0., sin(uT*(7.+4.*r) + r*40.))*.22; float v = (q.y - hop)/(.98 + .12*r); if (v < 0. || v > 1.) return vec4(0.); vec2 c = vec2(floor(fract(r*77.7)*8.), floor(fract(r*31.3)*4.));
-  vec2 l = clamp(vec2(fract(x), 1.-v), .02, .98); vec4 t = textureLod(uFans, (c + l)/vec2(8.,4.), lod); t.rgb *= .84 + .26*fract(r*991.); return t; }
+  float e = h1(vec2(id + 31.*floor(uT*.8 + r*9.), row + 5.)), st = h1(vec2(id + 7., row + 2.)) < uStun ? 3. : e < uCheer*.72 ? 1. : e < uCheer ? 2. : 0.;
+  float hop = uJump*(st == 1. ? 1.4 : st == 3. ? 0. : .8)*max(0., sin(uT*(7.+4.*r) + r*40.))*.22, sway = st == 2. ? .10*sin(uT*5. + r*30.) : 0.; float v = (q.y - hop)/(1.02 + .12*r); if (v < 0. || v > 1.) return vec4(0.); vec2 c = vec2(floor(fract(r*77.7)*32.), st);
+  vec2 l = clamp(vec2(fract(x) + sway*v, 1.-v), .02, .98); vec4 t = textureLod(uFans, (c + l)/vec2(32.,4.), lod); t.rgb *= .84 + .26*fract(r*991.); return t; }
 vec4 meet(float row, float u, float v, vec3 D, vec3 O, vec3 T, float run, float lod){ float s = (row + .55 - v)*run/max(.05, dot(D, O)); if (s > .0) s = min(s, 4.); return fan(row, vec2(u + s*dot(D, T), (v - row)*.5 + s*D.y), lod); }
 void main(){ int k = int(vU.z + .5); vec3 c = uWall; float u = vU.x, v = vU.y; float lum = 1.;
   if (k == 1) { float ais = abs(fract(u/15.)-.5)*15.; float lod = clamp(log2(max(fwidth(u)/.54, fwidth(v)/2.05*1.3)*96.), 0., 5.); vec4 f = vec4(0.);
     if (ais > .55) { float r = floor(v); vec3 D = normalize(vW - uEye), O = -normalize(vec3(vN.x, 0., vN.z)), T = vec3(-O.z, 0., O.x); float run = .5*abs(vN.y)/max(length(vN.xz), .01); vec3 seat = uSeat*(.55+.3*fract(v)); f.rgb = seat;
       for (int i=1; i>=-2; i--) { vec4 a = meet(r+float(i), u, v, D, O, T, run, lod); f.rgb = mix(f.rgb, a.rgb/max(a.a,.01), a.a); } }
-    else f.rgb = vec3(.40,.38,.42)*(.7+.3*step(.5, fract(v*2.))); c = f.rgb*vec3(.98,.95,.97); float ff = clamp((lod-3.2)/1.8, 0., 1.); c *= mix(1., .78 + .44*h1(floor(vec2(u*1.8, v*1.0))), ff*.9); }
+    else f.rgb = vec3(.40,.38,.42)*(.7+.3*step(.5, fract(v*2.))); c = f.rgb*vec3(.93,.90,.94); float ff = clamp((lod-3.2)/1.8, 0., 1.); c *= mix(1., .78 + .44*h1(floor(vec2(u*1.8, v*1.0))), ff*.9); }
   else if (k == 2) { float t = u/uTA; vec4 a = texture(uText, vec2(t, 1.-v)); c = a.rgb; lum = 1.12; }
   else if (k == 3) { c = uWall*(.72 + .1*step(.5, fract(u/7.5))); float l = abs(fract(u/9.)-.5)*9.; if (l < .55 && v > .35 && v < .62) { c = vec3(.92,.96,1.); } }
   else if (k == 4) { float l = abs(fract(u/3.2)-.5)*3.2; c = l < 1.15 && v > .2 && v < .8 ? vec3(1.) : uWall*.5; lum = l < 1.15 ? 1.35 : 1.; }
   else if (k == 5) { c = uWall*(.46 + .16*step(.5, fract(u/2.4))); }
-  vec3 n = normalize(vN); if (k == 0) c *= .72 + .28*step(0., n.y); vec3 w = vW; float d = length(uEye - vW); c = mix(c, vec3(.20,.24,.34), clamp((d-40.)/260., 0., .45)); if (uTV > .5) c = c*1.05;
+  vec3 n = normalize(vN); if (k == 0) c *= .72 + .28*step(0., n.y); vec3 w = vW; float d = length(uEye - vW); c = mix(c, vec3(.20,.24,.34), clamp((d-45.)/280., 0., .36)); if (uTV > .5) c = c*1.05;
   if (k != 4) c = mood(c*lum, w); else c = mix(c, c*vec3(.7,.8,.95), uDim*.4); o = vec4(c, 1.); m = vec4(0.); }"""
 FS_SIMPLE = """
 #version 430
@@ -139,6 +147,8 @@ in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m
 """ + LIGHT + """
 void main(){ vec3 c = uCol; float a = 1.; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   if (uKind == 1) c = texture(uTex, vU.xy).rgb;
+  if (uKind == 4) { c = texture(uTex, vU.xy).rgb*(.66 + .30*smoothstep(-.5, .55, dot(n, normalize(uSun + 1.2*normalize(uEye - vW))))); o = vec4(mood(c, vW), 1.); m = vec4(0.); return; }
+  if (uKind == 3) { vec4 q = texture(uTex, vU.xy); if (q.a < .5) discard; c = q.rgb; }
   if (uKind == 2) { vec2 f = fwidth(vU.xy) + 1e-5; vec2 g = abs(fract(vU.xy)-.5); vec2 l = smoothstep(.5-.050-f, vec2(.5-.050)+f*.2, g); a = max(l.x, l.y)*.92; a = mix(a, .26, clamp(max(f.x,f.y)*1.6-.3, 0., 1.)); if (a < .03) discard; o = vec4(mood(vec3(.90,.93,.97), vW), a); m = vec4(0.); return; }
   float d = dot(n, uSun), lit = smoothstep(.02,.07,d)*shade(vW, n); vec3 k = mix(c*vec3(.60,.64,.76), c, lit) + c*.08*smoothstep(.8,.84,d)*lit; float rim = smoothstep(.62,.72,1.-max(0.,dot(n,normalize(uEye-vW))))*smoothstep(.1,.2,dot(n,uRim)); k += rim*vec3(.12,.15,.2);
   if (uTV > .5) k = c*(vec3(.36,.38,.44) + vec3(.9,.86,.78)*max(0.,d)); o = vec4(mood(k, vW), 1.); m = vec4(uId, 0., 0., 1.); }"""
@@ -151,9 +161,9 @@ void main(){ float a;
   a *= uCol.a; if (a < .004) discard; vec3 c = mix(uCol.rgb, vec3(1.), .18*smoothstep(.8,1.,a)); o = vec4(c, min(a, 1.)); m = vec4(0.); }"""
 FS_BLADE = """
 #version 430
-in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform vec3 uGrass;
-""" + LIGHT + """
-void main(){ float st = smoothstep(.49,.51, abs(fract(vW.x/11.)-.5)*2.); vec3 c = uGrass*(.86+.15*st)*mix(.62, 1.22, vU.y)*(.8+.42*vU.z); float sh = shade(vW, vec3(0,1,0)); c = mix(c*vec3(.44,.52,.60), c, sh); o = vec4(mood(c, vW), 1.); m = vec4(0.); }"""
+in vec3 vW, vN, vU; layout(location=0) out vec4 o; layout(location=1) out vec4 m; uniform vec3 uGrass; uniform float uWorn;
+""" + NOISE + WORN + LIGHT + """
+void main(){ float wo = worn(vW.xz); if (wo > .30 + .6*vU.z) discard; float st = smoothstep(.49,.51, abs(fract(vW.x/11.)-.5)*2.); vec3 c = mix(uGrass, vec3(.42,.36,.18), wo*.6)*(.83+.20*st)*mix(.62, 1.22, vU.y)*(.8+.42*vU.z); c = mix(c, vec3(.80,.86,.88)*mix(.80, 1.05, vU.y), chalk(vW.xz)*.9); float sh = shade(vW, vec3(0,1,0)); c = mix(c*vec3(.44,.52,.60), c, sh); o = vec4(mood(c, vW), 1.); m = vec4(0.); }"""
 VS_D = "#version 430\nin vec3 pos; uniform mat4 VP, M; void main(){ gl_Position = VP*M*vec4(pos,1.); }"
 FS_D = "#version 430\nvoid main(){}"
 VS_BD = VS_BODY
@@ -227,45 +237,60 @@ def relax_hands(pos, nor, lim, J, a=(38, 46), close=.30):
     return pos.astype('f4'), nor.astype('f4')
 
 
-def _fans(colours, seed=5):
-    """32 little spectators, shoulders up, two tones each like the players."""
+def _fans(colours, seed=5, scarves=('#4b3f86', '#e2b33c', '#ffffff')):
+    """32 little spectators, shoulders up, two tones each like the players. Four rows: sitting still, arms up, scarf held high, hands on the head."""
     rng = np.random.default_rng(seed)
-    S = 4
-    im = Image.new('RGBA', (8 * 96 * S, 4 * 128 * S), (0, 0, 0, 0))
+    S = 3; px = kits._px
+    im = Image.new('RGBA', (32 * 96 * S, 4 * 128 * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     skins = ['#e8b893', '#d39c74', '#b87d57', '#8a5a3c', '#f0c8a8', '#c98f6a']
     hairs = ['#1b1512', '#2c211b', '#4a3323', '#7a5a3a', '#8f8a86', '#15110f']
     for i in range(32):
-        ox, oy = (i % 8) * 96 * S, (i // 8) * 128 * S
-        c, sk, hr = colours[rng.integers(len(colours))], skins[rng.integers(6)], hairs[rng.integers(6)]
-        X = lambda a: ox + a * S
-        Y = lambda a: oy + a * S
-        px = kits._px
-        arms = rng.random() < .22
-        if arms:
-            for sx in (-1, 1):
-                d.line([(X(48 + sx * 24), Y(66)), (X(48 + sx * 31), Y(40)), (X(48 + sx * 25), Y(14))], fill=px(c, .86) + (255,), width=11 * S)
-                d.ellipse([X(48 + sx * 25 - 6), Y(4), X(48 + sx * 25 + 6), Y(17)], fill=px(sk) + (255,))
-        d.rounded_rectangle([X(16), Y(54), X(80), Y(150)], 18 * S, fill=px(c) + (255,))
-        d.rounded_rectangle([X(16), Y(54), X(36), Y(150)], 14 * S, fill=px(c, .76) + (255,))
-        if rng.random() < .3:
-            d.rectangle([X(34), Y(54), X(62), Y(64)], fill=px(['#4b3f86', '#e2b33c', '#ffffff', '#1c1c26'][rng.integers(4)]) + (255,))
-        d.rectangle([X(41), Y(44), X(55), Y(60)], fill=px(sk, .78) + (255,))
-        d.ellipse([X(33), Y(16), X(63), Y(53)], fill=px(sk) + (255,))
-        d.pieslice([X(33), Y(16), X(63), Y(53)], 100, 250, fill=px(sk, .8) + (255,))
-        d.pieslice([X(31), Y(12), X(65), Y(50)], 178, 362, fill=px(hr) + (255,))
-    im = im.resize((8 * 96, 4 * 128), Image.LANCZOS)
+        c, sk, hr = colours[i % len(colours)], skins[rng.integers(6)], hairs[rng.integers(6)]; sc = scarves[rng.integers(len(scarves))] if rng.random() < .45 else None; open_ = rng.random() < .7
+        for row in range(4):
+            ox, oy = i * 96 * S, row * 128 * S; dy = 14 if row in (1, 2) else 0          # raised arms need room above the head
+            X = lambda a: ox + a * S
+            Y = lambda a: oy + min(127.5, a + dy) * S
+            arm = lambda pts, col, w=11: d.line([(X(a), Y(b)) for a, b in pts], fill=px(col, .88) + (255,), width=w * S, joint='curve')
+            hand = lambda a, b: d.ellipse([X(a - 6), Y(b - 6), X(a + 6), Y(b + 6)], fill=px(sk) + (255,))
+            if row == 1:
+                w = 27 + 6 * rng.random()
+                for sx in (-1, 1): arm([(48 + sx * 24, 66), (48 + sx * (w + 5), 36), (48 + sx * w, 2)], c); hand(48 + sx * w, -3)
+            if row == 2:
+                for sx in (-1, 1): arm([(48 + sx * 25, 66), (48 + sx * 37, 34), (48 + sx * 34, 6)], c)
+            d.rounded_rectangle([X(16), Y(54), X(80), Y(150)], 18 * S, fill=px(c) + (255,)); d.rounded_rectangle([X(16), Y(54), X(36), Y(150)], 14 * S, fill=px(c, .76) + (255,))
+            if sc and row != 2: d.rectangle([X(33), Y(53), X(63), Y(64)], fill=px(sc) + (255,)); d.rectangle([X(52), Y(60), X(62), Y(96)], fill=px(sc, .88) + (255,))
+            d.rectangle([X(41), Y(44), X(55), Y(56)], fill=px(sk, .78) + (255,)); d.ellipse([X(33), Y(16), X(63), Y(53)], fill=px(sk) + (255,)); d.pieslice([X(33), Y(16), X(63), Y(53)], 100, 250, fill=px(sk, .8) + (255,)); d.pieslice([X(31), Y(12), X(65), Y(50)], 178, 362, fill=px(hr) + (255,))
+            for sx in (-1, 1): d.ellipse([X(48 + sx * 7 - 2), Y(33), X(48 + sx * 7 + 2), Y(37)], fill=(30, 22, 22, 255))
+            if row in (1, 2) and open_ or row == 3: d.ellipse([X(43), Y(41), X(53), Y(49)], fill=(90, 34, 36, 255))
+            else: d.line([(X(44), Y(45)), (X(52), Y(45))], fill=px(sk, .55) + (255,), width=2 * S)
+            if row == 2:
+                q = sc or scarves[i % len(scarves)]; d.rectangle([X(8), Y(-5), X(88), Y(9)], fill=px(q) + (255,)); d.rectangle([X(8), Y(4), X(88), Y(9)], fill=px(q, .8) + (255,))
+                for a in (20, 48, 76): d.rectangle([X(a - 4), Y(-5), X(a + 4), Y(9)], fill=px('#ffffff' if q != '#ffffff' else '#4b3f86') + (255,))
+                hand(13, 2); hand(83, 2)
+            if row == 3:
+                for sx in (-1, 1): arm([(48 + sx * 27, 72), (48 + sx * 38, 42), (48 + sx * 16, 17)], c); hand(48 + sx * 13, 16)
+    im = im.resize((32 * 96, 4 * 128), Image.LANCZOS)
     a = np.asarray(im).astype('f4') / 255
     a[..., :3] *= a[..., 3:]
     return a
 
 
+def _flag_art(cols=('#f7f6fb', '#4b3f86', '#e2b33c')):
+    """Four flags of our own in club colours, next to each other. No crest."""
+    w, p, g = (kits._px(c) for c in cols); im = Image.new('RGB', (4 * 256, 160), w); d = ImageDraw.Draw(im)
+    d.rectangle([0, 58, 255, 102], fill=p); d.rectangle([256, 80, 511, 160], fill=p); d.rectangle([256, 74, 511, 86], fill=g)
+    d.rectangle([512, 0, 767, 160], fill=p); d.polygon([(512, 160), (560, 160), (768, 26), (768, 0), (720, 0), (512, 134)], fill=w)
+    for k in range(5): d.rectangle([768 + k * 52, 0, 768 + k * 52 + 25, 160], fill=p)
+    return im
+
+
 class Player:
-    def __init__(self, st, kit, name, num, body='slim', height=None, skin='#e6b08c', hair='#1b1411', beard=None, boot='#f4f6f8', puff=.012, curl=0, long=False, under=None):
-        """long = the kit has long sleeves. under = colour of a tight long-sleeved shirt below a normal jersey."""
+    def __init__(self, st, kit, name, num, body='slim', height=None, skin='#e6b08c', hair='#1b1411', beard=None, boot='#f4f6f8', puff=.012, curl=0, long=False, under=None, pants=None):
+        """pants = colour of long trousers, for a coach or a photographer. long = the kit has long sleeves. under = colour of a tight long-sleeved shirt below a normal jersey."""
         self.st, self.k, self.name, self.num = st, kits.KITS[kit] if isinstance(kit, str) else kit, name, num
         self.body, self.rig, self.scale = body, Rig(body), (height or BODY[body]['h']) / BODY[body]['h']
-        self.skin, self.hair, self.beard, self.boot, self.puff, self.curl, self.long = skin, hair, beard, boot, puff, curl, long or bool(under) or body == 'keeper'; self.under = under
+        self.skin, self.hair, self.beard, self.boot, self.puff, self.curl, self.long = skin, hair, beard, boot, puff, curl, long or bool(under) or body == 'keeper'; self.under = under; self.pants = pants
         t = kits.shirt(self.k, name, num)
         self.tex = st.ctx.texture(t.size, 3, t.tobytes()); self.tex.build_mipmaps(); self.tex.anisotropy = 8
         q = np.asarray(kits.shorts_number(self.k, num)).astype('f4') / 255
@@ -275,7 +300,7 @@ class Player:
 
 class Stage:
     def __init__(self, W=1080, H=1920, samples=4, boards=('TACTICAL BREAKDOWN', 'MATCH ANALYSIS', 'WHO WOULD YOU BLAME?', 'SUBSCRIBE'),
-                 fans=('#f6f5f3', '#f1eeea', '#fbfaf8', '#ebe9ee', '#f4f1ee', '#e6e3ec', '#d9d3dc', '#b9a9c9', '#5a4f93', '#33335a', '#efeaf4'), wall='#4a5270', seat='#2a3050', grass='#2b6f31'):
+                 fans=('#f6f5f3', '#f1eeea', '#fbfaf8', '#ebe9ee', '#f4f1ee', '#e6e3ec', '#d9d3dc', '#b9a9c9', '#5a4f93', '#33335a', '#efeaf4'), wall='#4a5270', seat='#2a3050', grass='#2b6f31', flags=('#f7f6fb', '#4b3f86', '#e2b33c')):
         self.W, self.H = W, H
         self.ctx = c = moderngl.create_standalone_context(backend='egl', require=430)
         self.asp = W / H
@@ -289,7 +314,7 @@ class Stage:
         P = lambda v, f: c.program(vertex_shader=v, fragment_shader=f)
         self.p = dict(body=P(VS_BODY, FS_BODY), bodyd=P(VS_BD, FS_BD), pitch=P(VS_W, FS_PITCH), ring=P(VS_W, FS_RING), simple=P(VS_W, FS_SIMPLE), mark=P(VS_W, FS_MARK), blade=P(VS_W, FS_BLADE), d=P(VS_D, FS_D))
         self.wall, self.seat, self.grass = kits.rgb(wall), kits.rgb(seat), kits.rgb(grass)
-        self._bodies(); self._world(boards, fans)
+        self.worn = 1.0; self._bodies(); self._world(boards, fans); self._crowd_things(flags)
 
     # ------------------------------------------------------------ things that never change
     def _vao(self, prog, pos, nor, uvm, idx):
@@ -461,6 +486,34 @@ class Stage:
         t = self.ctx.texture((w, h), 3, im.tobytes()); t.build_mipmaps(); t.anisotropy = 8
         return t
 
+    FLAG = (15, 7)
+    def _crowd_things(self, flags):
+        c, rng = self.ctx, np.random.default_rng(11); im = _flag_art(flags); self.ftex = c.texture(im.size, 3, im.tobytes(), alignment=1); self.ftex.build_mipmaps(); self.ftex.anisotropy = 8
+        F = []
+        for i in range(200):          # where the flags are: more behind the goals, in the lowest two stands
+            end = i % 10 < 6; up = i % 10 in (1, 4, 8); o = rng.uniform(21, 31) if up else rng.uniform(9, 21); y = (16.1 + (o - 20.6) * .847 if up else 1.9 + (o - 8.2) * .677) + 1.25; s = 1 if i % 2 else -1; w = rng.uniform(1.9, 4.2)
+            q = ((s * (52.5 + o), y, rng.uniform(-27, 27)), (-s, 0, 0)) if end else ((rng.uniform(-46, 46), y, s * (34 + o)), (0, 0, -s)); F.append((*q[0], *q[1], w, rng.uniform(0, 6.28), rng.uniform(1.7, 2.8), rng.integers(4)))
+        self.flags_at = np.array(F); nu, nv = self.FLAG; n = len(F); g = np.arange((nu + 1) * (nv + 1)).reshape(nv + 1, nu + 1); one = np.concatenate([np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], -1).reshape(-1), g.size + np.array([0, 1, 2, 1, 3, 2])]); one_n = g.size + 4          # the cloth, and four corners for the pole
+        self.fbuf = c.buffer(reserve=n * one_n * 36, dynamic=True); self.vflag = c.vertex_array(self.p['simple'], [(self.fbuf, '3f 3f 3f', 'pos', 'nor', 'uvm')], c.buffer((one[None] + np.arange(n)[:, None] * one_n).astype('u4').tobytes()), index_element_size=4); self.nflag = len(one)
+        P, N, I = [], [], []
+        for ax in range(3):
+            for sg in (-1, 1):
+                n0 = np.zeros(3); n0[ax] = sg; u = np.roll(n0, 1); v = np.cross(n0, u); k = len(P); P += [(n0 + a * u + b * v) / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; N += [n0] * 4; I += [k, k + 1, k + 2, k, k + 2, k + 3]
+        self.vbox, self.vboxd = (self._safe(q, np.array(P), np.array(N), np.zeros((len(P), 3)), I) for q in ('simple', 'd'))
+
+    def _wave(self, t, amount):
+        F = self.flags_at[:int(round(amount * len(self.flags_at)))]; nu, nv = self.FLAG; u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1)); b, n, w, ph, sp, art = F[:, :3], F[:, 3:6], F[:, 6], F[:, 7], F[:, 8], F[:, 9]
+        a = .62 * np.sin(t * sp + ph); m = np.cos(t * sp + ph); side = np.stack([n[:, 2], 0 * w, -n[:, 0]], 1); p = side * np.sin(a)[:, None] + np.array([0, 1., 0]) * np.cos(a)[:, None]; e = -np.tanh(m * 3)[:, None] * (side * np.cos(a)[:, None] - np.array([0, 1., 0]) * np.sin(a)[:, None]); h = w * .62
+        U, V = u[None], v[None]; W_ = w[:, None, None]; rip = .11 * W_ * U ** .8 * np.sin(U * 7 - t * 8.5 + ph[:, None, None] + V * 1.2); sag = -.16 * W_ * U * U * (1 - np.abs(np.tanh(m * 3)))[:, None, None] - .05 * W_ * U * U
+        P = b[:, None, None] + p[:, None, None] * ((.9 + h[:, None, None] * (1 - V))[..., None]) + e[:, None, None] * (W_ * U * (.55 + .45 * np.abs(m))[:, None, None])[..., None] + n[:, None, None] * rip[..., None]; P[..., 1] += sag
+        N = np.cross(np.gradient(P, axis=2), np.gradient(P, axis=1)); N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9; T = np.stack(np.broadcast_arrays((art[:, None, None] + .01 + .98 * U) / 4, V, 0 * V), -1); Q = np.concatenate([P, N, T], -1).reshape(len(F), -1, 9)
+        k = (side + .3 * np.array([0, 1., 0])) * .035; top = b + p * (1.0 + h)[:, None]; pole = np.stack([np.hstack([c_, n, np.tile([.791, .5, 0], (len(F), 1))]) for c_ in (b - k, b + k, top - k, top + k)], 1); self.fbuf.write(np.concatenate([Q, pole], 1).astype('f4').tobytes()); return len(F) * self.nflag
+
+    def sheet(self, im, nx=24, ny=24):
+        """A loose piece of cloth with this picture (RGBA) on it; shoot(props=[('sheet', it, points)]) draws it, points = (ny+1, nx+1, 3), top left first."""
+        c = self.ctx; tex = c.texture(im.size, 4, im.convert('RGBA').tobytes()); tex.build_mipmaps(); tex.anisotropy = 8; g = np.arange((nx + 1) * (ny + 1)).reshape(ny + 1, nx + 1); ix = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], -1).reshape(-1); b = c.buffer(reserve=g.size * 36, dynamic=True); ib = c.buffer(ix.astype('u4').tobytes())
+        u, v = np.meshgrid(np.linspace(0, 1, nx + 1), np.linspace(0, 1, ny + 1)); return dict(tex=tex, buf=b, uv=np.stack([u, v, 0 * u], -1), vao=c.vertex_array(self.p['simple'], [(b, '3f 3f 3f', 'pos', 'nor', 'uvm')], ib, index_element_size=4), vaod=c.vertex_array(self.p['d'], [(b, '3f 24x', 'pos')], ib, index_element_size=4))
+
     def player(self, *a, **k):
         return Player(self, *a, **k)
 
@@ -498,9 +551,10 @@ class Stage:
         self.bladebuf.write(O.tobytes()); self.nblade = len(x) * 3
 
     # ------------------------------------------------------------ one picture
-    def shoot(self, cam, people=(), ball=None, spin=(0, 0, 0), marks=(), t=0.0, jump=0.0, dim=0.0, spot=None, sun=(.45, .80, .42), rim=None, grass=0, turf=None, net=None, tv=False, focus=None, hide_head=None, lod=11.0):
+    def shoot(self, cam, people=(), ball=None, spin=(0, 0, 0), marks=(), t=0.0, jump=0.0, dim=0.0, spot=None, sun=(.45, .80, .42), rim=None, grass=0, turf=None, net=None, tv=False, focus=None, hide_head=None, lod=11.0, cheer=.30, stun=0.0, flags=0.0, props=()):
         """people = [(player, x, z, yaw in radians, pose[, y])]. Returns RGB, a mask of the players and ball, and the depth in metres.
-        spot = (x, z, radius): stays bright while dim darkens the rest. net = (point, strength). grass = metres of real blades in front of a low camera. hide_head = the player whose eyes we look through."""
+        spot = (x, z, radius): stays bright while dim darkens the rest. net = (point, strength). grass = metres of real blades in front of a low camera. hide_head = the player whose eyes we look through.
+        cheer, stun = how much of the crowd has its arms up, or its hands on its head. flags = how many flags wave (0 to 1). props = [('box', 4x4 matrix, colour)] or [('sheet', sheet(...), points)]."""
         c, W, H = self.ctx, self.W, self.H
         VP = cam.matrix(self.asp)
         sun = np.array(sun, float); sun /= np.linalg.norm(sun)
@@ -529,6 +583,10 @@ class Stage:
         g = self.p['d']; g['VP'].write(put(L)); g['M'].write(put(eye)); self.vgoald.render()
         if ball is not None:
             g['M'].write(put(Mb)); self.vballd.render()
+        for k in props:
+            if k[0] == 'sheet':
+                P = np.asarray(k[2], 'f8'); N = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-9; k[1]['buf'].write(np.concatenate([P, N, k[1]['uv']], -1).astype('f4').tobytes()); g['M'].write(put(eye)); k[1]['vaod'].render()
+            else: g['M'].write(put(k[1])); self.vboxd.render()
         self._people(posed, 'bodyd', L, lod=0.0 if False else None, eye=cam.eye)
         # picture
         self.fb.use(); self.fb.clear(.035, .05, .105, 1.0, depth=1.0)
@@ -540,11 +598,11 @@ class Stage:
             for k, v in (('VP', put(VP)), ('uLight', put(L)), ('M', put(eye))):
                 if k in q:
                     q[k].write(v)
-            for k, v in (('uSun', tuple(sun)), ('uEye', tuple(cam.eye)), ('uRim', tuple(rim)), ('uShadow', 0), ('uDim', dim), ('uSoft', .0055 / R), ('uTV', float(tv)), ('uSpot', spotv), ('uGrass', self.grass), ('uN', 1)):
+            for k, v in (('uSun', tuple(sun)), ('uEye', tuple(cam.eye)), ('uRim', tuple(rim)), ('uShadow', 0), ('uDim', dim), ('uSoft', .0055 / R), ('uTV', float(tv)), ('uSpot', spotv), ('uGrass', self.grass), ('uN', 1), ('uWorn', self.worn)):
                 if k in q:
                     q[k].value = v
             return q
-        q = common('ring'); q['uFans'].value = 2; q['uText'].value = 3; q['uT'].value = t; q['uJump'].value = jump; q['uTA'].value = self.textA; q['uSeat'].value = self.seat; q['uWall'].value = self.wall
+        q = common('ring'); q['uFans'].value = 2; q['uText'].value = 3; q['uT'].value = t; q['uJump'].value = jump; q['uCheer'].value = cheer; q['uStun'].value = stun; q['uTA'].value = self.textA; q['uSeat'].value = self.seat; q['uWall'].value = self.wall
         self.vring.render()
         common('pitch'); self.vpitch.render()
         if grass or turf:
@@ -566,6 +624,11 @@ class Stage:
         q = common('simple'); q['uKind'].value = 0; q['uCol'].value = (.96, .97, .99); q['uId'].value = 0.0; self.vgoal.render()
         if ball is not None:
             q['M'].write(put(Mb)); q['uKind'].value = 1; q['uId'].value = 1.0; self.btex.use(4); q['uTex'].value = 4; self.vball.render(); q['M'].write(put(eye))
+        if flags > 0:
+            q['uKind'].value = 4; q['uId'].value = 0.0; self.ftex.use(4); q['uTex'].value = 4; n = self._wave(t, min(1.0, flags)); self.vflag.render(vertices=n)
+        for k in props:
+            if k[0] == 'sheet': q['uKind'].value = 3; q['uId'].value = 1.0; k[1]['tex'].use(4); q['uTex'].value = 4; k[1]['vao'].render()
+            else: q['uKind'].value = 0; q['uCol'].value = kits.rgb(k[2]); q['uId'].value = 1.0; q['M'].write(put(k[1])); self.vbox.render(); q['M'].write(put(eye))
         P = self.netP.copy()
         if net:
             (n0, amt) = net; d2 = ((P - np.array(n0)) ** 2).sum(1); P += (np.exp(-d2 / .55) * amt)[:, None] * np.array([np.sign(n0[0]), .25, 0])
@@ -589,7 +652,7 @@ class Stage:
             if pr == 'body':
                 p.tex.use(5); p.stex.use(6)
                 pad = lambda L, n=4: (list(L) + [(0, 0, 0, 0)] * n)[:n]
-                U.update(uKit=5, uNumS=6, uBeard=int(bool(p.beard)), uSkin=kits.rgb(p.skin), uHair=kits.rgb(p.hair), uBeardC=kits.rgb(p.beard or p.hair), uCollar=kits.rgb(k['collar']), uCuff=kits.rgb(k['cuff']), uSleeve=kits.rgb(p.under or k['shirt']), uUnder=int(bool(p.under)),
+                U.update(uKit=5, uNumS=6, uBeard=int(bool(p.beard)), uSkin=kits.rgb(p.skin), uHair=kits.rgb(p.hair), uBeardC=kits.rgb(p.beard or p.hair), uCollar=kits.rgb(k['collar']), uCuff=kits.rgb(k['cuff']), uSleeve=kits.rgb(p.under or k['shirt']), uUnder=int(bool(p.under)), uPantsOn=int(bool(p.pants)), uPants=kits.rgb(p.pants or p.skin),
                          uHoop=kits.rgb(k.get('hoop', k['shirt'])), uSide=kits.rgb(k.get('side') or k.get('shorts_side') or k['shirt']), uTrim=kits.rgb(k.get('shorts_edge', k['shorts'])), uCuffW=k.get('cuff_w', .03),
                          uNeck=(float(J[4][1]), float(J[4][2])), uHeadZ=((B['head'][0][2] + B['head'][1][2]) / 2, 0.0), uLegZ=float(J[ID['LeftUpLeg']][2]) + .01, uId=1.0)
                 q['uHoops'].value = pad([(a, b, 0, 0) for a, b in k.get('hoops', [])]); q['uBand'].value = pad([(a, b, 0, 0) for a, b, _ in k.get('bands', [])]); q['uBandC'].value = pad([(*kits.rgb(cc), 0) for *_, cc in k.get('bands', [])])
