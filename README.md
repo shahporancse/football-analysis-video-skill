@@ -6,7 +6,7 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 | Start here | Learn more | For developers |
 |---|---|---|
-| [Videos](#videos)<br>[Quick start](#quick-start)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
+| [Videos](#videos)<br>[Quick start](#quick-start)<br>[Prompts for a weekly channel](#3-prompts-for-a-weekly-channel)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
 
 ## Videos
 
@@ -149,6 +149,66 @@ Say more and you get exactly that:
 | Square | 1080x1080, in the flat look |
 
 **Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
+
+### 3. Prompts for a weekly channel
+
+Copy one, fill in the `<...>` parts and send it. Each prompt stops at the storyboard page, so nothing is paid for or rendered before you say okay.
+
+**Match video: why was it won?** Send it after the final whistle.
+
+```text
+<Team A> vs <Team B>, <date>. Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>.
+Put my channel name on the screen and on the boards round the pitch.
+Check every goal in the highlights before you draw it. If you can't watch one, tell me.
+Find one tactical reason that explains the result, and start the first goal within 60 seconds.
+Tell the two most useful goals in five steps: why, mistake, proof, fix, question.
+Add one rewind and fix, one shape change and one shot map. Keep cards without the pitch under 20% of the time.
+Use the free voice. Show me the storyboard page and wait for my okay.
+```
+
+**Two Shorts from the same match: who would you blame?** Send it in the same chat as the match video.
+
+```text
+Make two YouTube Shorts from this match, 30 to 45 seconds each, one goal in each. Choose the two goals that teach the most.
+Use the five steps. Show the mistake through the beaten defender's eyes, then what happened next to what was better.
+End on a question about who should have stopped it, so that the Short runs back into its first line.
+Show me the storyboard page and wait for my okay.
+```
+
+**Team video: what is this manager doing?**
+
+```text
+Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>: what has <manager> changed at <team>, and how do you beat it?
+Leave out the score. Start with the question, then the idea in its simplest form, the shapes with and without the ball, and three steps with one scene each.
+Prove it with two real moments from recent matches, with date and source. Then show how to beat it.
+Every number needs a source. Use the free voice. Show me the storyboard page and wait for my okay.
+```
+
+**Coach idea Short: one tactic, one picture**
+
+```text
+Make a YouTube Short, 25 to 40 seconds: <how a pressing trap works>.
+One idea only, with invented teams. Start on the pitch, then show it on the top-down tactics board.
+End on a question. Show me the storyboard page and wait for my okay.
+```
+
+**Famous goal in cartoon 3D**
+
+```text
+Make a YouTube Short, 50 to 60 seconds, in the cartoon 3D look: <player>'s goal in <Team A> <score> <Team B>, <date>.
+Open on a 3D picture, not a real clip. Let me see the goal as <defender>, and show the chances to stop it.
+Use the kits of that match and the celebration that really happened. End on a question.
+Show me the storyboard page and wait for my okay.
+```
+
+**After the storyboard page**
+
+| You want | Say |
+|---|---|
+| Change a shot | `Change shot 4: <what is wrong>. Keep the rest. Show me the page again.` |
+| Finish the video | `Okay. Tell me how many ElevenLabs credits the final voice takes. After my yes, record it, render everything, and give me the thumbnail prompts, titles, description and time to post in <city>.` |
+| Plan the week | `Plan next week for my channel: two long videos and five Shorts. Look up the fixtures and what works now for @FootballMadeSimple and @StatmanDave. Give me days and times in <city>.` |
+| Learn every Monday | `Here are the audience retention files of last week's videos. Name the weakest section of each and the one thing to change next week. Write it in channel.md.` |
 
 ## What you need
 
