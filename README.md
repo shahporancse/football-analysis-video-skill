@@ -6,7 +6,7 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 | Start here | Learn more | For developers |
 |---|---|---|
-| [Videos](#videos)<br>[Quick start](#quick-start)<br>[Prompts for a weekly channel](#3-prompts-for-a-weekly-channel)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
+| [Videos](#videos)<br>[Quick start](#quick-start)<br>[Prompts for every video](#2-ask-for-a-video)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
 
 ## Videos
 
@@ -118,43 +118,26 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 
 ### 2. Ask for a video
 
-The match name is enough:
+**One skill makes every kind of football video below.** Only the prompt changes. The match name alone is enough:
 
 ```text
 Arsenal vs Manchester United
 ```
 
-Say more and you get exactly that:
+For more control, copy a prompt, fill in the `<...>` parts and send it. The five full prompts stop at the storyboard page, so nothing is paid for and no full video is rendered before you say okay.
 
-| You want | Say |
-|---|---|
-| A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` |
-| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` |
-| Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` |
-| Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` |
-| Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
-| What should have happened | `Show how the second goal could have been stopped, and a shot map of who deserved to win.` |
-| A tactic, not a match | `Explain how a high press works, for Instagram Reels.` |
-| A style you like | `Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.` |
-| The next idea | `What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.` |
-| Learn from the last one | `Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?` |
+| Video | Size | Length | Prompt |
+|---|---|---|---|
+| Match analysis | 16:9 | 8:10 to 8:30 | [Match video](#match-video-why-was-it-won) |
+| One goal, one mistake | 9:16 | 30 to 45 s | [Who would you blame?](#two-shorts-from-the-same-match-who-would-you-blame) |
+| A manager or team style | 16:9 | 8:10 to 8:30 | [Team video](#team-video-what-is-this-manager-doing) |
+| One tactic | 9:16 | 25 to 40 s | [Coach idea](#coach-idea-short-one-tactic-one-picture) |
+| A famous goal | 9:16 | 50 to 60 s | [Cartoon 3D](#famous-goal-in-cartoon-3d) |
+| Other languages, data, square and more | any | any | [More kinds of video](#more-kinds-of-video) |
 
-**Name the platform and the size follows.**
+#### Match video: why was it won?
 
-| You say | You get |
-|---|---|
-| YouTube | 1920x1080, about 10 minutes, with chapters |
-| YouTube Shorts, Instagram, Reels, TikTok, Facebook | 1080x1920, up to 3 minutes |
-| Instagram feed, Facebook feed | 1080x1350 |
-| Square | 1080x1080, in the flat look |
-
-**Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
-
-### 3. Prompts for a weekly channel
-
-Copy one, fill in the `<...>` parts and send it. Each prompt stops at the storyboard page, so nothing is paid for or rendered before you say okay.
-
-**Match video: why was it won?** Send it after the final whistle.
+Send it after the final whistle.
 
 ```text
 <Team A> vs <Team B>, <date>. Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>.
@@ -166,7 +149,9 @@ Add one rewind and fix, one shape change and one shot map. Keep cards without th
 Use the free voice. Show me the storyboard page and wait for my okay.
 ```
 
-**Two Shorts from the same match: who would you blame?** Send it in the same chat as the match video.
+#### Two Shorts from the same match: who would you blame?
+
+Send it in the same chat as the match video.
 
 ```text
 Make two YouTube Shorts from this match, 30 to 45 seconds each, one goal in each. Choose the two goals that teach the most.
@@ -175,7 +160,7 @@ End on a question about who should have stopped it, so that the Short runs back 
 Show me the storyboard page and wait for my okay.
 ```
 
-**Team video: what is this manager doing?**
+#### Team video: what is this manager doing?
 
 ```text
 Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>: what has <manager> changed at <team>, and how do you beat it?
@@ -184,7 +169,7 @@ Prove it with two real moments from recent matches, with date and source. Then s
 Every number needs a source. Use the free voice. Show me the storyboard page and wait for my okay.
 ```
 
-**Coach idea Short: one tactic, one picture**
+#### Coach idea Short: one tactic, one picture
 
 ```text
 Make a YouTube Short, 25 to 40 seconds: <how a pressing trap works>.
@@ -192,7 +177,7 @@ One idea only, with invented teams. Start on the pitch, then show it on the top-
 End on a question. Show me the storyboard page and wait for my okay.
 ```
 
-**Famous goal in cartoon 3D**
+#### Famous goal in cartoon 3D
 
 ```text
 Make a YouTube Short, 50 to 60 seconds, in the cartoon 3D look: <player>'s goal in <Team A> <score> <Team B>, <date>.
@@ -201,14 +186,45 @@ Use the kits of that match and the celebration that really happened. End on a qu
 Show me the storyboard page and wait for my okay.
 ```
 
-**After the storyboard page**
+#### More kinds of video
 
 | You want | Say |
 |---|---|
+| A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` |
+| Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` |
+| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` |
+| What should have happened | `Show how the second goal could have been stopped, and a shot map of who deserved to win.` |
+| A tactic, not a match | `Explain how a high press works, for Instagram Reels.` |
+| Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` |
+| Real match data | `Use this data file: a passing network for the first half and a heat map of the scorer.` |
+| A few seconds that look real | `Make the shot on goal in the realistic 3D look, 3 seconds. Show me three test pictures first.` |
+| Square video | `Make a square video of the winning goal in the flat look.` |
+
+#### Before, during and after a video
+
+| You want | Say |
+|---|---|
+| The next idea | `What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.` |
+| Plan the week | `Plan next week for my channel: two long videos and five Shorts. Look up the fixtures and what works now for @FootballMadeSimple and @StatmanDave. Give me days and times in <city>.` |
+| Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
+| A style you like | `Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.` |
 | Change a shot | `Change shot 4: <what is wrong>. Keep the rest. Show me the page again.` |
 | Finish the video | `Okay. Tell me how many ElevenLabs credits the final voice takes. After my yes, record it, render everything, and give me the thumbnail prompts, titles, description and time to post in <city>.` |
-| Plan the week | `Plan next week for my channel: two long videos and five Shorts. Look up the fixtures and what works now for @FootballMadeSimple and @StatmanDave. Give me days and times in <city>.` |
+| Learn from the last one | `Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?` |
 | Learn every Monday | `Here are the audience retention files of last week's videos. Name the weakest section of each and the one thing to change next week. Write it in channel.md.` |
+
+#### Size and language
+
+**Name the platform and the size follows.**
+
+| You say | You get |
+|---|---|
+| YouTube | 1920x1080, about 10 minutes, with chapters |
+| YouTube Shorts, Instagram, Reels, TikTok, Facebook | 1080x1920, up to 3 minutes |
+| Instagram feed, Facebook feed | 1080x1350 |
+| Square | 1080x1080, in the flat look |
+
+**Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
 
 ## What you need
 
