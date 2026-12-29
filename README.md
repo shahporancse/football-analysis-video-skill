@@ -6,7 +6,7 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 | Start here | Learn more | For developers |
 |---|---|---|
-| [Videos](#videos)<br>[Quick start](#quick-start)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
+| [Videos](#videos)<br>[Quick start](#quick-start)<br>[Prompts for every video](#2-ask-for-a-video)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
 
 ## Videos
 
@@ -118,26 +118,121 @@ A full 10-minute render is heavy work; Claude Code is the better place for it.
 
 ### 2. Ask for a video
 
-The match name is enough:
+**One skill makes every kind of football video below.** Only the prompt changes. The match name alone is enough:
 
 ```text
 Arsenal vs Manchester United
 ```
 
-Say more and you get exactly that:
+For more control, copy a prompt, fill in the `<...>` parts and send it. Click a picture to watch an example with sound. The five full prompts stop at the storyboard page, so nothing is paid for and no full video is rendered before you say okay.
+
+| Video | Size | Length | Prompt |
+|---|---|---|---|
+| Match analysis | 16:9 | 8:10 to 8:30 | [Match video](#match-video-why-was-it-won) |
+| One goal, one mistake | 9:16 | 30 to 45 s | [Who would you blame?](#two-shorts-from-the-same-match-who-would-you-blame) |
+| A manager or team style | 16:9 | 8:10 to 8:30 | [Team video](#team-video-what-is-this-manager-doing) |
+| One tactic | 9:16 | 25 to 40 s | [Coach idea](#coach-idea-short-one-tactic-one-picture) |
+| A famous goal | 9:16 | 50 to 60 s | [Cartoon 3D](#famous-goal-in-cartoon-3d) |
+| Other languages, data, square and more | any | any | [More kinds of video](#more-kinds-of-video) |
+
+#### Match video: why was it won?
+
+<a href="demo/long-demo.mp4"><img src="demo/long-demo.gif" width="420" alt="Arsenal 3-2 Man United, full match analysis"></a>
+
+**Example:** Arsenal 3-2 Man United, 50 seconds of an 8:41 video. It was made before this prompt, so the order of the parts differs.
+
+Send it after the final whistle.
+
+```text
+<Team A> vs <Team B>, <date>. Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>.
+Put my channel name on the screen and on the boards round the pitch.
+Check every goal in the highlights before you draw it. If you can't watch one, tell me.
+Find one tactical reason that explains the result, and start the first goal within 60 seconds.
+Tell the two most useful goals in five steps: why, mistake, proof, fix, question.
+Add one rewind and fix, one shape change and one shot map. Keep cards without the pitch under 20% of the time.
+Use the free voice. Show me the storyboard page and wait for my okay.
+```
+
+#### Two Shorts from the same match: who would you blame?
+
+<a href="demo/who-would-you-blame-short.mp4"><img src="demo/who-would-you-blame-short.gif" width="200" alt="Who had Caicedo? One goal in five steps"></a>
+
+**Example:** Who had Caicedo? Chelsea 3-0 Liverpool, 32 seconds. All five steps of one goal, ending on the question. Positions are rebuilt from match reports, and who had to mark him is our guess.
+
+Send it in the same chat as the match video.
+
+```text
+Make two YouTube Shorts from this match, 30 to 45 seconds each, one goal in each. Choose the two goals that teach the most.
+Use the five steps. Show the mistake through the beaten defender's eyes, then what happened next to what was better.
+End on a question about who should have stopped it, so that the Short runs back into its first line.
+Show me the storyboard page and wait for my okay.
+```
+
+#### Team video: what is this manager doing?
+
+**Example:** we have not made a full one yet. One part of it, a team changing shape, is the middle picture here: [rewind, shape change and shot map](demo/analysis.jpg).
+
+```text
+Make a YouTube video, 8:10 to 8:30 long, for my channel <channel name>: what has <manager> changed at <team>, and how do you beat it?
+Leave out the score. Start with the question, then the idea in its simplest form, the shapes with and without the ball, and three steps with one scene each.
+Prove it with two real moments from recent matches, with date and source. Then show how to beat it.
+Every number needs a source. Use the free voice. Show me the storyboard page and wait for my okay.
+```
+
+#### Coach idea Short: one tactic, one picture
+
+<a href="demo/coach-idea-short.mp4"><img src="demo/coach-idea-short.gif" width="200" alt="The pressing trap, explained with invented teams"></a>
+
+**Example:** The pressing trap, 24 seconds, with invented teams and the free draft voice.
+
+```text
+Make a YouTube Short, 25 to 40 seconds: <how a pressing trap works>.
+One idea only, with invented teams. Start on the pitch, then show it on the top-down tactics board.
+End on a question. Show me the storyboard page and wait for my okay.
+```
+
+#### Famous goal in cartoon 3D
+
+<a href="demo/three-chances-toon3d.mp4"><img src="demo/three-chances-toon3d.gif" width="200" alt="Three chances to stop Messi"></a>
+
+**Example:** Three chances to stop Messi, 15 seconds of a longer Short. This one opens on a real clip; the prompt below asks for a 3D picture, which needs no clip rights.
+
+```text
+Make a YouTube Short, 50 to 60 seconds, in the cartoon 3D look: <player>'s goal in <Team A> <score> <Team B>, <date>.
+Open on a 3D picture, not a real clip. Let me see the goal as <defender>, and show the chances to stop it.
+Use the kits of that match and the celebration that really happened. End on a question.
+Show me the storyboard page and wait for my okay.
+```
+
+#### More kinds of video
+
+| You want | Say | Example |
+|---|---|---|
+| A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` | [Long](demo/long-demo.mp4) · [Short](demo/short-demo.mp4) |
+| Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` | [Arsenal 3-2 Man United](demo/short-demo.mp4) |
+| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` | [Three chances](demo/three-chances-toon3d.mp4) |
+| What should have happened | `Show how the second goal could have been stopped, and a shot map of who deserved to win.` | [Rewind and shot map, picture](demo/analysis.jpg) |
+| A tactic, not a match | `Explain how a high press works, for Instagram Reels.` | [The pressing trap](demo/coach-idea-short.mp4) |
+| Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` | [Bangla, wide](demo/bangla-long-demo.mp4) |
+| Real match data | `Use this data file: a passing network for the first half and a heat map of the scorer.` | [Melbourne 0-1 Auckland](demo/match-data.mp4) |
+| A few seconds that look real | `Make the shot on goal in the realistic 3D look, 3 seconds. Show me three test pictures first.` | [Realistic 3D test](demo/three-chances-real3d.mp4) |
+| Square video | `Make a square video of the winning goal in the flat look.` | None yet |
+
+
+#### Before, during and after a video
 
 | You want | Say |
 |---|---|
-| A long video and a Short | `Arsenal vs Manchester United, 20 December 2026. Make a 10-minute video for YouTube and a Short for TikTok.` |
-| One goal, from the grass | `Make a Short of Messi's last goal in Real Madrid 2-3 Barcelona in the cartoon 3D look. I am Marcelo. Start from my clip.` |
-| Every goal in a Short | `Make a YouTube Short in English on how Arsenal beat Man United 3-2. Cover every goal with a headline and a top-down tactics board.` |
-| Another language | `Make a short wide clip in Bangla of the four goals after 0-2 in Arsenal 2-4 Real Madrid. Use the flat look. Mark the mistake behind each goal.` |
-| Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
-| What should have happened | `Show how the second goal could have been stopped, and a shot map of who deserved to win.` |
-| A tactic, not a match | `Explain how a high press works, for Instagram Reels.` |
-| A style you like | `Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.` |
 | The next idea | `What should my next video be? Look at what works now for @FootballMadeSimple and @TheAthleticFC.` |
+| Plan the week | `Plan next week for my channel: two long videos and five Shorts. Look up the fixtures and what works now for @FootballMadeSimple and @StatmanDave. Give me days and times in <city>.` |
+| Research only | `Research Arsenal vs Manchester United first: videos, reports, stats and photos. Show me what nobody has explained. No video yet.` |
+| A style you like | `Study this video first: <YouTube link>. Use its pacing and layout ideas for our Arsenal vs Spurs analysis.` |
+| Change a shot | `Change shot 4: <what is wrong>. Keep the rest. Show me the page again.` |
+| Finish the video | `Okay. Tell me how many ElevenLabs credits the final voice takes. After my yes, record it, render everything, and give me the thumbnail prompts, titles, description and time to post in <city>.` |
 | Learn from the last one | `Here is the audience retention file from YouTube Studio. Where did viewers leave, and what should I change?` |
+| Learn every Monday | `Here are the audience retention files of last week's videos. Name the weakest section of each and the one thing to change next week. Write it in channel.md.` |
+
+#### Size and language
 
 **Name the platform and the size follows.**
 
@@ -323,7 +418,7 @@ Apart from the 1.4-second clip named below, this repo contains no club crests, p
 | Player bodies in `toon3d/` and `real3d/` | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, CC0 |
 | Recorded movement | The data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217 |
 | Downloaded by the flat look, not in this repo | Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0), [GSAP](https://gsap.com/standard-license) (its own free licence) |
-| Voices and sounds in the demos | [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u), or the free model Kokoro in "Three chances" and "Real match data". Not covered by the MIT license |
+| Voices and sounds in the demos | [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u), or the free model Kokoro in "Three chances", "Real match data", "Who had Caicedo?" and "The pressing trap". Not covered by the MIT license |
 
 **Sources of the facts**
 
