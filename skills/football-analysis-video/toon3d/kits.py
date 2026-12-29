@@ -19,6 +19,9 @@ KITS = {
     # Barcelona home 2016-17: blue with two wide red stripes, gold letters, red line at the cuff and down the shorts.
     'barcelona-2017': dict(shirt='#1b3f9c', stripes=[(-.079, .07, '#a5143c'), (.079, .07, '#a5143c')], yoke='#a5143c', collar='#1b3f9c', cuff='#a5143c', cuff_w=.045, hoops=[(.1, .115)], hoop='#16337f', num='#f0cb52',
                            shorts='#1a3b93', shorts_edge='#a5143c', sock='#1a3b93', bands=[(.03, .05, '#f0cb52'), (.08, .1, '#a5143c'), (.12, .14, '#f0cb52')], badge=('#a5143c', '#1b3f9c')),
+    # Barcelona home 2015-16: the hoops. rows = red bands, in metres below the shoulder.
+    'barcelona-2016': dict(shirt='#1d2250', stripes=[], rows=[(.045, .165, '#a5143c'), (.235, .305, '#a5143c'), (.375, .445, '#a5143c'), (.505, .590, '#a5143c')], collar='#f08a1f', cuff='#1d2250', num='#f3d51c',
+                           shorts='#a5143c', sock='#1d2250', bands=[(.0, .05, '#a5143c')], badge=('#a5143c', '#1b3f9c')),
     'keeper-green': dict(shirt='#35d23c', stripes=[], collar='#128a2a', cuff='#128a2a', num='#0e2413', shorts='#2fc437', sock='#35d23c', bands=[(.03, .06, '#128a2a')], glove='#f1f1f1', badge=('#e2b33c', '#ffffff')),
     # Chelsea home and Liverpool home 2026-27, as used in the Chelsea 3-0 Liverpool videos.
     'chelsea': dict(shirt='#1440c8', stripes=[], collar='#ffffff', cuff='#ffffff', cuff_w=.04, num='#ffffff', shorts='#1440c8', sock='#f5f5f5', bands=[(.03, .07, '#1440c8')], badge=('#ffffff', '#1440c8')),
@@ -82,6 +85,8 @@ def _side(k, back, name, num):
             d.line([(q, 0), (q, TH)], fill=_px(col, .9 if i % 2 else 1.08) + (255,), width=4)
         for e in (a, b):
             d.line([(e, 0), (e, TH)], fill=_px(col, .72) + (255,), width=5)
+    for a, b, col in k.get('rows', ()):
+        d.rectangle([0, _y(a), TW, _y(b)], fill=_px(col) + (255,))
     if k.get('yoke') and back:
         d.rectangle([_x(-.052), 0, _x(.052), _y(.012)], fill=_px(k['yoke']) + (255,))
     if back:

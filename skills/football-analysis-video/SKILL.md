@@ -154,5 +154,5 @@ read [references/learn.md](references/learn.md), suggest the one change that mat
 - **The picture shows what the voice says, at that moment.** No words on screen that nobody says, and no line that only makes sense after the next one.
 - **Show what should have happened.** A mistake without its fix is only a recap. Distances are rebuilt from reports, so always "about" and whole metres.
 - **Tactics first, stats as support.** A player stat strip during each goal; the full tables near the end.
-- **No club crests, broadcast footage or press photos** unless the user has the rights. The engine draws coloured badges and cartoon portraits instead.
+- **No club crests, broadcast footage or press photos** unless the user has the rights. For a real clip at the start, see "Which clip" in [references/toon-3d.md](references/toon-3d.md). The engine draws coloured badges and cartoon portraits instead.
 - **Something on screen from the first half-second** of every section. An empty pitch reads as a broken video.

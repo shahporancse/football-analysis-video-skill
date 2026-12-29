@@ -5,6 +5,7 @@
 """
 import cv2, functools
 from film import *
+import opening as O
 HERE = os.path.dirname(os.path.abspath(__file__)); V = json.load(open(os.path.join(HERE, 'voice.json')))
 RED, YEL, WHT, BLU = '#ff4d5e', '#ffd21f', '#ffffff', '#5cc8ff'
 END = 49.8
@@ -61,6 +62,7 @@ def still(): c = tvcam(T1); k = dict(lod=80, turf=(c.at[0], c.at[2], 13, 1.8)); 
 
 
 def p_clip(u, t):
+    if O.ON: T = T1 - .55 * (1 - u / C1); c = tvcam(T); return O.whip(rgba(draw(c, T, t, lod=80, turf=(c.at[0], c.at[2], 13, 1.8))), 1 - ss(0, .13, u))          # the real clip came before
     if u < C0:
         T = min(T1, T1 - FZ + u); return Image.fromarray(C.tv(draw(tvcam(T), T, t, tv=True, lod=80), min(u, FZ))).convert('RGBA')
     a, b, m = still(); return Image.fromarray(C.change(a, L.grade(b), m, (u - C0) / (C1 - C0))).convert('RGBA') if u < C1 else None
@@ -258,6 +260,7 @@ CAPY = {p_kick: 470, p_net: 1560, p_clip: 1640, p_drop: 1640, p_shirt: 1500, p_e
 
 
 def frame(t, caps=True):
+    if t < 0: return O.picture(t + O.PRE).convert('RGB')
     i = max(k for k in range(len(CUTS)) if t >= CUTS[k][0] - 1e-6); s, f = CUTS[i]; im = f(t - s, t)
     if caps and f not in (p_cards, p_flash):
         for j, r in enumerate(V):
@@ -275,5 +278,5 @@ if __name__ == '__main__':
     if sys.argv[1] == 'sheet': sheet(sys.argv[2], [float(x) for x in sys.argv[3:]])
     else:
         k, n, d = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; os.makedirs(d, exist_ok=True)
-        for i in range(k, round(END * FPS), n):
-            if not os.path.exists(f'{d}/{i:05d}.jpg'): frame(i / FPS + 1e-4).save(f'{d}/{i:05d}.jpg', quality=96, subsampling=0)
+        for i in range(k, round((END + O.PRE) * FPS), n):          # with a real clip the pictures start O.PRE seconds before film time 0
+            if not os.path.exists(f'{d}/{i:05d}.jpg'): frame(i / FPS - O.PRE + 1e-4).save(f'{d}/{i:05d}.jpg', quality=96, subsampling=0)

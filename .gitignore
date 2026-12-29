@@ -12,3 +12,5 @@ build_*/
 research/
 # rendered pictures of the realistic 3D look
 raw/
+# the real clip at the start of the example film; clip.json says where it is from
+skills/football-analysis-video/toon3d/example-three-chances/clip.mp4

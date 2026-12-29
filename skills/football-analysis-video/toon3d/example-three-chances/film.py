@@ -7,7 +7,7 @@ from rig import *
 from stage import *
 import moves as M
 from moves import IX
-import look2d as L, clip3d as C
+import look2d as L, clip3d as C, functools
 W, H, FPS = 1080, 1920, 30
 rad = math.radians
 turn = lambda ax, a: _axis(ax, a)

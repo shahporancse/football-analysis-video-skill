@@ -86,13 +86,25 @@ img, mask, _ = S.shoot(cam, players)                                   # players
 frame = change(still, img, mask, u)                                    # u = 0 all clip ... 1 all 3D
 ```
 
-1. Clip runs 0.3 to 0.5 s, then stands still for a quarter of a second.
+1. The clip runs 1 to 2 s, then stands still for a sixth of a second. The person the video is about is in the very first picture, with name or number readable, and in the middle when it stops.
 2. `change` over about 0.6 s: the players turn first, then a ring of grass-coloured strokes opens to the edges.
 3. 3D stands still for a moment in the same pose, then the camera moves. That is when the viewer sees it is a real place.
 
 `match_camera` returns how far off it is, in pixels. Above about 6, one of the points is wrong. With few lines in the picture, place the camera by eye instead: the change hides small differences, but not a player of the wrong size.
 Going back, cut from 3D to the clip on the same thing in the same place, such as the ball in the net. No effect needed.
-**Only a clip the user has the right to publish.** Without one, open on the 3D picture; `tv()` makes one of our own pictures look like television, for tests only.
+`example-three-chances/opening.py` does all of it: `clip.json` holds the link, the licence, the moment and where the upright picture looks (`x`, which follows the man); the video goes next to it as `clip.mp4`. It draws the same men in the kit of **that** match, changes, pulls back and whips over to the first shot of the story.
+
+### Which clip
+
+**Only a clip the user has the right to publish.** Say so once, then offer these, best first:
+
+1. The user's own recording, or a clip they bought.
+2. A video marked **Creative Commons Attribution**: on YouTube use the filter "Creative Commons", or open the description to the end. Real Madrid's own channel marks some older La Liga videos this way. Use the official channel only; fan channels often put that mark on footage that isn't theirs. Keep the link, name the channel and the licence on the picture and in the description, and say that it was edited.
+3. No clip: open on the 3D picture. `tv()` makes one of our own pictures look like television, for tests only.
+
+A mark on YouTube says what the channel allows. League or broadcaster may still hold rights and YouTube can still block or claim the video, also when the clip is short. Tell the user that before they post.
+YouTube refuses downloads to cloud servers: the user downloads the file on their own computer and adds the folder, or drops the file into the chat.
+If the clip is from another match than the story, never let voice or text say that it is this one.
 
 ## Point of view
 

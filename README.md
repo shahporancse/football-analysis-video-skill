@@ -2,7 +2,7 @@
 
 **Name a match. Claude researches it, writes the script, animates every goal and gives you the finished video.** You also get thumbnail ideas, titles and the text to post.
 
-Players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
+Players, pitch and graphics are drawn in code, so there is no AI video generation. A film can open on a second or two of a real clip that turns into the drawing, if you have the right to use it.
 
 | Start here | Learn more | For developers |
 |---|---|---|
@@ -21,9 +21,11 @@ Players, pitch and graphics are drawn in code, so there is no AI video generatio
 
 **Real Madrid 2-3 Barcelona, 23 April 2017**
 
-A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you see the goal through Marcelo's eyes, and a commentator calls it. Then Messi takes off his shirt and shows his name to a silent Madrid stand.
+**It starts with a real clip.** Messi shoots, the picture stops, and he turns into a cartoon in the same pose. Then the story of the goal: you see it through Marcelo's eyes, a commentator calls it, and Messi shows his shirt to a silent Madrid stand.
 
-The clip shows 12 seconds, with draft voices.
+This piece is 15 seconds of a 53-second Short in the **cartoon 3D look**, with draft voices.
+
+<sub>Real clip, 1.4 seconds: [Barcelona 1-2 Real Madrid, 2 April 2016](https://www.youtube.com/watch?v=O_fisnpZzI4) by Real Madrid on YouTube, marked [CC BY](https://creativecommons.org/licenses/by/3.0/) there; cropped and turned into a drawing. It is an earlier match, not the goal in the story.</sub>
 
 [Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4)
 
@@ -310,11 +312,12 @@ The examples have no voice or sound files, so they render silent.
 
 ## Credits and rights
 
-This repo contains no club crests, player photos or match footage, and isn't affiliated with any club or league. Add only images, clips and audio you have the right to publish.
+Apart from the 1.4-second clip named below, this repo contains no club crests, player photos or match footage. It isn't affiliated with any club or league. Add only images, clips and audio you have the right to publish.
 
 | What | Source and licence |
 |---|---|
 | Code | [MIT License](LICENSE) |
+| Real clip at the start of "Three chances" | [Real Madrid's YouTube channel](https://www.youtube.com/watch?v=O_fisnpZzI4), marked Creative Commons Attribution by the channel. Not covered by the MIT license. That mark is all we checked: league and broadcaster may hold rights too, so check before you use it in a video of your own |
 | Match data of Melbourne 0-1 Auckland | [SkillCorner open data](https://github.com/SkillCorner/opendata), MIT, copyright SkillCorner. Licence text next to the data |
 | Fonts Anton, Barlow, Hind Siliguri | SIL Open Font License, included next to them |
 | Player bodies in `toon3d/` and `real3d/` | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, CC0 |

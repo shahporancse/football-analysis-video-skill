@@ -163,5 +163,24 @@ class Surroundings(unittest.TestCase):
         self.assertGreater(worn[..., 0].mean(), new[..., 0].mean())        # browner
 
 
+class RealClip(unittest.TestCase):
+    """The real clip in front of the example film: credited, short, and not in the repository."""
+    def test_named_and_short(self):
+        import json
+        folder = os.path.join(os.path.dirname(clip3d.__file__), 'example-three-chances')
+        with open(os.path.join(folder, 'clip.json'), encoding='utf-8') as fh:
+            c = json.load(fh)
+        self.assertTrue(1 <= c['to'] - c['from'] <= 3)
+        self.assertTrue(c['link'].startswith('https://') and 'CC BY' in c['credit'] and 'Creative Commons' in c['licence'])
+        self.assertEqual([t for t, _ in c['x']], sorted(t for t, _ in c['x']))
+        self.assertTrue(all(0 <= x <= 1 for _, x in c['x']))
+
+    def test_hoops_go_round_the_shirt(self):
+        im = kits.shirt(kits.KITS['barcelona-2016'], '', 0)
+        col = lambda y: im.getpixel((kits.TW + 40, int(kits._y(y))))
+        self.assertGreater(col(.10)[0], 120)        # red band
+        self.assertLess(col(.20)[0], 60)            # blue between two bands
+
+
 if __name__ == '__main__':
     unittest.main()
