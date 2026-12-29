@@ -1,10 +1,10 @@
 """Screen-space broadcast graphics."""
-import math, functools, re
+import math, functools
 from PIL import Image, ImageDraw
 from config import CFG, FEED, HOME, AWAY, TOPIC, say
 from engine import *
 from engine import _rgb
-from timeline import ease, lerp, fade, rounded_panel
+from timeline import ease, fade
 
 @functools.lru_cache(maxsize=4096)
 def shrink(f, text, width):
@@ -271,7 +271,6 @@ def table_panel(img, st, o):
 
 def endcard(img, st, o):
     a = fade(st, o, 0.5, 0.01)
-    k = ease((st - o['t0']) / 0.6)
     img.alpha_composite(Image.new('RGBA', (W, H), (8, 10, 18, int(200 * a))))
     d = ImageDraw.Draw(img)
     put_text(d, (W / 2, 150), 'WHO WAS YOUR MAN OF THE MATCH?', font(ANTON, 76), (255, 255, 255, int(255 * a)), 'mm', 4, (0, 0, 0))

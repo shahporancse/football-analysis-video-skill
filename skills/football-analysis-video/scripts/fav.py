@@ -5,6 +5,8 @@
   fav.py reference <link or file> --out <folder>  sheets of frames from a video to learn from (--every, --from, --to)
   fav.py research "Arsenal vs Man Utd" --out <match>/research   YouTube videos about one match, their transcripts, preview pictures and free photos (--date 2026-12-20, --photos "Name, Name")
   fav.py topics <channel links> --out <folder>    which videos of other channels beat their usual views (--min 2, --last 40, --shorts)
+  fav.py data       --match <folder> --file <events> [--about <line-ups>]   real passes into <folder>/data/; with --frames <tracking> --from 63:38 --to 63:47 the positions of one move
+  fav.py positions  --picture <frame> --points <points.json> --out <folder>   metres from one picture of the match
   fav.py check      --match <folder>              facts, timings and overlays that would go wrong on screen
   fav.py list       --match <folder> [--format F]    sections with their start times and lengths
   fav.py still      --match <folder> [--format F] --part 3 --at 4.5,9 [--out stills]
@@ -32,6 +34,7 @@ In the flat look, `still` takes seconds of film and no --part, the storyboard is
 Match commands write to <folder>/out/.
 """
 import argparse, glob, hashlib, json, os, shutil, subprocess, sys
+import folders  # puts find/, story/, draw/ ... on the path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHUNK = 150  # frames per render job
@@ -132,9 +135,11 @@ def flat(args, out):
         save_times(args, out)
         flat_package(args, out)
     if args.cmd == 'check' and code in (0, 2):      # 2: the film is fine but a frame has a problem
-        import openings, readthrough
+        import highlights, openings, readthrough
         film = times(args, out)
-        for m in openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long') + copied(args, film):
+        with open(file, encoding='utf-8') as fh:
+            seen = highlights.flat(json.load(fh))
+        for m in seen + openings.problems(settings(args), openings.spoken(film), args.format) + readthrough.problems(film, args.format == 'long') + copied(args, film):
             print('  warning:', m)
     return code
 
@@ -510,6 +515,18 @@ def main():
     s.add_argument('--date', help='day of the match, 2026-12-20: keeps earlier meetings out')
     s.add_argument('--videos', type=int, default=6, help='how many transcripts to get')
     s.add_argument('--photos', default='', help='people and places to find free photos of, comma-separated')
+    d = sub.add_parser('data')
+    d.add_argument('--match', required=True)
+    d.add_argument('--file', help='SkillCorner dynamic events (.csv) or StatsBomb events (.json)')
+    d.add_argument('--about', help="the provider's match file with the line-ups (SkillCorner)")
+    d.add_argument('--frames', help='SkillCorner tracking (.jsonl): real positions of a short piece, with --from and --to')
+    d.add_argument('--from', dest='start', help='match clock, such as 63:38')
+    d.add_argument('--to', dest='end')
+    d.add_argument('--half', type=int, choices=[1, 2, 3, 4], help='only needed in stoppage time of the first half')
+    q = sub.add_parser('positions')
+    q.add_argument('--picture', required=True, help='one frame of the match')
+    q.add_argument('--points', required=True, help='JSON with the pixels of pitch points and of the players\' feet; see references/data.md')
+    q.add_argument('--out', required=True)
     t = sub.add_parser('topics')
     t.add_argument('source', nargs='+', help='YouTube channel links or @names, or a JSON file with channel, title and views of each video')
     t.add_argument('--out', required=True)
@@ -554,6 +571,12 @@ def main():
     if args.cmd == 'research':
         import research
         return research.run(args.teams, args.out, args.date, None, args.videos, [n.strip() for n in args.photos.split(',') if n.strip()])
+    if args.cmd == 'data':
+        import matchdata
+        return matchdata.run(os.path.abspath(args.match), args.file, args.about, args.frames, args.start, args.end, args.half)
+    if args.cmd == 'positions':
+        import positions
+        return positions.run(args.picture, args.points, args.out)
     if args.cmd == 'topics':
         import topics
         return topics.run(args.source, args.out, args.last, args.min, args.shorts)
@@ -581,7 +604,7 @@ def main():
     os.environ['VERT'] = '0' if args.format == 'long' else '1'
     os.environ['FEED'] = '1' if args.format == 'feed' else '0'
     os.environ.setdefault('VZOOM', '0.56')
-    paths = [HERE, args.match]
+    paths = folders.ALL + [args.match]
     sys.path[:0] = paths
     os.environ['PYTHONPATH'] = os.pathsep.join(paths + [os.environ.get('PYTHONPATH', '')]).rstrip(os.pathsep)
     os.makedirs(out, exist_ok=True)

@@ -3,9 +3,26 @@
 A million views is a normal day for a big channel and a sensation for a small one. So every video is compared with the
 median of its own channel, and the ones far above it are worth learning from.
 """
-import json, os, re, statistics, subprocess, sys, time
+import json, os, re, statistics, subprocess, sys, time, urllib.request
 
 SETTLED = 7     # days: before that a video is still collecting its views
+
+
+def shorts_views(html):
+    """{video id: views} from a channel's Shorts page. yt-dlp lists Shorts without views; the page says them in words: "3.4 thousand views"."""
+    size, out = {'': 1, 'thousand': 1e3, 'million': 1e6, 'billion': 1e9}, {}
+    m = re.search(r'var ytInitialData = (\{.*?\});</script>', html, re.S)
+    todo = [json.loads(m[1])] if m else []
+    while todo:
+        x = todo.pop()
+        if isinstance(x, dict) and 'shortsLockupViewModel' in x:
+            x = x['shortsLockupViewModel']
+            v = re.search(r', (?:([\d.,]+)(?: (thousand|million|billion))?|No) views?(?:\W|$)(?!.* views?(?:\W|$))', x.get('accessibilityText') or '')
+            if v:
+                out[str(x.get('entityId')).replace('shorts-shelf-item-', '')] = round(float(v[1].replace(',', '')) * size[v[2] or '']) if v[1] else 0
+        elif isinstance(x, (dict, list)):
+            todo += x.values() if isinstance(x, dict) else x
+    return out
 
 
 def fetch(link, last, shorts):
@@ -25,6 +42,16 @@ def fetch(link, last, shorts):
         print(f'warning: could not read {link}: {(p.stderr.strip().splitlines() or ["no answer"])[-1]}')
         return []
     d = json.loads(p.stdout)
+    if shorts and not any(e.get('view_count') for e in d.get('entries') or [] if e):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(link + '?hl=en', headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'en-US'}), timeout=40) as r:
+                views = shorts_views(r.read().decode('utf-8', 'replace'))
+        except OSError as e:
+            views = {}
+            print(f'warning: no views for {link}: {e}')
+        for e in d.get('entries') or []:
+            if e and e.get('id') in views:
+                e['view_count'] = views[e['id']]
     return [{'channel': d.get('channel') or link, 'title': e.get('title'), 'views': e.get('view_count'), 'seconds': e.get('duration'), 'time': e.get('timestamp'), 'url': e.get('url')}
             for e in d.get('entries') or [] if e and e.get('live_status') not in ('is_live', 'is_upcoming')]
 
@@ -60,7 +87,9 @@ def write(ranked, thin, least):
         name = f"[{clean(v['title'])}]({v['url']})" if v.get('url') else clean(v['title'])
         length = f"{int(v['seconds'] // 60)}:{int(v['seconds'] % 60):02d}" if v.get('seconds') else ''
         out.append(f"| {v['times']:.1f}x | {short(v['views'])} | {age} | {length} | {name} | {clean(v['channel'])} |")
-    if not hits:
+    if not ranked:
+        out.append('\nYouTube gave no view counts for enough videos, so nothing can be compared. This does not mean that nothing worked. Try again later, or pass a JSON file.')
+    elif not hits:
         out.append(f'\nNothing reached {least:g} times the usual views. Add channels, or lower --min.')
     channels = {v['channel']: v['usual'] for v in ranked}
     out += ['', '## The channels', ''] + [f'- {clean(c)}: usually {short(u)}, {sum(v["channel"] == c for v in ranked)} videos, {sum(v["channel"] == c for v in hits)} far above it' for c, u in channels.items()]

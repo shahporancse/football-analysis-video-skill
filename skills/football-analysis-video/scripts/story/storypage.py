@@ -8,6 +8,7 @@ Everything is read from the scenes themselves, so the page and the finished vide
 Sections without "board" are cut at the ends of sentences into shots of 4 to 9 seconds.
 """
 import html, json, math, os, re, subprocess
+import highlights
 
 E = html.escape
 SIZE = {'long': (960, 540), 'short': (450, 800), 'feed': (480, 600), 'square': (560, 560)}
@@ -121,7 +122,6 @@ def camera(sc, a, b):
 
 def moves(sc, a, b, film):
     """Ball, runs, poses and marks between two scene times. `film` turns scene time into the clock of the video."""
-    from engine import PLAYERS
     notes, inside = [], lambda t: a <= t < b
     if not sc.show_players:
         return []
@@ -532,7 +532,7 @@ def write(cfg, film, short, folder, src, short_src):
     ask = 'Say okay, or name the shot numbers to change. ' + (f'No voice is paid for until you say okay ({", ".join(draft)}).' if draft else 'Changing a spoken line means recording that one scene again.')
     marks = ''.join(f'<li><b>{"Dashed " if d else ""}{c}{" "}{dict(tag="label", pulse_tag="beating label", xmark="cross", eye="eye line", ghost="faded player", measure="distance").get(t, t)}:</b> {MEANING[t]}</li>' for t, c, d in film['marks'])
     size = {'long': '1920 x 1080', 'short': '1080 x 1920', 'feed': '1080 x 1350', 'square': '1080 x 1080'}
-    guesses = ''.join(f'<li>{E(g)}</li>' for g in cfg.get('guesses', []))
+    guesses = ''.join(f'<li>{E(g)}</li>' for g in cfg.get('guesses', []) + highlights.facts(highlights.listing(cfg)))
     links_ = cfg.get('sources') or []
     look = f"""<div><h3>Picture</h3><ul><li>{size[film['kind']]}{" and " + size[short['kind']] + " for the Short" if short else ""}, {FPS} frames a second.</li><li>A real-size pitch, 105 x 68 m, under floodlights. The grass is striped every 5 m.</li><li>Players are drawn a little larger than life in wide shots, so that they can always be found.</li>
 <li>One idea at a time. A mark comes in when the voice says it (a third of a second) and leaves when the next idea starts.</li><li>Runs are 4 to 8 m a second, passes 15 to 20, shots 25 and more.</li><li>A new scene starts with a quick wipe. Inside a scene the camera moves slowly and never shakes.</li></ul>
@@ -541,7 +541,7 @@ def write(cfg, film, short, folder, src, short_src):
 """ if stadium_look else ''
     rules = f"""<section class=band><div class=in><h2>{'Look and sound, the same in every shot' if stadium_look else 'Order of work and sources'}</h2><div class=two>
 {look}<div><h3>Order of work</h3><ol><li>Study at least five other videos on the same subject</li><li>Script</li><li>This page, until you say okay</li><li>Two or three test lines, then the voice, one scene at a time</li><li>Long video and Short</li><li>Thumbnail, title, description and the time to post</li></ol></div>
-<div><h3>Where the facts come from</h3><ul>{''.join(f'<li>{E(re.sub(r" [(]https?://[^)]*[)]", "", str(x)))}</li>' for x in links_)}</ul>{'<h3>Our guesses</h3><ul>' + guesses + '</ul>' if guesses else ''}</div></div></div></section>"""
+<div><h3>Where the facts come from</h3><ul>{''.join(f'<li>{E(re.sub(r" [(]https?://[^)]*[)]", "", str(x)))}</li>' for x in links_ + highlights.confirmed(cfg))}</ul>{'<h3>Our guesses</h3><ul>' + guesses + '</ul>' if guesses else ''}</div></div></div></section>"""
     page = f"""<!DOCTYPE html>
 <html lang="{cfg.get('language', 'en')}"><head><meta charset=utf-8><title>{E(name)} storyboard</title>
 <meta name="claude:search" content="Storyboard of a football analysis video: every shot with pictures, voice line, camera, animation, sound, captions and timing, plus a character sheet of the players. A dark green page like a football pitch, with buttons to play the sound of each shot.">

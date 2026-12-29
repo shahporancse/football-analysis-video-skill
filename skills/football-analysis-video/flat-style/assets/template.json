@@ -93,6 +93,7 @@
    "title": "The line steps up, the ball is free",
    "attack": "right",
    "score": [1, 1],
+   "checked": { "scorer": "", "into": "", "post": "", "beaten": [], "seen": "", "guess": [] },
    "camera": { "on": "ball", "view": 62 },
    "ball": "home.6",
    "names": "key",

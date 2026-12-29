@@ -1,5 +1,5 @@
 """Scene runtime: tracks, ball, time-warp, overlays, HUD, frame rendering."""
-import os, math, json, functools
+import os, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageChops
 from config import say
@@ -174,7 +174,7 @@ class Scene:
         tt = min(t, cur['t1'])
         s = (tt - cur['t0']) / max(1e-6, cur['t1'] - cur['t0'])
         a = self._resolve(cur['a'], cur['t0']); b = self._resolve(cur['b'], cur['t1'])
-        se = s if cur['peak'] > 0.5 else 1 - (1 - s) ** 1.6  # ground passes decelerate
+        se = s if cur['peak'] > 0.5 or cur.get('even') else 1 - (1 - s) ** 1.6  # ground passes decelerate
         x, y = lerp(a[0], b[0], se), lerp(a[1], b[1], se)
         z = lerp(cur.get('za', 0), cur.get('zb', 0), s) + 4 * cur['peak'] * s * (1 - s)
         return x, y, z

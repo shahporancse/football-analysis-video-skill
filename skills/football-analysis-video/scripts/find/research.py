@@ -3,6 +3,7 @@
 It collects; it does not decide what is true. Line-ups, stats and match reports come from a web search, see references/research.md.
 """
 import datetime as dt, html, io, json, os, re, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
+from folders import ASSETS
 from reference import INSTALL
 from topics import short
 
@@ -157,7 +158,7 @@ def frames(videos, path):
     """Three preview pictures of each video in one sheet: enough to see which kit each side wore."""
     from PIL import Image, ImageDraw
     from PIL import ImageFont
-    fnt = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'fonts', 'BarlowCondensed-Bold.ttf'), 26)
+    fnt = ImageFont.truetype(os.path.join(ASSETS, 'fonts', 'BarlowCondensed-Bold.ttf'), 26)
     rows = []
     for v in videos:
         pics = [fetch(f"https://i.ytimg.com/vi/{v['id']}/{n}.jpg", 1) for n in ('hqdefault', 'hq1', 'hq2', 'hq3')]

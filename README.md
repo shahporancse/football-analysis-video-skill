@@ -4,7 +4,9 @@
 
 Players, pitch and graphics are drawn in code, so there is no AI video generation and no broadcast footage.
 
-[Videos](#videos) · [Quick start](#quick-start) · [Four looks](#four-looks) · [What you get](#what-you-get) · [How it works](#how-it-works) · [What you need](#what-you-need) · [For developers](#for-developers) · [Limits](#limits) · [Credits and rights](#credits-and-rights)
+| Start here | Learn more | For developers |
+|---|---|---|
+| [Videos](#videos)<br>[Quick start](#quick-start)<br>[What you need](#what-you-need) | [What you get](#what-you-get)<br>[Four looks](#four-looks)<br>[Real match data](#real-match-data)<br>[How it works](#how-it-works) | [The code](#the-code)<br>[Limits](#limits)<br>[Credits and rights](#credits-and-rights) |
 
 ## Videos
 
@@ -24,6 +26,23 @@ A 50-second Short in the **cartoon 3D look**: a frozen moment turns into 3D, you
 The clip shows 12 seconds, with draft voices.
 
 [Code of the film](skills/football-analysis-video/toon3d/example-three-chances) · [Test in the realistic 3D look](demo/three-chances-real3d.mp4)
+
+</td>
+</tr>
+</table>
+
+### New: real match data
+
+<table>
+<tr>
+<td width="400"><a href="demo/match-data.mp4"><img src="demo/match-data.gif" width="380" alt="A passing network, a heat map and a goal at its recorded positions"></a></td>
+<td>
+
+**Melbourne Victory 0-1 Auckland FC, A-League, 2024-25**
+
+Who passed to whom, where the scorer had the ball, and the goal with every player where he really stood. 42 seconds, with a draft voice.
+
+[How to use it](#real-match-data)
 
 </td>
 </tr>
@@ -53,6 +72,7 @@ The clip shows 12 seconds, with draft voices.
 | Video | Made with |
 |---|---|
 | Three chances to stop Messi | This skill, cartoon 3D look. The test clip is in the realistic 3D look |
+| Melbourne 0-1 Auckland | This skill, stadium look, with SkillCorner open data. Faces and hair are invented |
 | Arsenal 3-2 Man United, Chelsea 3-0 Liverpool (long videos and Shorts) | This skill, stadium look |
 | Arsenal 2-4 Real Madrid in Bangla (wide and vertical) | This skill, flat look |
 | Three goals, whose fault? | Our earlier browser version of the 3D look; its player bodies are the ones in `toon3d/` |
@@ -128,6 +148,36 @@ Say more and you get exactly that:
 
 **Name the language** and voice, captions and on-screen text follow it. Bangla and most European languages work in every look. For Arabic, Urdu, Hindi, Chinese, Japanese and most others, Claude uses the flat look, which downloads the right font by itself and writes right to left where needed.
 
+## What you need
+
+| For | Install |
+|---|---|
+| Everything | Python 3.10+, [ffmpeg](https://ffmpeg.org/download.html), `pip install -r skills/football-analysis-video/scripts/requirements.txt` |
+| Cartoon 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-toon3d.txt`. Linux or Windows; no graphics card needed |
+| Realistic 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-real3d.txt`, with Python 3.13. No graphics card needed, but it takes time |
+| Flat look | [Node.js](https://nodejs.org) 22+ and Google Chrome. The first run downloads its fonts and video tools through npm |
+| Free draft voice | `pip install kokoro-onnx`: English, Spanish, French, Italian, Portuguese and Hindi |
+| Final voice and sound | The ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works if it gives word timings |
+| Thumbnail | Google Nano Banana (in Gemini), with the prompt Claude gives you. Or `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13) to render it in 3D |
+| YouTube reference videos | yt-dlp, which needs Python 3.11+ |
+
+Without a voice tool you still get storyboards and silent videos.
+
+## What you get
+
+| | |
+|---|---|
+| **Analysis** | Every goal explained: why the space was there, whose mistake it was, and what he should have done. Freeze-frames, passing lanes, shape changes, shot map and expected goals, with the source named |
+| **Picture** | Every player with name and number, in the kit colours they really wore, bending, turning and jumping like players |
+| **Storyboard page** | Every shot with pictures, voice, camera and timing, for you to approve before anything slow or paid happens |
+| **Checks** | Wrong scores, offside passes, impossible sprints and claims to verify. Each goal is compared with what the highlights show: who scored, off which post, past whom. Then the size, length and sound of the finished file |
+| **Ready to post** | Up to three thumbnail ideas with prompts, three titles, description with chapters and sources, hashtags, a pinned comment and the best time to post |
+| **After the upload** | Where viewers left, down to the words, and a notebook of what each video taught |
+
+![Three thumbnail ideas](demo/thumbnail.jpg)
+
+*Thumbnails rendered in 3D by the skill itself. The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views. No thumbnail can promise views.*
+
 ## Four looks
 
 Say the name of a look in your prompt. Without one, Claude uses stadium.
@@ -162,24 +212,28 @@ Say the name of a look in your prompt. Without one, Claude uses stadium.
 
 </details>
 
-## What you get
+## Real match data
+
+Without data, Claude rebuilds positions from match reports. With a data file it shows what was measured:
 
 | | |
 |---|---|
-| **Analysis** | Every goal explained: why the space was there, whose mistake it was, and what he should have done. Freeze-frames, passing lanes, shape changes, shot map and expected goals, with the source named |
-| **Picture** | Every player with name and number, in the kit colours they really wore, bending, turning and jumping like players |
-| **Storyboard page** | Every shot with pictures, voice, camera and timing, for you to approve before anything slow or paid happens |
-| **Checks** | Wrong scores, offside passes, impossible sprints, claims to verify, and the size, length and sound of the finished file |
-| **Ready to post** | Up to three thumbnail ideas with prompts, three titles, description with chapters and sources, hashtags, a pinned comment and the best time to post |
-| **After the upload** | Where viewers left, down to the words, and a notebook of what each video taught |
+| **Heat map** | Where a player or a team had the ball, with the number of touches and the share in each third |
+| **Passing network** | The eleven at their average positions, with a thicker line for more passes. It stops at the first substitution, so no place mixes two players |
+| **Real positions** | A move or a goal replayed from tracking data, or players measured in metres from one picture of the main camera |
 
-![Three thumbnail ideas](demo/thumbnail.jpg)
+![A passing network, one pair lit up, a heat map, and a goal at its recorded positions](demo/match-data.jpg)
 
-*Thumbnails rendered in 3D by the skill itself. The style comes from a look at 36 football analysis videos with 100,000 to 1.3 million views. No thumbnail can promise views.*
+| Say | You need |
+|---|---|
+| `Use this data file: a passing network for the first half and a heat map of the scorer.` | A file from SkillCorner or StatsBomb, or your own count as a small table |
+| `Measure where everybody stood in this picture.` | One sharp frame from the main camera |
+
+**There is no free, licensed passing or tracking data for current top-league matches.** [SkillCorner](https://github.com/SkillCorner/opendata) gives away a few A-League matches under the MIT licence. [StatsBomb's open data](https://github.com/statsbomb/open-data) has many older matches, but not for videos that earn money. The skill warns you about that, and never draws a heat map or a network from a guess. More in the [data guide](skills/football-analysis-video/references/data.md).
 
 ## How it works
 
-1. **Facts.** Claude finds reports, line-ups, kits and stats, and checks each goal in two match reports.
+1. **Facts.** Claude finds reports, line-ups, kits and stats, and checks each goal in two match reports and in the highlights.
 2. **Other videos.** It studies how at least five similar YouTube videos open and explain.
 3. **Script.** It writes its own commentary around one tactical idea.
 4. **Storyboard page**, with a free voice. **You say okay or name the shots to change.** Nothing has cost anything yet.
@@ -203,32 +257,40 @@ Download only videos you have permission to use; YouTube's terms restrict downlo
 
 </details>
 
-## What you need
+## The code
 
-| For | Install |
-|---|---|
-| Everything | Python 3.10+, [ffmpeg](https://ffmpeg.org/download.html), `pip install -r skills/football-analysis-video/scripts/requirements.txt` |
-| Cartoon 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-toon3d.txt`. Linux or Windows; no graphics card needed |
-| Realistic 3D look | `pip install -r skills/football-analysis-video/scripts/requirements-real3d.txt`, with Python 3.13. No graphics card needed, but it takes time |
-| Flat look | [Node.js](https://nodejs.org) 22+ and Google Chrome. The first run downloads its fonts and video tools through npm |
-| Free draft voice | `pip install kokoro-onnx`: English, Spanish, French, Italian, Portuguese and Hindi |
-| Final voice and sound | The ElevenLabs connector in Claude, with credits on your account ([sign up here](https://try.elevenlabs.io/syfa7uhbvs8u), referral link). Another text-to-speech tool works if it gives word timings |
-| Thumbnail | Google Nano Banana (in Gemini), with the prompt Claude gives you. Or `pip install bpy` ([Blender](https://www.blender.org) as a Python package, for Python 3.13) to render it in 3D |
-| YouTube reference videos | yt-dlp, which needs Python 3.11+ |
+```text
+skills/football-analysis-video/
+├── SKILL.md            the workflow Claude follows
+├── references/         guides Claude opens when it needs them
+├── scripts/            the stadium look
+│   ├── fav.py          the one command for everything below and for the flat look
+│   ├── find/           match videos, reports, topics, reference videos, match data, positions
+│   ├── story/          opening lines, the script on one page, the storyboard page
+│   ├── draw/           pitch, players, camera, graphics, stats, heat maps, passing networks
+│   ├── sound/          draft voice, mix
+│   ├── review/         facts, goals against the highlights, the finished file
+│   └── publish/        thumbnails, titles, description
+├── flat-style/         the flat look
+├── toon3d/             the cartoon 3D look, with a finished 50-second film
+├── real3d/             the realistic 3D look for Blender, with three scenes of the same film
+├── assets/             fonts and the starter match
+└── examples/           three real matches to learn from
+demo/                   the clips and pictures on this page
+tests/                  python -m unittest discover tests · node --test tests/flat-style.test.mjs
+```
 
-Without a voice tool you still get storyboards and silent videos.
-
-## For developers
-
-<details open>
+<details>
 <summary><b>Run it without Claude</b></summary>
 
 ```bash
 cd skills/football-analysis-video
+python scripts/fav.py --help                                                           # every command
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united               # PDF of all 21 sections
 python scripts/fav.py storyboard --match examples/arsenal-3-2-man-united --format tiktok
-python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
 python scripts/fav.py page --match examples/arsenal-3-2-man-united                     # the storyboard as a web page
+python scripts/fav.py storyboard --match examples/arsenal-2-4-real-madrid-bangla       # the flat look
+python scripts/fav.py render --match examples/melbourne-0-1-auckland-data              # heat map, passing network and real positions
 python scripts/fav.py new my-match                                                     # start your own, or add --style flat
 python scripts/fav.py render --match my-match --format shorts                          # the video, its thumbnail and the text to post
 python toon3d/example-three-chances/shots.py sheet out.jpg 0.9 14.6 17.6 36.1          # the cartoon 3D look
@@ -239,26 +301,10 @@ The examples have no voice or sound files, so they render silent.
 
 </details>
 
-```text
-skills/football-analysis-video/
-├── SKILL.md         the workflow Claude follows
-├── references/      guides: looks, platforms, languages, research, script, audio, publishing, review
-├── scripts/         the stadium look, and fav.py, the one command for the stadium and flat looks
-├── flat-style/      the flat look
-├── toon3d/          the cartoon 3D look, with a finished 50-second film
-├── real3d/          the realistic 3D look for Blender, with three scenes of the same film
-├── assets/          fonts and the starter match
-└── examples/        two real matches to learn from
-demo/                the clips and pictures above
-tests/
-```
-
-Run the tests with `python -m unittest discover tests` and `node --test tests/flat-style.test.mjs`.
-
 ## Limits
 
-- **Positions are rebuilt** from match reports. There is no real tracking data, no heat maps and no passing networks.
-- **Only in the stadium look:** the five steps, rewind and fix, the shot map, stats and the tactics boards.
+- **Without a data file, positions are rebuilt** from match reports, and there is no heat map or passing network. For current top-league matches no free file exists.
+- **Only in the stadium look:** the five steps, rewind and fix, the shot map, heat maps, passing networks, stats and the tactics boards.
 - **The two new 3D looks** don't run through `fav.py` yet. Claude writes their shots in Python, as in the examples.
 - **You upload.** Claude gives you the files and the text to paste.
 
@@ -269,11 +315,12 @@ This repo contains no club crests, player photos or match footage, and isn't aff
 | What | Source and licence |
 |---|---|
 | Code | [MIT License](LICENSE) |
+| Match data of Melbourne 0-1 Auckland | [SkillCorner open data](https://github.com/SkillCorner/opendata), MIT, copyright SkillCorner. Licence text next to the data |
 | Fonts Anton, Barlow, Hind Siliguri | SIL Open Font License, included next to them |
 | Player bodies in `toon3d/` and `real3d/` | [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets, CC0 |
 | Recorded movement | The data used in this project was obtained from [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu). The database was created with funding from NSF EIA-0196217 |
 | Downloaded by the flat look, not in this repo | Noto fonts (SIL Open Font License), [HyperFrames](https://www.npmjs.com/package/hyperframes) (Apache 2.0), [GSAP](https://gsap.com/standard-license) (its own free licence) |
-| Voices and sounds in the demos | [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u), or the free model Kokoro in "Three chances". Not covered by the MIT license |
+| Voices and sounds in the demos | [ElevenLabs](https://try.elevenlabs.io/syfa7uhbvs8u), or the free model Kokoro in "Three chances" and "Real match data". Not covered by the MIT license |
 
 **Sources of the facts**
 

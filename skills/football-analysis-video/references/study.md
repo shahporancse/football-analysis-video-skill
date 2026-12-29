@@ -46,6 +46,25 @@ Then three lines: what nearly all of them do (do it too), what only the best one
 
 Look at the goals in the highlights before anything is animated: the side of the corner, which foot, who passed to whom, the goalkeeper's shirt, hair that stands out. Reports leave such things out, and viewers who saw the match notice at once.
 
+Then fill in `checked` for each goal in `match.json` (in the flat look: in the scene that shows the goal):
+
+```json
+"checked": {"scorer": "palmer", "into": "left", "post": "left", "beaten": ["kerkez"], "with": [["vandijk", "rogers"]],
+            "seen": "https://youtu.be/... 7:53", "guess": []}
+```
+
+| Field | What to look for |
+|---|---|
+| `scorer` | Who touched it last |
+| `into` | `left`, `middle` or `right` half of the goal, **as the attackers see it** |
+| `post` | `left`, `right` or `bar`, only if it hit one first |
+| `beaten` | The defenders who lost him, or `"none"` |
+| `with` | Who stood next to whom, when that matters for the explanation |
+| `seen` | The video and the moment where you looked |
+| `guess` | The fields the highlights don't show clearly. They become "we think" in the voice-over |
+
+`check` compares this with the drawn goal: the last man on the ball, the post, the side, the marker next to his man, whose eyes the viewer looks through and whom the fix moves. If you couldn't watch the highlights, leave `checked` empty and tell the user: the warning is then the truth.
+
 ## What the first round showed (December 2026)
 
 - Nearly every one gives the result or the situation in the first sentence, then what is surprising, then one question. See [openings.md](openings.md).

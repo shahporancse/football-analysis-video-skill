@@ -3,8 +3,8 @@ import functools, json, os, random, subprocess, unicodedata
 from PIL import Image, ImageDraw, ImageOps
 from config import AUDIO, CFG, PHOTOS, say
 from engine import *
-from hud import badge, put_text
-from stats import add_strip
+from hud import badge, put_text   # noqa: F401  badge is for the scenes that import kit
+from stats import add_strip          # noqa: F401  and so is this
 from timeline import *
 
 WHITE = (255, 255, 255); GOLD = (255, 214, 0); DARK = (10, 12, 20)

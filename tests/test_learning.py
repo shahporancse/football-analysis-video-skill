@@ -1,7 +1,8 @@
 """python -m unittest discover tests"""
-import contextlib, io, os, sys, tempfile, unittest, zipfile
+import contextlib, io, json, os, sys, tempfile, unittest, zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'skills', 'football-analysis-video', 'scripts'))
+import folders  # noqa: E402, F401
 import openings, retention, topics
 
 EN = {'home': {'name': 'ARSENAL'}, 'away': {'name': 'MAN UNITED'}, 'score': [3, 2], 'players': {'maz': {'name': 'MAZRAOUI'}}}
@@ -107,6 +108,17 @@ class Topics(unittest.TestCase):
     def test_a_formation_is_not_a_score(self):
         rows = [{'channel': 'A', 'title': t, 'views': v} for t, v in [('The new 4-1-4-1 explained', 900)] * 5 + [('Derby 2-1', 100)] * 7]
         self.assertIn('| Title has a score | 0% | 100% |', topics.write(*topics.rank(rows), 2))
+
+    def test_views_of_shorts_are_read_from_the_page(self):
+        said = ['How, he scored 2 views, 3.4 thousand views - play Short', 'B, 1.2 million views - play Short', 'C, 1,234 views - play Short', 'D, 1 view - play Short', 'E, No views - play Short', 'F']
+        page = {'a': [{'shortsLockupViewModel': {'entityId': f'shorts-shelf-item-v{i}', 'accessibilityText': t}} for i, t in enumerate(said)]}
+        self.assertEqual(topics.shorts_views(f'<script>var ytInitialData = {json.dumps(page)};</script>'), {'v0': 3400, 'v1': 1_200_000, 'v2': 1234, 'v3': 1, 'v4': 0})
+        self.assertEqual(topics.shorts_views('<html>Before you continue</html>'), {})
+
+    def test_no_views_is_not_the_same_as_no_hits(self):
+        text = topics.write([], [], 2)
+        self.assertIn('gave no view counts', text)
+        self.assertNotIn('Nothing reached', text)
 
     def test_nothing_found(self):
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):

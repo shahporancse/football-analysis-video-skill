@@ -1,6 +1,8 @@
 """Catches the mistakes that only show up on screen: wrong score, wrong players, cut-off or late graphics, clashing kits."""
 import json, math, os, re, unicodedata
 import analysis
+import highlights
+import matchdata
 import recipe
 from config import AUDIO, CFG, MATCH_DIR, TOPIC, VERT
 from engine import ANTON, PLAYERS, TEAM, font, team_of
@@ -59,6 +61,22 @@ def shots_problems():
                 out.append(f"shots: {t} goals at {', '.join(scored) or 'none'}, but the goals list says {', '.join(goals) or 'none'} (mark an own goal with \"own\": true)")
             if 'xg' in CFG and abs(analysis.xg_total(t) - CFG['xg'][i]) > 0.1:
                 out.append(f"shots: the {t} xG adds up to {analysis.xg_total(t):.2f}, not {CFG['xg'][i]}: a shot is missing or from another provider, or a second shot from the same attack needs \"rebound\": true")
+    return out
+
+
+def data_problems():
+    """Real match data needs a name on screen and a licence that allows the video."""
+    if not os.path.isdir(os.path.join(MATCH_DIR, 'data')):
+        return []
+    src, out = matchdata.source(MATCH_DIR), []
+    if not src.get('name') or not src.get('licence'):
+        out.append('data/source.json does not say where the data comes from and under which licence: {"name": "...", "licence": "...", "note": "DATA: ...", "commercial": true}')
+    elif not src.get('commercial'):
+        out.append(f"the data ({src['name']}) may not be used in a video that earns money: get permission, use other data, or keep this video private")
+    if os.path.isfile(matchdata.path(MATCH_DIR, 'events.csv')):
+        strangers = sorted({r['player'] for r in matchdata.events(MATCH_DIR)} - set(PLAYERS))
+        if strangers:
+            out.append(f"data/events.csv has players who are not in match.json: {', '.join(strangers[:12])}")
     return out
 
 
@@ -135,6 +153,9 @@ def run(more=()):
     if 'facts' in CFG:
         warnings += list(dict.fromkeys(unsourced(parts())))
     errors += shots_problems()
+    warnings += data_problems()
+    if CFG['home']['name'] != 'HOME CITY':
+        warnings += highlights.problems(goals, [p.sc for p in parts()], team_of)
     import package
     t = CFG.get('thumbnail', {}).get('short' if VERT else 'long')
     if not t:

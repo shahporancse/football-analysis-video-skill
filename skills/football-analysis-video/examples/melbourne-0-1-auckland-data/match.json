@@ -1,0 +1,413 @@
+{
+ "home": {
+  "code": "MEL",
+  "name": "MELBOURNE VICTORY",
+  "short": "MELBOURNE",
+  "kit": {
+   "shirt": "#001536",
+   "sleeve": "#001536",
+   "shorts": "#ffffff",
+   "socks": "#001536",
+   "number": "#ffffff",
+   "accent": "#1b3f8f",
+   "ui": "#5b8cff"
+  },
+  "gk": {
+   "shirt": "#f2c230",
+   "number": "#141414"
+  }
+ },
+ "away": {
+  "code": "AUC",
+  "name": "AUCKLAND FC",
+  "short": "AUCKLAND",
+  "kit": {
+   "shirt": "#ffffff",
+   "shorts": "#ffffff",
+   "socks": "#ffffff",
+   "number": "#101418",
+   "accent": "#0a7bd6",
+   "ui": "#eaf4ff"
+  },
+  "gk": {
+   "shirt": "#ff7a2f",
+   "number": "#141414"
+  }
+ },
+ "score": [
+  0,
+  1
+ ],
+ "occasion": "A-LEAGUE  ·  MELBOURNE  ·  17 MAY 2025",
+ "occasion_short": "A-LEAGUE  ·  17 MAY 2025",
+ "channel": {
+  "name": "TACTICAL BREAKDOWN",
+  "episode": "EP. 01",
+  "fascia": "TACTICAL BREAKDOWN  •  DAILY FOOTBALL ANALYSIS  •",
+  "boards": [
+   [
+    "TACTICAL BREAKDOWN",
+    "#c8102e"
+   ],
+   [
+    "MATCH ANALYSIS",
+    "#141e3c"
+   ],
+   [
+    "SUBSCRIBE",
+    "#fac800"
+   ],
+   [
+    "DAILY FOOTBALL",
+    "#0a7850"
+   ]
+  ]
+ },
+ "players": {
+  "h4": {
+   "team": "home",
+   "number": 4,
+   "name": "JACKSON",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "h5": {
+   "team": "home",
+   "number": 5,
+   "name": "HAMILL",
+   "look": [
+    0,
+    4,
+    0
+   ]
+  },
+  "h6": {
+   "team": "home",
+   "number": 6,
+   "name": "TEAGUE",
+   "look": [
+    1,
+    1,
+    0
+   ]
+  },
+  "h7": {
+   "team": "home",
+   "number": 7,
+   "name": "ARZANI",
+   "look": [
+    0,
+    0,
+    0
+   ]
+  },
+  "h8": {
+   "team": "home",
+   "number": 8,
+   "name": "MACHACH",
+   "look": [
+    0,
+    0,
+    0
+   ]
+  },
+  "h9": {
+   "team": "home",
+   "number": 9,
+   "name": "VERGOS",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "h10": {
+   "team": "home",
+   "number": 10,
+   "name": "FORNAROLI",
+   "look": [
+    1,
+    0,
+    0
+   ]
+  },
+  "h11": {
+   "team": "home",
+   "number": 11,
+   "name": "CLARISMARIO RODRIGUES",
+   "look": [
+    0,
+    4,
+    0
+   ]
+  },
+  "h14": {
+   "team": "home",
+   "number": 14,
+   "name": "VALADON",
+   "look": [
+    5,
+    1,
+    0
+   ]
+  },
+  "h16": {
+   "team": "home",
+   "number": 16,
+   "name": "INSERRA",
+   "look": [
+    1,
+    0,
+    0
+   ]
+  },
+  "h17": {
+   "team": "home",
+   "number": 17,
+   "name": "VELUPILLAY",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "h22": {
+   "team": "home",
+   "number": 22,
+   "name": "RAWLINS",
+   "look": [
+    0,
+    0,
+    0
+   ]
+  },
+  "h23": {
+   "team": "home",
+   "number": 23,
+   "name": "BADOLATO",
+   "look": [
+    5,
+    1,
+    0
+   ]
+  },
+  "h25": {
+   "team": "home",
+   "number": 25,
+   "name": "DUNCAN",
+   "gk": true,
+   "look": [
+    1,
+    0,
+    0
+   ]
+  },
+  "h27": {
+   "team": "home",
+   "number": 27,
+   "name": "PISCOPO",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "h28": {
+   "team": "home",
+   "number": 28,
+   "name": "BOS",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "a2": {
+   "team": "away",
+   "number": 2,
+   "name": "SAKAI",
+   "look": [
+    5,
+    1,
+    0
+   ]
+  },
+  "a4": {
+   "team": "away",
+   "number": 4,
+   "name": "PIJNAKER",
+   "look": [
+    0,
+    4,
+    0
+   ]
+  },
+  "a5": {
+   "team": "away",
+   "number": 5,
+   "name": "SMITH",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "a6": {
+   "team": "away",
+   "number": 6,
+   "name": "VERSTRAETE",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "a10": {
+   "team": "away",
+   "number": 10,
+   "name": "MAY",
+   "look": [
+    0,
+    0,
+    0
+   ]
+  },
+  "a11": {
+   "team": "away",
+   "number": 11,
+   "name": "FRANCOIS",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "a12": {
+   "team": "away",
+   "number": 12,
+   "name": "PAULSEN",
+   "gk": true,
+   "look": [
+    1,
+    0,
+    0
+   ]
+  },
+  "a14": {
+   "team": "away",
+   "number": 14,
+   "name": "GILLION",
+   "look": [
+    5,
+    1,
+    0
+   ]
+  },
+  "a15": {
+   "team": "away",
+   "number": 15,
+   "name": "DE VRIES",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "a17": {
+   "team": "away",
+   "number": 17,
+   "name": "ELLIOTT",
+   "look": [
+    5,
+    4,
+    0
+   ]
+  },
+  "a21": {
+   "team": "away",
+   "number": 21,
+   "name": "RANDALL",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "a22": {
+   "team": "away",
+   "number": 22,
+   "name": "BRIMMER",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  },
+  "a23": {
+   "team": "away",
+   "number": 23,
+   "name": "HALL",
+   "look": [
+    1,
+    4,
+    0
+   ]
+  },
+  "a25": {
+   "team": "away",
+   "number": 25,
+   "name": "MORENO",
+   "look": [
+    1,
+    1,
+    0
+   ]
+  },
+  "a27": {
+   "team": "away",
+   "number": 27,
+   "name": "ROGERSON",
+   "look": [
+    1,
+    0,
+    0
+   ]
+  },
+  "a28": {
+   "team": "away",
+   "number": 28,
+   "name": "GALLEGOS",
+   "look": [
+    0,
+    1,
+    0
+   ]
+  }
+ },
+ "narration": {
+  "network": "This is how Melbourne Victory passed the ball until the first substitution. Look at the left. Jackson and Bos found each other sixteen times. That is where they built.",
+  "heat": "And this is where Auckland's right winger, Logan Rogerson, had the ball. Mostly wide on the right. Only one of his touches came inside the box. It won the match.",
+  "goal": "These are the real positions, ten times a second. De Vries runs to the line on the left and lifts the ball in. Rogerson waits six metres out, right in front of goal. One nil."
+ },
+ "goals": [
+  {
+   "minute": "64'",
+   "at": 64,
+   "team": "away",
+   "name": "ROGERSON"
+  }
+ ],
+ "sources": [
+  "Match data: SkillCorner open data (MIT licence), github.com/SkillCorner/opendata"
+ ],
+ "data_note": "Players' looks are not real: skin and hair were not checked.",
+ "facts": [
+  {
+   "claim": "Melbourne Victory 0-1 Auckland FC, goal by Rogerson in the 64th minute, from De Vries",
+   "url": "https://github.com/SkillCorner/opendata/tree/master/data/matches/2017461"
+  }
+ ]
+}

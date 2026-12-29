@@ -30,7 +30,7 @@ def strip(img, st, o):
         return
     k = ease((st - o['t0']) / 0.45)
     pid = o['pid']
-    team, num, name = PLAYERS[pid][0], PLAYERS[pid][1], PLAYERS[pid][2]
+    _, num, name = PLAYERS[pid][:3]
     col = _team_col(pid)
     s = 1.18 if VERT else 1.0
     Wp = int((W - 80) if VERT else 1000)

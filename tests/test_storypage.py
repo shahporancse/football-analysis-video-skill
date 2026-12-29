@@ -2,6 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video', 'scripts'))
+import folders  # noqa: E402, F401
 import storypage  # noqa: E402
 
 TEXT = "Seventeen minutes, and it starts with the goalkeeper. Martínez goes long, over the whole press. Palestra runs into the space behind him, and wins the corner. Neto takes it with his left foot."

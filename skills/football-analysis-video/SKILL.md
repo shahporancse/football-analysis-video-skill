@@ -3,9 +3,8 @@ name: football-analysis-video
 description: >-
   Make football (soccer) tactical analysis videos of a real match: a 10 minute 16:9 YouTube video and a 9:16 Short
   up to 3 minutes, sized for the platform (Shorts, Reels, TikTok, Facebook), in English, Bangla or another language.
-  Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, zones, stats, shot maps, shape changes,
-  each goal's mistake and its fix, commentator voice-over and captions, in four looks: stadium (default), flat, cartoon or realistic 3D
-  for one goal from the grass, starting from a real clip.
+  Animated cartoon players with names and numbers on a 3D pitch, freeze-frames, stats, shot maps, heat maps and passing
+  networks from match data, each goal's mistake and its fix, voice-over and captions, in four looks: stadium (default), flat, cartoon or realistic 3D.
   Use whenever someone wants a match analysis, a football tactic or team style explained on video, a goal breakdown,
   match recap or football Short/Reel, names two teams and asks for a video, shares a link as the style to follow, asks
   for a storyboard page, a thumbnail prompt or the best time to post a football video,
@@ -60,6 +59,8 @@ python SKILL/scripts/fav.py new matches/2026-12-20-ars-mun [--style flat]   # ma
 python SKILL/scripts/fav.py reference <link or file> --out <folder>   # frames of a video to learn from
 python SKILL/scripts/fav.py research "<team> vs <team>" --out <match>/research --date <day>   # videos about the match, transcripts, previews, free photos
 python SKILL/scripts/fav.py topics <channels> --out <folder>          # which videos beat their own channel's usual views
+python SKILL/scripts/fav.py data       --match <folder> --file <events file> [--about <line-ups file>]   # real passes and positions, for heat maps and passing networks
+python SKILL/scripts/fav.py positions  --picture <frame> --points <points.json> --out <folder>   # metres from one picture of the match
 python SKILL/scripts/fav.py check      --match <folder> [--format F]
 python SKILL/scripts/fav.py still      --match <folder> [--format F] --part 2 --at 4.5,9
 python SKILL/scripts/fav.py page       --match <folder>                # the storyboard as a web page: pictures, voice, sound, camera, animation, captions, characters
@@ -81,6 +82,9 @@ In the stadium look, a match folder holds `match.json` (teams, kits, players, go
 `examples/arsenal-3-2-man-united/` is a complete, real match: five goals, a VAR penalty, 21 long sections and an 8-part Short.
 Read its `breakdown.py` before writing your first goal scene; it is the quality bar.
 `examples/arsenal-2-4-real-madrid-bangla/` is the same for the flat look: four goals in Bangla, wide and vertical.
+`examples/melbourne-0-1-auckland-data/` shows a passing network, a heat map and a goal at its recorded positions.
+
+`scripts/` is sorted by step: `find/` (facts, videos, data), `story/` (script, storyboard page), `draw/` (the stadium look), `sound/`, `review/` and `publish/`. Scene files import by plain name, for example `from recipe import eyes`.
 
 ## Workflow
 
@@ -102,7 +106,7 @@ was built, team and player stats, and **what analysts wrote about the tactics**.
 never happened is the worst failure this skill can produce. Put every site used in `sources`, and every number you show in `facts` as `{"claim": "Shots 12-7", "url": "..."}`: `check` then warns about any stat on screen that no fact contains.
 
 ### 2. Study at least five videos
-Read [references/study.md](references/study.md) and do it for every script: transcripts and pictures of at least five similar videos, and the highlights to check the goals. Write down how they open, in which order they explain and what is on the screen. Follow their pattern, never their words.
+Read [references/study.md](references/study.md) and do it for every script: transcripts and pictures of at least five similar videos, and the highlights to check the goals. Put what you saw of each goal into its `checked` field; `check` then compares the drawing with it. Write down how they open, in which order they explain and what is on the screen. Follow their pattern, never their words.
 
 ### 3. Find the argument
 Read [references/script.md](references/script.md). Decide the one tactical idea that explains the result. Then write the shot plan into `match.json` → `plan`: one line per section on why it is there,
@@ -113,7 +117,8 @@ The first goal section starts within 90 seconds. Run `script` and read the whole
 Read [references/scenes.md](references/scenes.md). Fill in `match.json`, then write the scenes.
 Time every graphic with `cue(sc, 'words the voice says')` rather than typed seconds, so nothing drifts when the voice changes.
 No audio is needed yet: word timings are estimated from the narration. Check single moments with `still` as you go.
-For the view through a player's eyes, distances and the two boards side by side, use `scripts/recipe.py` as in [references/recipe.md](references/recipe.md). For a rewind that corrects the mistake, a shot map with xG, or a team changing shape, use the ready sections in [references/analysis.md](references/analysis.md).
+For the view through a player's eyes, distances and the two boards side by side, use `scripts/draw/recipe.py` as in [references/recipe.md](references/recipe.md). For a rewind that corrects the mistake, a shot map with xG, or a team changing shape, use the ready sections in [references/analysis.md](references/analysis.md).
+If the user has match data, or wants a heat map, a passing network or measured positions, read [references/data.md](references/data.md). Never draw one of them without data.
 For section order and lengths, see [references/long-video.md](references/long-video.md) and [references/short-video.md](references/short-video.md).
 
 ### 5. Review as an analyst, then the storyboard page
@@ -134,7 +139,7 @@ Then look at the output itself: a frame every few seconds, and close-together fr
 Read [references/publishing.md](references/publishing.md) and fill in `thumbnail` and `post` in `match.json`: three thumbnail ideas, three titles, the summary, hashtags, search words and `when`.
 `render` then writes `out/post_<format>.md` for every platform without being asked. For each thumbnail idea it makes a 2D reference picture from the video and a ready prompt for Google Nano Banana; the user makes the finished picture there. Don't render 3D thumbnails unless the user asks.
 
-Deliver the MP4s, the reference pictures with their prompts, and `post_<format>.md`, and say on which day and at what time to post, in the user's time zone. The description lists the sources and says that player positions are reconstructed from match reports.
+Deliver the MP4s, the reference pictures with their prompts, and `post_<format>.md`, and say on which day and at what time to post, in the user's time zone. The description lists the sources and says that player positions are reconstructed from match reports, or which data they come from.
 Add an honest note on anything you could not verify.
 
 ### 9. After the upload

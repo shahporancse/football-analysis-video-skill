@@ -1,5 +1,6 @@
 """Turn a reference video into timestamped contact sheets that Claude can look at."""
 import json, os, re, subprocess, sys
+from folders import ASSETS
 
 COLS, SHEET = 4, 16  # frames per row and per sheet
 INSTALL = 'python -m pip install -U "yt-dlp[default,deno]"'
@@ -48,7 +49,7 @@ def sheets(path, folder, start, end, every, vertical):
     raw = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', str(start), '-t', str(end - start), '-i', path, '-an', '-vf',
                             f'fps=1/{every}:round=up:start_time=0,scale={fw}:{fh}:force_original_aspect_ratio=decrease,pad={fw}:{fh}:-1:-1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
                            stdout=subprocess.PIPE)
-    fnt = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'fonts', 'BarlowCondensed-Bold.ttf'), 28)
+    fnt = ImageFont.truetype(os.path.join(ASSETS, 'fonts', 'BarlowCondensed-Bold.ttf'), 28)
     out, page, n = [], None, 0
 
     def save():

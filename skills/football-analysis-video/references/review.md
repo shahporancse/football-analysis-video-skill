@@ -26,6 +26,7 @@ Starting from a checklist makes you see what it asks about and miss the rest.
 
 **Is it true?**
 - Is the ball where the report says it was? Right passer, right side of the pitch, right corner of the goal?
+- Does `check` still say that nobody has watched a goal, or that a part of it is a guess? Watch it now, or say "we think". See [study.md](study.md).
 - Do the score and minute in the corner match this moment? Do goal numbers run 1, 2, 3 in order?
 - Is every number in `match.json` traceable to a source, and does the voice say the same number the screen shows?
 

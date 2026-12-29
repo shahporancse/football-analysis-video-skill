@@ -420,7 +420,7 @@ class Marks:
             q = np.stack([p[:, 0], 68 - p[:, 1], p[:, 2]], 1) - cam.pos
             z = q @ cam.f
             if (z < 0.6).any():     # cut off what lies behind the camera
-                r, zr = [], []
+                r = []
                 for i in range(len(q)):
                     j = (i + 1) % len(q)
                     if z[i] >= 0.6:

@@ -36,7 +36,8 @@
     "short": ["One Home City pass beat an entire block.", "Nobody pressed him. Home City scored.", "Why was the winger free?"]
   },
   "goals": [
-    {"minute": "23'", "at": 23, "team": "home", "name": "WINGER"}
+    {"minute": "23'", "at": 23, "team": "home", "name": "WINGER",
+     "checked": {"scorer": "", "into": "", "post": "", "beaten": [], "with": [], "seen": "", "guess": []}}
   ],
   "table": [
     ["1", "HOME CITY", "TOP OF THE TABLE", "#1eaa50"],

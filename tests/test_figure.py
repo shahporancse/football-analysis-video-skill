@@ -4,7 +4,7 @@ import os, sys, unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video')
 os.environ.setdefault('FAV_MATCH', os.path.join(ROOT, 'assets', 'match-template'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
-from PIL import Image  # noqa: E402
+import folders  # noqa: E402, F401
 import figure, timeline    # noqa: E402
 from engine import PLAYERS, label_img   # noqa: E402
 

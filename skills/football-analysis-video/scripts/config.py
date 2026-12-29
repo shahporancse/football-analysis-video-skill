@@ -3,9 +3,9 @@
 The folder is taken from the FAV_MATCH environment variable; fav.py sets it from --match.
 """
 import json, os, re, sys
+import folders
 
-SCRIPTS = os.path.dirname(os.path.abspath(__file__))
-FONT_DIR = os.path.join(SCRIPTS, '..', 'assets', 'fonts', '')
+FONT_DIR = os.path.join(folders.ASSETS, 'fonts', '')
 MATCH_DIR = os.path.abspath(os.environ.get('FAV_MATCH', '.'))
 AUDIO = os.path.join(MATCH_DIR, 'audio', '')
 PHOTOS = os.path.join(MATCH_DIR, 'img', '')

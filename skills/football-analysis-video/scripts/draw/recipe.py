@@ -13,8 +13,8 @@ import board
 from config import CFG, FEED, VERT
 from engine import *
 from hud import fit, put_text
-from kit import DARK, GOLD, WHITE, A, cue
-from timeline import GREEN, RED, ease, lerp, metres, put, text_tag
+from kit import DARK, WHITE, A, cue
+from timeline import GREEN, RED, ease, lerp, metres, text_tag
 
 STEPS = ('why', 'mistake', 'proof', 'fix', 'hook')
 SPRINT = 7.0      # metres a second a defender can cover when he has to react

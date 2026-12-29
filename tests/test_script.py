@@ -2,6 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video', 'scripts'))
+import folders  # noqa: E402, F401
 import readthrough as r  # noqa: E402
 
 

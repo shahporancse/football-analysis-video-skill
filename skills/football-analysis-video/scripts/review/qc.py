@@ -2,7 +2,7 @@
 
 Measures only what can be measured. Whether the football makes sense still needs eyes: see references/review.md.
 """
-import json, os, re, subprocess, sys
+import json, re, subprocess
 
 SIZES = {'long': (1920, 1080), 'short': (1080, 1920), 'feed': (1080, 1350), 'square': (1080, 1080)}
 FROZEN = 8.0    # seconds without any change; our freeze-frames always have a moving camera, caption or arrow

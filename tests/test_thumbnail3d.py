@@ -5,6 +5,7 @@ from unittest import mock
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video')
 os.environ.update(FAV_MATCH=os.path.join(ROOT, 'assets', 'match-template'), VERT='1', FEED='0', VZOOM='0.56')
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+import folders  # noqa: E402, F401
 from PIL import Image  # noqa: E402
 import film, thumbnail  # noqa: E402,F401
 

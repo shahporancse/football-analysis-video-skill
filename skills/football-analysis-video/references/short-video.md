@@ -33,4 +33,4 @@ SEGS = [
 ```
 
 `full(scene, goal_index, headline)` reuses a scene at normal speed with its own voice. To retime a scene to a separate, faster voice line, write the segment as a dict with
-`anchors` (see the top of `scripts/vertical.py`). `draw(img, s)` adds the hook and outro cards: `big_line`, `score_card`, `stat_card`, `players_card`, `table_card`, `follow_cta`.
+`anchors` (see the top of `scripts/draw/vertical.py`). `draw(img, s)` adds the hook and outro cards: `big_line`, `score_card`, `stat_card`, `players_card`, `table_card`, `follow_cta`.

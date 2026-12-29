@@ -2,6 +2,7 @@
 import datetime as dt, json, os, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills', 'football-analysis-video', 'scripts'))
+import folders  # noqa: E402, F401
 import research as r  # noqa: E402
 
 DAY = dt.date(2026, 12, 20)

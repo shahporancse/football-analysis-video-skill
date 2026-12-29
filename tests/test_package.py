@@ -2,6 +2,7 @@
 import os, sys, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'skills', 'football-analysis-video', 'scripts'))
+import folders  # noqa: E402, F401
 import package
 
 MATCH = {'home': {'name': 'ARSENAL'}, 'away': {'name': 'MAN UNITED'}, 'score': [3, 2], 'occasion': 'PREMIER LEAGUE  ·  MATCHWEEK 16', 'sources': ['ESPN'],
